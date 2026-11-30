@@ -305,7 +305,7 @@ open class GhostKind(key: String, wd: Float, provider: Class<*>, requestBase: In
         }
     }
 
-    /** He is visiting a game: an empty floor, a sign, dotted footprints of lines leading off the card. */
+    /** He is visiting a game: the clock and a sign on a nail, nothing else (no shadow, no trail: the owner 30.11.2026). */
     private var sign = "ушёл в крестики-нолики"
 
     private fun Ink.away(context: Context) {
@@ -321,33 +321,63 @@ open class GhostKind(key: String, wd: Float, provider: Class<*>, requestBase: In
                 at(x, k(REST_Y - 20f)) { box(-58f, -15f, 116f, 26f, 13f, 0xF2FFFFFF.toInt()); words(if (sign.contains("крестики")) "пока, я играть!" else "я к воде!", 0f, 4f, 12f, 0xFF10131C.toInt(), anchor = 0f, bold = true) }
             }
         }
-        only(step(st - 1.2f)) { sign(cx) }
+        only(step(st - 1.2f)) { sign() }
     }
 
-    private fun Ink.sign(cx: Float) {
-        at(k(cx), k(FLOOR), null, k(0.6f), k(0.16f)) { circle(0f, 0f, 46f, 0x33000000) }
-        for (i in 0 until 5) {
-            val p = (t * 0.25f + i / 5f) % 1f
-            box(k(cx + 30f) + p * (w - cx), k(118f + i * 9f) - sin(p * 3f) * 6f, k(18f - i * 2.5f), k(3f), 1.5f, 0x55D6F3FF)
-        }
+    private fun Ink.sign() {
+        // a door sign on a nail, "back soon": it hangs on two threads and sways a little, the digits stay free
+        // (variant 2 of the board, the owner 30.11.2026)
+        val swing = sin(t * 2.1f) * 3f
         if (w > h * 1.5f) {
-            // the wide card: one slim line under the clock, the time stays in full view (variant 1 of the board, the owner 30.11.2026)
-            val hint = " · тапни — позову домой"
-            val sw = android.graphics.Paint().apply { textSize = 13f; typeface = android.graphics.Typeface.DEFAULT_BOLD }.measureText(sign)
-            val hw = android.graphics.Paint().apply { textSize = 12f }.measureText(hint)
-            val pw = 30f + sw + hw + 16f
-            val x0 = w / 2f - pw / 2f
-            box(x0, 206f, pw, 30f, 15f, 0xD91F2126.toInt())
-            ghostMark(x0 + 17f, 212f, 0xFFB03DFF.toInt())
-            words(sign, x0 + 30f, 226f, 13f, 0xFFF1EFE9.toInt(), bold = true)
-            words(hint, x0 + 30f + sw, 226f, 12f, 0xFF9A9892.toInt())
+            // the wide card: a plank over the clock, in the band above the digits
+            val hint = "тапни — позову домой"
+            val pw = 26f + maxOf(measure(sign, 13f, true), measure(hint, 10.5f, false)) + 14f
+            val nx = w / 2f; val ny = 5f
+            at(k(nx), k(ny), swing) {
+                line(k(0f), k(0f), k(-pw * 0.3f), k(11f), 1.3f, 0xB31F2126.toInt())
+                line(k(0f), k(0f), k(pw * 0.3f), k(11f), 1.3f, 0xB31F2126.toInt())
+                box(-pw / 2f, 11f, pw, 42f, 10f, 0xF21F2126.toInt())
+                ghostMark(-pw / 2f + 14f, 22f, 0xFFB03DFF.toInt())
+                words(sign, -pw / 2f + 26f, 30f, 13f, 0xFFF1EFE9.toInt(), bold = true)
+                words(hint, -pw / 2f + 26f, 46f, 10.5f, 0xFF9A9892.toInt())
+            }
+            nail(nx, ny)
             return
         }
-        // the square card: the sign between the clock's rows
-        box(cx - 104f, 100f, 208f, 56f, 12f, 0xF21F2126.toInt())
-        ghostMark(cx - 86f, 112f, 0xFFB03DFF.toInt())
-        words(sign, cx - 72f, 124f, 13f, 0xFFF1EFE9.toInt(), bold = true)
-        words("тапни — позову домой", cx - 72f, 144f, 11f, 0xFF8E8C86.toInt())
+        // the square card: a narrow hanger in the margin right of the digits, the words wrapped to its width
+        val hw = 54f
+        val lines = wrap(sign, hw - 6f, 10f)
+        val hh = 52f + lines.size * 13f
+        val nx = w - hw / 2f - 1f; val ny = 8f
+        at(k(nx), k(ny), swing) {
+            line(k(0f), k(0f), k(-hw * 0.33f), k(18f), 1.2f, 0xB31F2126.toInt())
+            line(k(0f), k(0f), k(hw * 0.33f), k(18f), 1.2f, 0xB31F2126.toInt())
+            box(-hw / 2f, 18f, hw, hh, 9f, 0xF21F2126.toInt())
+            ghostMark(0f, 26f, 0xFFB03DFF.toInt())
+            lines.forEachIndexed { i, s -> words(s, 0f, 59f + i * 13f, 10f, 0xFFF1EFE9.toInt(), anchor = 0f, bold = true) }
+            words("тап — домой", 0f, 18f + hh - 8f, 8.5f, 0xFF9A9892.toInt(), anchor = 0f)
+        }
+        nail(nx, ny)
+    }
+
+    private fun Ink.nail(x: Float, y: Float) {
+        circle(x, y, 3.2f, 0xFF2A2C31.toInt())
+        circle(x - 0.9f, y - 0.9f, 1.1f, 0x88FFFFFF.toInt())
+    }
+
+    private fun measure(s: String, size: Float, bold: Boolean) =
+        android.graphics.Paint().apply { textSize = size; if (bold) typeface = android.graphics.Typeface.DEFAULT_BOLD }.measureText(s)
+
+    /** The sign's words in lines no wider than [max]; a long word may break after its hyphen. */
+    private fun wrap(s: String, max: Float, size: Float): List<String> {
+        val parts = s.split(" ").flatMap { wd -> if (measure(wd, size, true) > max && '-' in wd) wd.split("-").let { p -> p.dropLast(1).map { "$it-" } + p.last() } else listOf(wd) }
+        val out = mutableListOf<String>()
+        for (p in parts) {
+            val last = out.lastOrNull()
+            val joined = if (last == null) null else last + (if (last.endsWith("-")) "" else " ") + p
+            if (joined != null && measure(joined, size, true) <= max) out[out.size - 1] = joined else out += p
+        }
+        return out
     }
 
     /** hh:mm in one line on the wide card, hours over minutes on the square one. */
