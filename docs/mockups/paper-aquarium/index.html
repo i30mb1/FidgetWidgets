@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>paper aquarium (widget art)</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #dfe4ee; }
+  canvas { display: block; touch-action: none; }
+</style>
+<!-- three r187 and the papercraft kit are local copies (three/, lib/); harness.js is the skill's harness as is -->
+<script type="importmap">{ "imports": { "three": "./three/three.module.js", "papercraft/": "./" } }</script>
+</head>
+<body>
+<!-- A tiny papercraft island in a paper sea (2:1 widget art). scene.js is the world; see its header for the URL
+     switches: ?day=N ?only=NN ?bg=black|white ?noshadows ?job=shots|export|one ... Run through tools/run.py. -->
+<script type="module" src="./scene.js"></script>
+</body>
+</html>

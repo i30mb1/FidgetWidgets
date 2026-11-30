@@ -1,0 +1,524 @@
+[
+ {
+  "name": "Генератор оправданий",
+  "size": "4×2",
+  "version": "Version 6",
+  "text_ok": true,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/01.png"
+ },
+ {
+  "name": "ПУХОСОС 3000",
+  "size": null,
+  "version": null,
+  "text_ok": false,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/02.png"
+ },
+ {
+  "name": "КОД ОТ СЕЙФА",
+  "size": "2×2",
+  "version": "Version 2",
+  "text_ok": true,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/03.png"
+ },
+ {
+  "name": "Кто ты сегодня",
+  "size": "4×2",
+  "version": "Version 2",
+  "text_ok": true,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/04.png"
+ },
+ {
+  "name": "ДЕМОТИВАТОР",
+  "size": "4×2",
+  "version": "Version 2",
+  "text_ok": true,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/05.png"
+ },
+ {
+  "name": "Банка для мата",
+  "size": "2×2",
+  "version": "Version 2",
+  "text_ok": true,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/06.png"
+ },
+ {
+  "name": "Переводчик с кошачьего",
+  "size": "4×2",
+  "version": "Version 1",
+  "text_ok": true,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/07.png"
+ },
+ {
+  "name": "Крестики с токсиком",
+  "size": "2×2",
+  "version": "Version 3",
+  "text_ok": true,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/08.png"
+ },
+ {
+  "name": "ЦУ-Е-ФА",
+  "size": "2×2",
+  "version": "Version 1",
+  "text_ok": true,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/09.png"
+ },
+ {
+  "name": "МЕМОРИ",
+  "size": "4×4",
+  "version": "Version 1",
+  "text_ok": true,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/10.png"
+ },
+ {
+  "name": "Что едим",
+  "size": "2×2",
+  "version": "Version 1",
+  "text_ok": true,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/11.png"
+ },
+ {
+  "name": "Ровно 10",
+  "size": "2×2",
+  "version": "Version 2",
+  "text_ok": true,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/12.png"
+ },
+ {
+  "name": "Вселенная пишет",
+  "size": "4×2",
+  "version": "Version 2",
+  "text_ok": true,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/13.png"
+ },
+ {
+  "name": "Компас к холодильнику",
+  "size": null,
+  "version": null,
+  "text_ok": false,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/14.png"
+ },
+ {
+  "name": "ВАЙБ ДНЯ",
+  "size": "2×2",
+  "version": "Version 2",
+  "text_ok": true,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/15.png"
+ },
+ {
+  "name": "Гороскоп без жалости",
+  "size": "4×2",
+  "version": "Version 1",
+  "text_ok": true,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/16.png"
+ },
+ {
+  "name": "LA",
+  "size": "2×2",
+  "version": "Version 1",
+  "text_ok": true,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/17.png"
+ },
+ {
+  "name": "Building remotely",
+  "size": "2×2",
+  "version": "Version 1",
+  "text_ok": true,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/18.png"
+ },
+ {
+  "name": "Large 2x2 Pad Grid",
+  "size": "2×2",
+  "version": "Version 1",
+  "text_ok": true,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/19.png"
+ },
+ {
+  "name": "ПОВТОРИ Memory Game",
+  "size": "2×2",
+  "version": "Version 2",
+  "text_ok": true,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/20.png"
+ },
+ {
+  "name": "Лови точку",
+  "size": "2×2",
+  "version": "Version 3",
+  "text_ok": true,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/21.png"
+ },
+ {
+  "name": "ВНУТРИ Showpiece",
+  "size": null,
+  "version": null,
+  "text_ok": false,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/22.png"
+ },
+ {
+  "name": "ДОЖДЬ",
+  "size": "2×4",
+  "version": "Version 3",
+  "text_ok": true,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/23.png"
+ },
+ {
+  "name": "ПРАЗДНИК ДНЯ",
+  "size": "4×2",
+  "version": "Version 2",
+  "text_ok": true,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/24.png"
+ },
+ {
+  "name": "Пятнашки",
+  "size": "2×2",
+  "version": "Version 2",
+  "text_ok": true,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/25.png"
+ },
+ {
+  "name": "САПЁР",
+  "size": "4×4",
+  "version": "Version 5",
+  "text_ok": true,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/26.png"
+ },
+ {
+  "name": "Монетка с характером",
+  "size": "2×2",
+  "version": "Version 2",
+  "text_ok": true,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/27.png"
+ },
+ {
+  "name": "ЩА 5 МИНУТ",
+  "size": null,
+  "version": null,
+  "text_ok": false,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/28.png"
+ },
+ {
+  "name": "Тест на трезвость",
+  "size": "2×2",
+  "version": "Version 3",
+  "text_ok": true,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/29.png"
+ },
+ {
+  "name": "Snow Globe",
+  "size": null,
+  "version": null,
+  "text_ok": false,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/30.png"
+ },
+ {
+  "name": "Магический шар",
+  "size": null,
+  "version": null,
+  "text_ok": false,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/31.png"
+ },
+ {
+  "name": "АУРА",
+  "size": "2×2",
+  "version": "Version 2",
+  "text_ok": true,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/32.png"
+ },
+ {
+  "name": "УКАЧАЛО",
+  "size": "2×2",
+  "version": "Version 4",
+  "text_ok": true,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/33.png"
+ },
+ {
+  "name": "ПЕСОК",
+  "size": "2×2",
+  "version": "Version 3",
+  "text_ok": true,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/34.png"
+ },
+ {
+  "name": "УРОВЕНЬ",
+  "size": null,
+  "version": null,
+  "text_ok": false,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/35.png"
+ },
+ {
+  "name": "КАМЕНЬ",
+  "size": "2×2",
+  "version": "Version 2",
+  "text_ok": true,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/36.png"
+ },
+ {
+  "name": "ПРИМЕРНО",
+  "size": "4×2",
+  "version": "Version 1",
+  "text_ok": true,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/37.png"
+ },
+ {
+  "name": "НИЧЕГО",
+  "size": null,
+  "version": null,
+  "text_ok": false,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/38.png"
+ },
+ {
+  "name": "Социальная батарейка",
+  "size": "4×2",
+  "version": "Version 1",
+  "text_ok": true,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/39.png"
+ },
+ {
+  "name": "БРЕЙНРОТ-МЕТР",
+  "size": "2×2",
+  "version": "Version 1",
+  "text_ok": true,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/40.png"
+ },
+ {
+  "name": "ФЛИП 2016",
+  "size": "2×2",
+  "version": "Version 3",
+  "text_ok": true,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/41.png"
+ },
+ {
+  "name": "ТВОЙ ЛОР",
+  "size": "4×2",
+  "version": "Version 2",
+  "text_ok": true,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/42.png"
+ },
+ {
+  "name": "Ложись уже",
+  "size": "2×2",
+  "version": "Version 2",
+  "text_ok": true,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/43.png"
+ },
+ {
+  "name": "До пятницы",
+  "size": null,
+  "version": null,
+  "text_ok": false,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/44.png"
+ },
+ {
+  "name": "Погода как есть",
+  "size": "2×2",
+  "version": "Version 1",
+  "text_ok": true,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/45.png"
+ },
+ {
+  "name": "Память мозга",
+  "size": "4×2",
+  "version": "Version 1",
+  "text_ok": true,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/46.png"
+ },
+ {
+  "name": "Лопай пузырьки",
+  "size": "4×2",
+  "version": "Version 2",
+  "text_ok": true,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/47.png"
+ },
+ {
+  "name": "Реакция тест",
+  "size": "2×2",
+  "version": "Version 1",
+  "text_ok": true,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/48.png"
+ },
+ {
+  "name": "Бесполезная машина",
+  "size": "2×2",
+  "version": "Version 2",
+  "text_ok": true,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/49.png"
+ },
+ {
+  "name": "МОГ-БАТЛ",
+  "size": "4×2",
+  "version": "Version 2",
+  "text_ok": true,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/50.png"
+ },
+ {
+  "name": "6-7 Catch",
+  "size": "2×2",
+  "version": "Version 2",
+  "text_ok": true,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/51.png"
+ },
+ {
+  "name": "Красная кнопка",
+  "size": "2×2",
+  "version": "Version 2",
+  "text_ok": true,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/52.png"
+ },
+ {
+  "name": "ОБИДЧИВЫЙ ВИДЖЕТ",
+  "size": null,
+  "version": null,
+  "text_ok": false,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/53.png"
+ },
+ {
+  "name": "ЗАСЕДАНИЕ",
+  "size": null,
+  "version": null,
+  "text_ok": false,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/54.png"
+ },
+ {
+  "name": "БЕСИТ? БЕЙ.",
+  "size": "2×2",
+  "version": "Version 2",
+  "text_ok": true,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/55.png"
+ },
+ {
+  "name": "DOT RUN",
+  "size": "4×2",
+  "version": "Version 1",
+  "text_ok": true,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/56.png"
+ },
+ {
+  "name": "Новогодний отсчёт",
+  "size": null,
+  "version": null,
+  "text_ok": false,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/57.png"
+ },
+ {
+  "name": "Радар бывших",
+  "size": null,
+  "version": null,
+  "text_ok": false,
+  "chat": [],
+  "shots": [],
+  "preview": "previews/58.png"
+ }
+]

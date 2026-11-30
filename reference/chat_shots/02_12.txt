@@ -1,0 +1,27 @@
+﻿segmented rings 1ike G1yph 1ight
+strips, thin 1.5 рх technica1
+out1ines 1ike ап апа1од instrument
+or а b1ueprint (dia1s, gauges ,
+tick marks, need1es). Dot-matrix
+e1ements оп1у as ап accent.
+Generous empty space, strict grid
+a1ignment, subt1e mechanica1
+motion (springs, ticks). No
+gradients, по g10ssy 3D, по drop
+shadows, по cartoon c010rs, по
+emoji. Hardcode а11 c010rs as hex,
+never use theme c010rs. А11
+on-screen text is in Russian
+exact1y as I write it; compute
+font sizes yourse1f so that every
+1ine fits оп опе 1ine and по word
+is ever sp1it. Scene: the f100r is
+а thin #48484С 1ine near the
+bottom. F1uff: 1ight #С7С7СС dots
+of 2 to 4 рх radius fa11 s10w1y
+from the top with а sideways sway ,
+each with its own random phase,
+and sett1e оп the f100r (Кеер at
+most 40 1ying there). The robot is
+1ine art about 22 percent of the
+widget wide: а 10w rounded body

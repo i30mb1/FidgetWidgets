@@ -1,0 +1,29 @@
+﻿и
+и
+и
+сохранение счета сооранного пуха
+Сбор пуха, чихание и праздничные фразы
+Зимний режим СНЕГОСОС
+Текст на корпусе не зеркалится при
+движении влево
+Пушинки падают на пол, лежат и
+собираются роботом
+Новая пушинка появляется каждые 1.5
+секунды
+одна надпись АПЧХИ. над роботом
+Пол на 82 процента высоты и робот
+шириной 26 процентов
+Version 2
+View
+Better. Two remaining prob1ems: 1)
+The robot stays in the 1eft third
+and jitters, whi1e а wh01e row of
+f1uff pi1es ир оп the right and is
+never c011ected. Use exact1y this
+movement, with the robot х kept in
+а ref and опе setInterva1 of 40
+ms: pick а target оп1у when there
+is по current target or the
+current target was c011ected: the
+target is the 1ying dot nearest to
+the robot center; then move З рх

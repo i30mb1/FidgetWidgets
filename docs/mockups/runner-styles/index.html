@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>runner styles</title>
+<link rel="icon" href="data:,">
+<style>html, body { margin: 0; background: #0c0c0c; } canvas { display: block; }</style>
+<script type="importmap">{ "imports": { "three": "./three/three.module.js" } }</script>
+</head>
+<body>
+<script type="module">
+// style=a|b ; job=export (default: the sprites into export_a / export_b) or job=still (the first approved still)
+const q = new URLSearchParams(location.search), s = q.get('style') === 'b' ? 'b_modern' : 'a_nothing';
+import('./' + (q.get('job') === 'still' ? 'still_' : '') + s + '.js');
+</script>
+</body>
+</html>

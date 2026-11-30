@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An Ink widget for Android 12-15: the picture, and over it the widget's own tap zones (each one
+     an ink_zone placed by the app where its target is drawn), so a tap reaches the right thing. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+    <ImageView
+        android:id="@+id/image"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@string/widget_crack"
+        android:scaleType="fitCenter" />
+    <FrameLayout
+        android:id="@+id/zones"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+</FrameLayout>

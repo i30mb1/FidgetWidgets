@@ -1,0 +1,150 @@
+{
+ "w": 1560,
+ "h": 780,
+ "pieces": [
+  {
+   "id": "01",
+   "name": "lantern",
+   "kind": "prop",
+   "sway": 0.3,
+   "hx": 120.97,
+   "hy": 700.9,
+   "dist": 48.095
+  },
+  {
+   "id": "02",
+   "name": "board",
+   "kind": "board",
+   "sway": 0,
+   "hx": 473.56,
+   "hy": 643.18,
+   "dist": 49.435
+  },
+  {
+   "id": "03",
+   "name": "tree 1",
+   "kind": "tree",
+   "sway": 1,
+   "hx": 179.1,
+   "hy": 513.11,
+   "dist": 52.746
+  },
+  {
+   "id": "04",
+   "name": "tree 2",
+   "kind": "tree",
+   "sway": 1,
+   "hx": 428.21,
+   "hy": 456.76,
+   "dist": 54.323
+  },
+  {
+   "id": "05",
+   "name": "tree 3",
+   "kind": "tree",
+   "sway": 1,
+   "hx": 724.72,
+   "hy": 440.49,
+   "dist": 54.796
+  },
+  {
+   "id": "06",
+   "name": "drift back",
+   "kind": "drift",
+   "sway": 0,
+   "hx": 842.05,
+   "hy": 518.95,
+   "dist": 52.588
+  },
+  {
+   "id": "07",
+   "name": "tree 4",
+   "kind": "tree",
+   "sway": 1,
+   "hx": 820.62,
+   "hy": 554.63,
+   "dist": 51.642
+  },
+  {
+   "id": "08",
+   "name": "house",
+   "kind": "house",
+   "sway": 0,
+   "hx": 1144.21,
+   "hy": 636.61,
+   "dist": 49.592
+  },
+  {
+   "id": "09",
+   "name": "tree 5",
+   "kind": "tree",
+   "sway": 1,
+   "hx": 1372.07,
+   "hy": 484.54,
+   "dist": 53.534
+  },
+  {
+   "id": "10",
+   "name": "tree 7",
+   "kind": "tree",
+   "sway": 1,
+   "hx": 1449.1,
+   "hy": 585.38,
+   "dist": 50.853
+  },
+  {
+   "id": "11",
+   "name": "tree 6",
+   "kind": "tree",
+   "sway": 1,
+   "hx": 67.96,
+   "hy": 630.04,
+   "dist": 49.75
+  },
+  {
+   "id": "12",
+   "name": "logs",
+   "kind": "prop",
+   "sway": 0,
+   "hx": 1324.01,
+   "hy": 687.06,
+   "dist": 48.409
+  },
+  {
+   "id": "13",
+   "name": "mailbox",
+   "kind": "prop",
+   "sway": 0,
+   "hx": 1430.89,
+   "hy": 722.09,
+   "dist": 47.621
+  },
+  {
+   "id": "14",
+   "name": "holly",
+   "kind": "bush",
+   "sway": 0.6,
+   "hx": 735.58,
+   "hy": 740.02,
+   "dist": 47.227
+  },
+  {
+   "id": "15",
+   "name": "drift left",
+   "kind": "drift",
+   "sway": 0,
+   "hx": 451.56,
+   "hy": 758.27,
+   "dist": 46.833
+  },
+  {
+   "id": "16",
+   "name": "drift right",
+   "kind": "drift",
+   "sway": 0,
+   "hx": 1149.49,
+   "hy": 765.67,
+   "dist": 46.675
+  }
+ ]
+}

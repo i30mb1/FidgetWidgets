@@ -1,0 +1,93 @@
+{
+ "items": [
+  {
+   "name": "starfish",
+   "kind": "sitter",
+   "w": 78,
+   "h": 77,
+   "px": 40,
+   "py": 71,
+   "x": 516,
+   "y": 665
+  },
+  {
+   "name": "jellyfish",
+   "kind": "floater",
+   "w": 90,
+   "h": 121,
+   "px": 45,
+   "py": 37,
+   "x": 150,
+   "y": 300
+  },
+  {
+   "name": "crab",
+   "kind": "crawler",
+   "w": 96,
+   "h": 56,
+   "px": 48,
+   "py": 53,
+   "x": 1044,
+   "y": 655,
+   "range": 60
+  },
+  {
+   "name": "castle",
+   "kind": "prop",
+   "w": 158,
+   "h": 214,
+   "px": 79,
+   "py": 204,
+   "x": 186,
+   "y": 625
+  },
+  {
+   "name": "seahorse",
+   "kind": "floater",
+   "w": 68,
+   "h": 126,
+   "px": 32,
+   "py": 65,
+   "x": 1470,
+   "y": 336
+  },
+  {
+   "name": "shell",
+   "kind": "sitter",
+   "w": 92,
+   "h": 93,
+   "px": 46,
+   "py": 87,
+   "x": 678,
+   "y": 665
+  },
+  {
+   "name": "helmet",
+   "kind": "prop",
+   "w": 114,
+   "h": 124,
+   "px": 57,
+   "py": 110,
+   "x": 1176,
+   "y": 625
+  },
+  {
+   "name": "submarine",
+   "kind": "floater",
+   "w": 181,
+   "h": 108,
+   "px": 103,
+   "py": 73,
+   "x": 456,
+   "y": 276
+  }
+ ],
+ "clock": {
+  "w": 84,
+  "h": 108,
+  "colonW": 40,
+  "x": 780,
+  "y": 124,
+  "gap": -10
+ }
+}

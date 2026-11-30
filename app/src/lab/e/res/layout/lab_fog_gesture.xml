@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- widget_gesture.xml for «Запотевшее стекло»: the same tiny list (vertical swipes stay with the widget, the
+     shade does not come down) and the same free border for the launcher's long press, but thinner (8dp, not
+     checked on the phone; widget_gesture's 14dp is) and painted like the fogged glass, so the glass fills the widget. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/lab_fog_edge">
+
+    <ListView
+        android:id="@+id/gesture_list"
+        android:layout_width="1dp"
+        android:layout_height="1dp"
+        android:divider="@null"
+        android:listSelector="@android:color/transparent"
+        android:scrollbars="none" />
+
+    <FrameLayout
+        android:id="@+id/gesture_content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_margin="8dp" />
+</FrameLayout>

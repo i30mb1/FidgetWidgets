@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>04 Лопай пузырьки</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./v2.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geologica:wght@300;400;500;600&family=Unbounded:wght@300;400;500;700&display=swap">
+<style>
+body{margin:0}
+.bw{padding:18px 22px;gap:10px;cursor:pointer;user-select:none}
+.bh{display:flex;justify-content:space-between;align-items:center;height:26px}
+.bn{font:500 20px/1 "Unbounded",sans-serif;color:#F4F4F5;margin-left:8px}
+</style>
+</helmet>
+<div class="ab2" style="width: 1840px; height: 880px">
+<div>
+<h1>04 · Лопай пузырьки</h1>
+<p class="sub">Пузырьки разного размера. Пока не трогаете — стоят неподвижно. Хлопок: короткое вздутие, быстрое схлопывание и одно кольцо, которое разлетается и тает. Через 5 секунд пузырёк плавно, за две секунды, надувается обратно. Отдача в руку (только на телефоне): большой пузырёк — щелчок сильнее, маленький — слабее.</p>
+</div>
+<div class="opts">
+
+<div class="opt">
+<div class="x x42 bw">
+<div class="bh"><span><span class="xl">Лопнуто</span><span class="bn">{{ a.count }}</span></span></div>
+<svg width="500" height="188" viewBox="0 0 500 188" role="img" aria-label="Пузырьки, вариант А · Плёнка" onClick="{{ popA }}"><path d="{{ a.flat }}" fill="none" stroke="#2A2A30" stroke-width="1.5"></path><path d="{{ a.g0 }}" fill="#34343B"></path><path d="{{ a.g1 }}" fill="#3F3F47"></path><path d="{{ a.g2 }}" fill="#4A4A53"></path><path d="{{ a.g3 }}" fill="#575761"></path><path d="{{ a.red }}" fill="#FF4533"></path><path d="{{ a.ring0 }}" fill="none" stroke="#C9C9D1" stroke-width="0.7"></path><path d="{{ a.ring1 }}" fill="none" stroke="#C9C9D1" stroke-width="1.4"></path><path d="{{ a.ring2 }}" fill="none" stroke="#C9C9D1" stroke-width="2.2"></path><path d="{{ a.lite }}" fill="#FFFFFF" fill-opacity="0.07"></path><path d="{{ a.shine }}" fill="#FFFFFF" fill-opacity="0.45"></path></svg>
+</div>
+<p class="tag"><b>А · Плёнка</b>Серая упаковочная плёнка с объёмом: четыре оттенка, блик. Изредка вырастает красный пузырёк — за него +5.</p>
+</div>
+
+<div class="opt">
+<div class="x x42 bw">
+<div class="bh"><span><span class="xl">Лопнуто</span><span class="bn">{{ b.count }}</span></span></div>
+<svg width="500" height="188" viewBox="0 0 500 188" role="img" aria-label="Пузырьки, вариант Б · Мыльные" onClick="{{ popB }}"><path d="{{ b.flat }}" fill="none" stroke="#2A2A30" stroke-width="1.5"></path><path d="{{ b.g0 }}" fill="#5BC8F5" fill-opacity="0.2" stroke="#5BC8F5" stroke-width="1.6"></path><path d="{{ b.g1 }}" fill="#F58BD0" fill-opacity="0.2" stroke="#F58BD0" stroke-width="1.6"></path><path d="{{ b.g2 }}" fill="#B79CFF" fill-opacity="0.2" stroke="#B79CFF" stroke-width="1.6"></path><path d="{{ b.g3 }}" fill="#7BE3B0" fill-opacity="0.2" stroke="#7BE3B0" stroke-width="1.6"></path><path d="{{ b.red }}" fill="#FF4533"></path><path d="{{ b.ring0 }}" fill="none" stroke="#C9C9D1" stroke-width="0.7"></path><path d="{{ b.ring1 }}" fill="none" stroke="#C9C9D1" stroke-width="1.4"></path><path d="{{ b.ring2 }}" fill="none" stroke="#C9C9D1" stroke-width="2.2"></path><path d="{{ b.lite }}" fill="#FFFFFF" fill-opacity="0.1"></path><path d="{{ b.shine }}" fill="#FFFFFF" fill-opacity="0.85"></path></svg>
+</div>
+<p class="tag"><b>Б · Мыльные</b>Прозрачные цветные пузыри с контуром и ярким бликом. Механика та же.</p>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1840,"height":880}}'>
+// Bubble wrap: bubbles of different sizes on a staggered sheet. No DOM here.
+// Rule: a bubble that nobody touched does not move at all. Motion happens only in two
+// one-shot moments: the pop (short swell, fast collapse, one ring) and the slow regrowth.
+var W = 500, H = 188, REGROW = 5, GROW_TIME = 2.2, SWELL = 0.055, COLLAPSE = 0.16, RING_TIME = 0.34;
+function rnd(i, k) { var x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); }
+function makeSheet() {
+var s = { cells: [], count: 0, t: 0, buzz: 0 };
+for (var r = 0; r < 3; r++) for (var i = 0; i < 8; i++) {
+var n = s.cells.length;
+s.cells.push({
+x: 32 + (r % 2) * 29 + 58 * i + (rnd(n, 1) - 0.5) * 6, y: 34 + 60 * r + (rnd(n, 2) - 0.5) * 6,
+r: [19, 23, 27][Math.floor(rnd(n, 3) * 3)], tone: Math.floor(rnd(n, 4) * 4),
+alive: true, since: -99, born: -99, red: n === 13
+});
+}
+return s;
+}
+function stepSheet(s, dt) {
+s.t += dt;
+s.cells.forEach(function (c, n) {
+if (!c.alive && s.t - c.since > REGROW) { c.alive = true; c.born = s.t; c.red = rnd(n, Math.floor(s.t)) < 0.09; c.ticked = false; }
+if (c.alive && !c.ticked && s.t - c.born > GROW_TIME) { c.ticked = true; if (c.born > 0) s.buzz = 1; }
+});
+}
+function smooth(p) { p = Math.max(0, Math.min(1, p)); return p * p * p * (p * (p * 6 - 15) + 10); }
+// Size of a bubble, 0..1.12, as a pure function of time: nothing to wobble or drift.
+function size(c, t) {
+if (c.alive) return smooth((t - c.born) / GROW_TIME);
+var a = t - c.since;
+// Anticipation: a short swell, then a fast collapse that slows into nothing.
+if (a < SWELL) return 1 + 0.12 * Math.sin(a / SWELL * Math.PI / 2);
+var p = Math.min(1, (a - SWELL) / COLLAPSE);
+return 1.12 * (1 - p) * (1 - p) * (1 - p);
+}
+function radius(c, t) { return c.r * size(c, t); }
+// The highlight comes back over the last third of the growth.
+function shine(c, t) { return c.alive ? smooth(((t - c.born) / GROW_TIME - 0.6) / 0.4) : (t - c.since < SWELL ? 1 : 0); }
+// One ring flies out of a popped bubble and thins away: [radius, stroke width] or null.
+function ring(c, t) {
+var a = t - c.since - SWELL;
+if (c.alive || a < 0 || a > RING_TIME) return null;
+var p = a / RING_TIME, out = 1 - (1 - p) * (1 - p) * (1 - p);
+return [c.r * (0.95 + 0.33 * out), 2.4 * (1 - p)];
+}
+// Returns 0 if nothing was popped, else the size of the popped bubble (bigger = stronger click).
+function popAt(s, x, y) {
+var best = null;
+s.cells.forEach(function (c) { var d = Math.hypot(c.x - x, c.y - y); if (c.alive && size(c, s.t) > 0.6 && d < c.r + 5 && (!best || d < best.d)) best = { c: c, d: d }; });
+if (!best) return 0;
+var c = best.c;
+c.alive = false; c.since = s.t; s.count += c.red ? 5 : 1; c.red = false;
+return c.r;
+}
+
+function circle(x, y, r) {
+if (r < 0.4) return "";
+return "M" + (x - r).toFixed(2) + " " + y.toFixed(2) + "a" + r.toFixed(2) + " " + r.toFixed(2) + " 0 1 0 " + (2 * r).toFixed(2) + " 0a" + r.toFixed(2) + " " + r.toFixed(2) + " 0 1 0 " + (-2 * r).toFixed(2) + " 0";
+}
+function draw(s) {
+var o = { flat: "", g0: "", g1: "", g2: "", g3: "", red: "", lite: "", shine: "", ring0: "", ring1: "", ring2: "", count: s.count };
+s.cells.forEach(function (c) {
+var r = radius(c, s.t);
+o.flat += circle(c.x, c.y, c.r * 0.55) + circle(c.x, c.y, 2);
+o[c.red ? "red" : "g" + c.tone] += circle(c.x, c.y, r);
+// A lighter patch up and to the left gives the bubble its roundness.
+o.lite += circle(c.x - r * 0.16, c.y - r * 0.18, r * 0.68);
+o.shine += circle(c.x - r * 0.38, c.y - r * 0.4, r * 0.2 * shine(c, s.t));
+// The ring thins as it flies out: three stroke widths stand in for a fade.
+var g = ring(c, s.t);
+if (g) o["ring" + (g[1] > 1.6 ? 2 : g[1] > 0.8 ? 1 : 0)] += circle(c.x, c.y, g[0]);
+});
+return o;
+}
+class Component extends DCLogic {
+boot() {
+if (this.started) return;
+this.started = true;
+var self = this;
+this.a = makeSheet(); this.b = makeSheet();
+this.clock = Date.now();
+this.timer = setInterval(function () {
+var now = Date.now(), dt = Math.min(0.05, (now - self.clock) / 1000);
+self.clock = now;
+[self.a, self.b].forEach(function (s) {
+stepSheet(s, dt);
+if (s.buzz) { s.buzz = 0; if (navigator.vibrate) navigator.vibrate(4); }
+});
+self.setState({ tick: self.a.t });
+}, 16);
+}
+componentWillUnmount() { if (this.timer) clearInterval(this.timer); }
+pop(s, e) {
+var box = e.currentTarget.getBoundingClientRect();
+var k = popAt(s, (e.clientX - box.left) / box.width * W, (e.clientY - box.top) / box.height * H);
+if (k && navigator.vibrate) navigator.vibrate(k > 25 ? 22 : k > 21 ? 14 : 8);
+}
+renderVals() {
+this.boot();
+var self = this;
+return {
+a: draw(this.a), b: draw(this.b),
+popA: function (e) { self.pop(self.a, e); },
+popB: function (e) { self.pop(self.b, e); }
+};
+}
+}
+</script>
+</body>
+</html>

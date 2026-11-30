@@ -1,0 +1,30 @@
+﻿#313135 ,
+e1ements
+#8Е8Е9З ,
+hair1ines and inactive
+#48484С, secondary text
+1ight grey #С7С7СС ,
+primary e1ements #F2F2F2, p1us
+exact1y опе tiny accent, Nothing
+red #D71921 (а dot, а need1e, опе
+word; never 1arge areas) .
+Typography: big b01d oversized
+numera1s and head1ines in the
+Nothing grotesque font (NType 82)
+if the widget system supp1ies it,
+the Ndot dot-matrix font оп1у for
+short accents, captions in sma11
+uppercase monospace with wide
+1etter spacing in #8Е8Е9З. Shapes:
+f1at and geometric: circ1es ,
+pi11s, rounded rectang1es, arcs ,
+segmented rings 1ike G1yph 1ight
+strips, thin 1.5 рх technica1
+out1ines 1ike ап апа1од instrument
+or а b1ueprint (dia1s, gauges ,
+tick marks, need1es). Dot-matrix
+e1ements оп1у as ап accent.
+Generous empty space, strict grid
+a1ignment, subt1e mechanica1
+motion (springs, ticks). No
+gradients, по g10ssy 3D, по drop

@@ -1,0 +1,182 @@
+{
+ "frame": {
+  "w": 1560,
+  "h": 780
+ },
+ "note": "straight alpha; px,py = the pivot inside the sprite; no ground shadow baked",
+ "sprites": {
+  "gull_a": {
+   "w": 84,
+   "h": 50,
+   "px": 42,
+   "py": 27.4,
+   "pivot": "centre"
+  },
+  "gull_b": {
+   "w": 84,
+   "h": 50,
+   "px": 42,
+   "py": 27.4,
+   "pivot": "centre"
+  },
+  "butterfly_a": {
+   "w": 36,
+   "h": 25,
+   "px": 18,
+   "py": 12.4,
+   "pivot": "centre"
+  },
+  "butterfly_b": {
+   "w": 36,
+   "h": 25,
+   "px": 18,
+   "py": 12.4,
+   "pivot": "centre"
+  },
+  "butterfly2_a": {
+   "w": 36,
+   "h": 25,
+   "px": 18,
+   "py": 12.4,
+   "pivot": "centre"
+  },
+  "butterfly2_b": {
+   "w": 36,
+   "h": 25,
+   "px": 18,
+   "py": 12.4,
+   "pivot": "centre"
+  },
+  "smoke_1": {
+   "w": 34,
+   "h": 23,
+   "px": 17,
+   "py": 11.4,
+   "pivot": "centre"
+  },
+  "smoke_2": {
+   "w": 48,
+   "h": 35,
+   "px": 24,
+   "py": 17.4,
+   "pivot": "centre"
+  },
+  "smoke_3": {
+   "w": 64,
+   "h": 43,
+   "px": 32,
+   "py": 21.4,
+   "pivot": "centre"
+  },
+  "fish_a": {
+   "w": 54,
+   "h": 37,
+   "px": 27.0,
+   "py": 36.0,
+   "pivot": "base"
+  },
+  "splash": {
+   "w": 64,
+   "h": 29,
+   "px": 32.0,
+   "py": 28.0,
+   "pivot": "base"
+  },
+  "turtle": {
+   "w": 68,
+   "h": 47,
+   "px": 37,
+   "py": 24.4,
+   "pivot": "centre"
+  },
+  "crab_b": {
+   "w": 205,
+   "h": 126,
+   "px": 92.2,
+   "py": 109.2,
+   "pivot": "hinge of piece 04",
+   "x": 960,
+   "y": 534,
+   "dx04": -6,
+   "dy04": -13,
+   "use": "draw at frame x,y (= p_04 x+dx04, y+dy04) instead of p_04; the crop is taller than p_04 because the claws go up"
+  },
+  "gull_shadow": {
+   "w": 84,
+   "h": 36,
+   "px": 42.0,
+   "py": 18.0,
+   "pivot": "centre"
+  },
+  "cloud_shadow": {
+   "w": 700,
+   "h": 380,
+   "px": 350.0,
+   "py": 190.0,
+   "pivot": "centre"
+  },
+  "lamp_glow": {
+   "w": 120,
+   "h": 120,
+   "px": 60.0,
+   "py": 60.0,
+   "pivot": "centre"
+  }
+ },
+ "anchors": {
+  "flame_tip": [
+   954,
+   486
+  ],
+  "fire_base": [
+   938,
+   583
+  ],
+  "lamp_centre": [
+   1214,
+   110
+  ],
+  "turtle_spots": [
+   [
+    930,
+    741
+   ],
+   [
+    1164,
+    694
+   ],
+   [
+    449,
+    741
+   ]
+  ],
+  "fish_spots": [
+   [
+    66,
+    430
+   ],
+   [
+    1462,
+    236
+   ],
+   [
+    1500,
+    668
+   ]
+  ],
+  "butterfly_spots": [
+   [
+    968,
+    463
+   ],
+   [
+    784,
+    578
+   ],
+   [
+    487,
+    459
+   ]
+  ]
+ }
+}

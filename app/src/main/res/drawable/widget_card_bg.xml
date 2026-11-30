@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The card behind finger-driven widgets: the same colour as the document's own card, so the free
+     border round the document (where the launcher's long press works) looks like part of it. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#FF141416" />
+    <corners android:radius="28dp" />
+</shape>

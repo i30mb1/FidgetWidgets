@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>13 Питомец</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./v2.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geologica:wght@300;400;500;600&family=Unbounded:wght@300;400;500;700&display=swap">
+<style>
+body{margin:0}
+.pt{padding:0;cursor:pointer;user-select:none;touch-action:none}
+.pt svg{display:block}
+.row{display:flex;gap:8px}
+.chipd{background:#141416;color:#8A8A93}
+</style>
+</helmet>
+<div class="ab2" style="width: 1840px; height: 960px">
+<div>
+<h1>13 · Питомец</h1>
+<p class="sub">Питомец из Glyph Pet, перерисованный в глянцевом стиле. Тап по питомцу — погладить (мурлычет вибрацией), тап по миске — покормить. Еда, радость и сон убывают сами; голодный думает о еде, ночью спит. Смерти нет — заброшенный просто грустит и ждёт. Внизу — три полоски потребностей. Кнопки под виджетом: «ночь», «голод» и пасхалка (в виджете — погладить 10 раз подряд).</p>
+</div>
+<div class="opts">
+
+<div class="opt">
+<div class="x x22 pt" onPointerDown="{{ tapA }}">
+<svg width="260" height="260" viewBox="0 0 260 260" role="img" aria-label="Питомец, вариант А · Кот">
+<defs>
+<radialGradient id="ptCat" cx="0.38" cy="0.3" r="0.8"><stop offset="0" stop-color="#FFC07A"/><stop offset="0.6" stop-color="#F58A3A"/><stop offset="1" stop-color="#C9601F"/></radialGradient>
+<radialGradient id="ptEye" cx="0.4" cy="0.35" r="0.7"><stop offset="0" stop-color="#5A3A22"/><stop offset="1" stop-color="#1A0F08"/></radialGradient>
+<linearGradient id="ptNight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0E1530"/><stop offset="1" stop-color="#141416"/></linearGradient>
+<radialGradient id="ptBowl" cx="0.5" cy="0.2" r="0.8"><stop offset="0" stop-color="#5A5E68"/><stop offset="1" stop-color="#2A2C31"/></radialGradient>
+</defs>
+<rect width="260" height="260" fill="url(#ptNight)" opacity="{{ a.night }}"/>
+<circle cx="212" cy="52" r="12" fill="#F4E9C8" opacity="{{ a.night }}"/><circle cx="218" cy="48" r="11" fill="#141A33" opacity="{{ a.night }}"/>
+<text x="24" y="40" fill="#8A8A93" font-family="Geologica" font-size="17" letter-spacing="1.5">МУРЗИК</text>
+<ellipse cx="118" cy="214" rx="62" ry="8" fill="#000" opacity="0.45"/>
+<g transform="{{ a.bowlTf }}"><ellipse cx="206" cy="210" rx="24" ry="6" fill="#000" opacity="0.4"/><path d="M182 196h48l-6 14h-36Z" fill="url(#ptBowl)"/><ellipse cx="206" cy="196" rx="24" ry="5" fill="#1A1B1F"/>
+<g transform="{{ a.foodTf }}"><path d="M192 194c6-8 18-8 24 0c-6 6-18 6-24 0Z M216 194l8-5v10Z" fill="#7FC8F0"/><circle cx="198" cy="192.5" r="1.2" fill="#123"/></g></g>
+<g transform="{{ a.petTf }}">
+<g transform="{{ a.tailTf }}"><path d="M158 192C186 186 194 162 182 140" fill="none" stroke="#D86C26" stroke-width="13" stroke-linecap="round"/><path d="M158 192C186 186 194 162 182 140" fill="none" stroke="#F79A4C" stroke-width="8" stroke-linecap="round"/></g>
+<g transform="{{ a.bodyTf }}">
+<ellipse cx="118" cy="180" rx="46" ry="33" fill="url(#ptCat)"/>
+<ellipse cx="118" cy="188" rx="26" ry="19" fill="#FFE2BE"/>
+<ellipse cx="98" cy="208" rx="11" ry="7" fill="#F79A4C"/><ellipse cx="138" cy="208" rx="11" ry="7" fill="#F79A4C"/>
+<ellipse cx="102" cy="166" rx="14" ry="6" fill="#FFFFFF" opacity="0.22"/>
+</g>
+<g transform="{{ a.headTf }}">
+<g transform="{{ a.earL }}"><path d="M84 104L78 66L110 90Z" fill="#F07F33"/><path d="M87 98L84 75L102 90Z" fill="#FFB0A0"/></g>
+<g transform="{{ a.earR }}"><path d="M152 104L158 66L126 90Z" fill="#F07F33"/><path d="M149 98L152 75L134 90Z" fill="#FFB0A0"/></g>
+<circle cx="118" cy="122" r="40" fill="url(#ptCat)"/>
+<path d="M108 86q10 6 20 0 M104 94q14 7 28 0" stroke="#D2641F" stroke-width="3" fill="none" stroke-linecap="round"/>
+<ellipse cx="104" cy="102" rx="15" ry="8" fill="#FFFFFF" opacity="0.25"/>
+<g opacity="{{ a.eyesOpen }}" transform="{{ a.blinkTf }}">
+<ellipse cx="102" cy="124" rx="8.5" ry="10.5" fill="url(#ptEye)"/><ellipse cx="134" cy="124" rx="8.5" ry="10.5" fill="url(#ptEye)"/>
+<circle cx="{{ a.hlL }}" cy="119" r="3.4" fill="#FFF"/><circle cx="{{ a.hlR }}" cy="119" r="3.4" fill="#FFF"/>
+<circle cx="{{ a.hlL2 }}" cy="128" r="1.4" fill="#FFF" opacity="0.8"/><circle cx="{{ a.hlR2 }}" cy="128" r="1.4" fill="#FFF" opacity="0.8"/>
+</g>
+<path d="M93 125q9-8 18 0 M125 125q9-8 18 0" stroke="#4A2A14" stroke-width="3" fill="none" stroke-linecap="round" opacity="{{ a.eyesHappy }}"/>
+<path d="M94 126h16 M126 126h16" stroke="#4A2A14" stroke-width="3" stroke-linecap="round" opacity="{{ a.eyesSleep }}"/>
+<path d="M95 119l14 4 M141 119l-14 4" stroke="#4A2A14" stroke-width="2.5" stroke-linecap="round" opacity="{{ a.sad }}"/>
+<ellipse cx="90" cy="138" rx="7" ry="4" fill="#FF7A8A" opacity="{{ a.blush }}"/><ellipse cx="146" cy="138" rx="7" ry="4" fill="#FF7A8A" opacity="{{ a.blush }}"/>
+<path d="M114 134h8l-4 4Z" fill="#E86A78"/>
+<path d="{{ a.mouth }}" stroke="#4A2A14" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M80 134h-16 M80 139l-15 3 M156 134h16 M156 139l15 3" stroke="#FFE9D2" stroke-width="1.4" stroke-linecap="round" opacity="0.8"/>
+</g>
+</g>
+<g opacity="{{ a.bubble }}"><circle cx="160" cy="88" r="3" fill="#F4F4F5"/><circle cx="168" cy="76" r="5" fill="#F4F4F5"/><ellipse cx="190" cy="58" rx="24" ry="17" fill="#F4F4F5"/><path d="M178 58c6-8 16-8 22 0c-6 6-16 6-22 0Z M200 58l7-5v10Z" fill="#7FC8F0"/></g>
+<path d="{{ a.zz }}" fill="none" stroke="#B9C6FF" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="{{ a.hearts }}" fill="#FF5A78"/>
+<path d="{{ a.heartsHi }}" fill="#FFFFFF" opacity="0.6"/>
+<path d="{{ a.spark }}" fill="#FFFFFF"/>
+<path d="{{ a.needsBg }}" fill="#26272C"/><path d="{{ a.needsOn }}" fill="#F4F4F5"/><path d="{{ a.needsLow }}" fill="#FF4533"/>
+<path d="M26 236c3-4 9-4 12 0c-3 3-9 3-12 0Z M38 236l4-3v6Z" fill="#7FC8F0"/><path d="M98 239c-5-3-6-7-3-8c2-1 3 1 3 1c0 0 1-2 3-1c3 1 2 5-3 8Z" fill="#FF5A78"/><path d="M178 231a5 5 0 1 0 6 7a4 4 0 1 1-6-7Z" fill="#B9C6FF"/>
+</svg>
+</div>
+<div class="row"><button class="chip chipd" onClick="{{ nightA }}">ночь</button><button class="chip chipd" onClick="{{ hungryA }}">голод</button><button class="chip chipd" onClick="{{ eggA }}">▶ пасхалка</button></div>
+<p class="tag"><b>А · Кот</b>Рыжий кот Мурзик: большие глянцевые глаза, полоски на лбу, хвост живёт своей жизнью. Гладишь — жмурится, краснеет и мурчит (вибрация-мурлыканье), над ним всплывают сердечки. Кормишь рыбкой — тянется к миске и чавкает. Пасхалка: 10 поглаживаний подряд — счастье через край, кот взлетает и крутится в вихре сердец.</p>
+</div>
+
+<div class="opt">
+<div class="x x22 pt" onPointerDown="{{ tapB }}">
+<svg width="260" height="260" viewBox="0 0 260 260" role="img" aria-label="Питомец, вариант Б · Зайка">
+<defs>
+<radialGradient id="ptBun" cx="0.38" cy="0.3" r="0.85"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.65" stop-color="#E9E6F0"/><stop offset="1" stop-color="#B9B4C6"/></radialGradient>
+<radialGradient id="ptEyeB" cx="0.4" cy="0.35" r="0.7"><stop offset="0" stop-color="#3A3F5A"/><stop offset="1" stop-color="#0E0F18"/></radialGradient>
+<linearGradient id="ptNightB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0E1530"/><stop offset="1" stop-color="#141416"/></linearGradient>
+<radialGradient id="ptBowlB" cx="0.5" cy="0.2" r="0.8"><stop offset="0" stop-color="#5A5E68"/><stop offset="1" stop-color="#2A2C31"/></radialGradient>
+</defs>
+<rect width="260" height="260" fill="url(#ptNightB)" opacity="{{ b.night }}"/>
+<circle cx="212" cy="52" r="12" fill="#F4E9C8" opacity="{{ b.night }}"/><circle cx="218" cy="48" r="11" fill="#141A33" opacity="{{ b.night }}"/>
+<text x="24" y="40" fill="#8A8A93" font-family="Geologica" font-size="17" letter-spacing="1.5">ЗАЙКА</text>
+<ellipse cx="118" cy="214" rx="58" ry="8" fill="#000" opacity="0.45"/>
+<g transform="{{ b.bowlTf }}"><ellipse cx="206" cy="210" rx="24" ry="6" fill="#000" opacity="0.4"/><path d="M182 196h48l-6 14h-36Z" fill="url(#ptBowlB)"/><ellipse cx="206" cy="196" rx="24" ry="5" fill="#1A1B1F"/>
+<g transform="{{ b.foodTf }}"><path d="M198 196l14-14l4 4l-14 14Z" fill="#FF8A2E"/><path d="M212 182l4-8 M214 184l7-4 M213 183l7-7" stroke="#5FC46A" stroke-width="2.4" stroke-linecap="round"/></g></g>
+<g transform="{{ b.petTf }}">
+<circle cx="160" cy="194" r="10" fill="url(#ptBun)"/>
+<g transform="{{ b.bodyTf }}">
+<ellipse cx="118" cy="182" rx="44" ry="31" fill="url(#ptBun)"/>
+<ellipse cx="97" cy="208" rx="12" ry="7" fill="#F2F0F7"/><ellipse cx="139" cy="208" rx="12" ry="7" fill="#F2F0F7"/>
+<ellipse cx="102" cy="168" rx="14" ry="6" fill="#FFFFFF" opacity="0.5"/>
+</g>
+<g transform="{{ b.headTf }}">
+<g transform="{{ b.earL }}"><ellipse cx="100" cy="70" rx="11" ry="32" fill="url(#ptBun)"/><ellipse cx="100" cy="72" rx="5.5" ry="24" fill="#FFB8C6"/></g>
+<g transform="{{ b.earR }}"><ellipse cx="136" cy="70" rx="11" ry="32" fill="url(#ptBun)"/><ellipse cx="136" cy="72" rx="5.5" ry="24" fill="#FFB8C6"/></g>
+<circle cx="118" cy="128" r="36" fill="url(#ptBun)"/>
+<ellipse cx="105" cy="110" rx="13" ry="7" fill="#FFFFFF" opacity="0.7"/>
+<g opacity="{{ b.eyesOpen }}" transform="{{ b.blinkTf }}">
+<circle cx="104" cy="128" r="7.5" fill="url(#ptEyeB)"/><circle cx="132" cy="128" r="7.5" fill="url(#ptEyeB)"/>
+<circle cx="{{ b.hlL }}" cy="124.5" r="2.8" fill="#FFF"/><circle cx="{{ b.hlR }}" cy="124.5" r="2.8" fill="#FFF"/>
+</g>
+<path d="M96 129q8-7 16 0 M124 129q8-7 16 0" stroke="#2A2D40" stroke-width="2.8" fill="none" stroke-linecap="round" opacity="{{ b.eyesHappy }}"/>
+<path d="M97 130h14 M125 130h14" stroke="#2A2D40" stroke-width="2.8" stroke-linecap="round" opacity="{{ b.eyesSleep }}"/>
+<path d="M97 122l12 4 M139 122l-12 4" stroke="#2A2D40" stroke-width="2.4" stroke-linecap="round" opacity="{{ b.sad }}"/>
+<ellipse cx="94" cy="142" rx="7" ry="4" fill="#FF8AA0" opacity="{{ b.blush }}"/><ellipse cx="142" cy="142" rx="7" ry="4" fill="#FF8AA0" opacity="{{ b.blush }}"/>
+<path d="M114.5 138h7l-3.5 3.5Z" fill="#FF8AA0"/>
+<path d="{{ b.mouth }}" stroke="#2A2D40" stroke-width="2" fill="none" stroke-linecap="round"/>
+</g>
+</g>
+<g opacity="{{ b.bubble }}"><circle cx="160" cy="92" r="3" fill="#F4F4F5"/><circle cx="168" cy="80" r="5" fill="#F4F4F5"/><ellipse cx="190" cy="60" rx="24" ry="17" fill="#F4F4F5"/><path d="M184 66l12-12l4 4l-12 12Z" fill="#FF8A2E"/><path d="M196 54l3-6 M198 56l6-3" stroke="#5FC46A" stroke-width="2" stroke-linecap="round"/></g>
+<path d="{{ b.zz }}" fill="none" stroke="#B9C6FF" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="{{ b.carrots }}" fill="#FF8A2E"/>
+<path d="{{ b.hearts }}" fill="#FF5A78"/>
+<path d="{{ b.heartsHi }}" fill="#FFFFFF" opacity="0.6"/>
+<path d="{{ b.spark }}" fill="#FFFFFF"/>
+<path d="{{ b.needsBg }}" fill="#26272C"/><path d="{{ b.needsOn }}" fill="#F4F4F5"/><path d="{{ b.needsLow }}" fill="#FF4533"/>
+<path d="M27 239l9-9l3 3l-9 9Z" fill="#FF8A2E"/><path d="M98 239c-5-3-6-7-3-8c2-1 3 1 3 1c0 0 1-2 3-1c3 1 2 5-3 8Z" fill="#FF5A78"/><path d="M178 231a5 5 0 1 0 6 7a4 4 0 1 1-6-7Z" fill="#B9C6FF"/>
+</svg>
+</div>
+<div class="row"><button class="chip chipd" onClick="{{ nightB }}">ночь</button><button class="chip chipd" onClick="{{ hungryB }}">голод</button><button class="chip chipd" onClick="{{ eggB }}">▶ пасхалка</button></div>
+<p class="tag"><b>Б · Зайка</b>Пушистый белый заяц с ушами на пружинках: уши качаются и подрагивают, носик шевелится. Гладишь — уши ложатся, щёки розовеют. Кормишь морковкой — хрумкает. Пасхалка: 10 поглаживаний подряд — сверху сыплется морковный дождь, заяц раскручивает уши как пропеллер и взлетает.</p>
+</div>
+
+<div class="opt">
+<div class="x x22 pt" onPointerDown="{{ tapC }}">
+<svg width="260" height="260" viewBox="0 0 260 260" role="img" aria-label="Питомец, вариант В · Капибара">
+<defs>
+<radialGradient id="ptCapy" cx="0.4" cy="0.3" r="0.85"><stop offset="0" stop-color="#C99060"/><stop offset="0.65" stop-color="#9C6A40"/><stop offset="1" stop-color="#6E4628"/></radialGradient>
+<linearGradient id="ptWater" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6FD2F2" stop-opacity="0.85"/><stop offset="1" stop-color="#1E7FB0" stop-opacity="0.95"/></linearGradient>
+<linearGradient id="ptNightC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0E1530"/><stop offset="1" stop-color="#141416"/></linearGradient>
+<radialGradient id="ptOrange" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="#FFC45E"/><stop offset="1" stop-color="#F07A12"/></radialGradient>
+</defs>
+<rect width="260" height="260" fill="url(#ptNightC)" opacity="{{ c.night }}"/>
+<circle cx="212" cy="52" r="12" fill="#F4E9C8" opacity="{{ c.night }}"/><circle cx="218" cy="48" r="11" fill="#141A33" opacity="{{ c.night }}"/>
+<text x="24" y="40" fill="#8A8A93" font-family="Geologica" font-size="17" letter-spacing="1.5">КАПИБАРА</text>
+<path d="{{ c.steam }}" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity="0.35"/>
+<ellipse cx="124" cy="196" rx="104" ry="26" fill="#3A2A20"/>
+<g transform="{{ c.petTf }}">
+<g transform="{{ c.bodyTf }}">
+<rect x="56" y="140" width="124" height="70" rx="34" fill="url(#ptCapy)"/>
+<ellipse cx="96" cy="152" rx="20" ry="6" fill="#FFFFFF" opacity="0.18"/>
+</g>
+<g transform="{{ c.headTf }}">
+<rect x="112" y="104" width="70" height="56" rx="24" fill="url(#ptCapy)"/>
+<circle cx="124" cy="106" r="6" fill="#7E5232"/><circle cx="124" cy="106" r="3" fill="#5A3820"/>
+<ellipse cx="130" cy="112" rx="12" ry="5" fill="#FFFFFF" opacity="0.2"/>
+<g opacity="{{ c.eyesOpen }}"><circle cx="150" cy="124" r="4.2" fill="#1A0F08"/><circle cx="148.8" cy="122.6" r="1.4" fill="#FFF"/><path d="M144 120.5h12" stroke="#7E5232" stroke-width="3.5" stroke-linecap="round" transform="{{ c.lidTf }}"/></g>
+<path d="M145 125q5-4 10 0" stroke="#2A1A10" stroke-width="2.6" fill="none" stroke-linecap="round" opacity="{{ c.eyesHappy }}"/>
+<path d="M145 125h10" stroke="#2A1A10" stroke-width="2.6" stroke-linecap="round" opacity="{{ c.eyesSleep }}"/>
+<ellipse cx="174" cy="128" rx="6" ry="7" fill="#4A2E1A"/><circle cx="172.5" cy="125.5" r="1.4" fill="#2A1A10"/><circle cx="176" cy="126" r="1.2" fill="#2A1A10"/>
+<path d="{{ c.mouth }}" stroke="#2A1A10" stroke-width="2" fill="none" stroke-linecap="round"/>
+<ellipse cx="160" cy="140" rx="6" ry="3.5" fill="#FF8A7A" opacity="{{ c.blush }}"/>
+<g transform="{{ c.orangeTf }}"><circle cx="140" cy="98" r="10" fill="url(#ptOrange)"/><path d="M140 88q5-6 10-3q-5 4-10 3Z" fill="#5FC46A"/><circle cx="136" cy="94" r="2.6" fill="#FFF" opacity="0.6"/></g>
+</g>
+</g>
+<path d="M20 194c20-10 40 6 60-2s40-8 60 0s40 6 60-2s20 0 40 4V222H20Z" fill="url(#ptWater)"/>
+<g transform="{{ c.foodTf }}"><path d="M190 196a16 12 0 0 0 32 0Z" fill="#5FC46A"/><path d="M193 196a13 9 0 0 0 26 0Z" fill="#FF5A6A"/><circle cx="201" cy="199" r="1.1" fill="#222"/><circle cx="208" cy="201" r="1.1" fill="#222"/><circle cx="214" cy="199" r="1.1" fill="#222"/></g>
+<path d="{{ c.ripples }}" fill="none" stroke="#DFF6FF" stroke-width="1.6" opacity="0.7"/>
+<path d="{{ c.drops }}" fill="#BFEAFF"/>
+<g transform="{{ c.bigTf }}"><circle cx="0" cy="0" r="30" fill="url(#ptOrange)"/><path d="M0 -30q14-14 26-6q-14 10-26 6Z" fill="#5FC46A"/><ellipse cx="-10" cy="-12" rx="9" ry="5" fill="#FFF" opacity="0.5"/></g>
+<g opacity="{{ c.bubble }}"><circle cx="110" cy="96" r="3" fill="#F4F4F5"/><circle cx="100" cy="84" r="5" fill="#F4F4F5"/><ellipse cx="74" cy="64" rx="24" ry="17" fill="#F4F4F5"/><path d="M60 64a14 9 0 0 0 28 0Z" fill="#FF5A6A"/><path d="M62 64a12 7 0 0 0 24 0" fill="#5FC46A" opacity="0.0"/><path d="M60 64h28" stroke="#5FC46A" stroke-width="3"/><circle cx="70" cy="68" r="1" fill="#222"/><circle cx="78" cy="69" r="1" fill="#222"/></g>
+<path d="{{ c.zz }}" fill="none" stroke="#B9C6FF" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="{{ c.hearts }}" fill="#FF5A78"/>
+<path d="{{ c.heartsHi }}" fill="#FFFFFF" opacity="0.6"/>
+<path d="{{ c.spark }}" fill="#FFFFFF"/>
+<path d="{{ c.needsBg }}" fill="#26272C"/><path d="{{ c.needsOn }}" fill="#F4F4F5"/><path d="{{ c.needsLow }}" fill="#FF4533"/>
+<path d="M26 237a8 5 0 0 0 16 0Z" fill="#FF5A6A"/><path d="M98 239c-5-3-6-7-3-8c2-1 3 1 3 1c0 0 1-2 3-1c3 1 2 5-3 8Z" fill="#FF5A78"/><path d="M178 231a5 5 0 1 0 6 7a4 4 0 1 1-6-7Z" fill="#B9C6FF"/>
+</svg>
+</div>
+<div class="row"><button class="chip chipd" onClick="{{ nightC }}">ночь</button><button class="chip chipd" onClick="{{ hungryC }}">голод</button><button class="chip chipd" onClick="{{ eggC }}">▶ пасхалка</button></div>
+<p class="tag"><b>В · Капибара</b>Капибара в горячем источнике с апельсином на голове, вокруг пар. Невозмутима: гладишь — щурится ещё довольнее, кормишь арбузом — медленно жуёт. Чем дольше её не трогать, тем глубже дзен (пар гуще). Пасхалка: 10 поглаживаний подряд — сверху падает гигантский апельсин, плюх и брызги во все стороны, а капибара даже не моргнула, только сердечко из пара.</p>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1840,"height":960}}'>
+function f1(v) { return Math.round(v * 10) / 10; }
+function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+function smooth(t) { t = clamp01(t); return t * t * (3 - 2 * t); }
+function easeOut(t) { t = clamp01(t); return 1 - (1 - t) * (1 - t) * (1 - t); }
+function rnd(seed) { var s = (seed >>> 0) || 1; return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+function circ(x, y, r) { if (r <= 0.05) return ''; return 'M' + f1(x - r) + ' ' + f1(y) + 'a' + f1(r) + ' ' + f1(r) + ' 0 1 0 ' + f1(2 * r) + ' 0a' + f1(r) + ' ' + f1(r) + ' 0 1 0 ' + f1(-2 * r) + ' 0Z'; }
+function heart(x, y, s) { if (s <= 0.05) return ''; return 'M' + f1(x) + ' ' + f1(y + 4 * s) + 'C' + f1(x - 7 * s) + ' ' + f1(y - 1 * s) + ' ' + f1(x - 4 * s) + ' ' + f1(y - 8 * s) + ' ' + f1(x) + ' ' + f1(y - 4 * s) + 'C' + f1(x + 4 * s) + ' ' + f1(y - 8 * s) + ' ' + f1(x + 7 * s) + ' ' + f1(y - 1 * s) + ' ' + f1(x) + ' ' + f1(y + 4 * s) + 'Z'; }
+function zz(x, y, s) { return 'M' + f1(x) + ' ' + f1(y) + 'h' + f1(8 * s) + 'l' + f1(-8 * s) + ' ' + f1(8 * s) + 'h' + f1(8 * s); }
+function local(e) { var r = e.currentTarget.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 260, (e.clientY - r.top) / r.height * 260]; }
+
+// The pet's life, sped up for the board: needs 0..5 that drain on their own.
+function makePet(kind) { return { kind: kind, food: 4, joy: 3, energy: 4, last: 0, petAt: -99, eatAt: -99, refuseAt: -99, strokes: [], eggAt: -99, night: false, seed: Math.random() * 10 }; }
+function tick(p, now) {
+  if (!p.last) p.last = now;
+  var dt = now - p.last; p.last = now;
+  p.food = Math.max(0, p.food - dt / 14); p.joy = Math.max(0, p.joy - dt / 18);
+  p.energy = p.night ? Math.min(5, p.energy + dt / 3) : Math.max(0, p.energy - dt / 30);
+}
+function tap(p, x, y, now) {
+  if (now - p.eggAt < 3.6) return;
+  if (x > 178 && y > 170) {
+    if (p.food >= 4.6) { p.refuseAt = now; return; }
+    p.food = Math.min(5, p.food + 1.5); p.eatAt = now; return;
+  }
+  if (p.night) return;
+  p.joy = Math.min(5, p.joy + 0.7); p.petAt = now;
+  p.strokes = p.strokes.filter(function (t) { return now - t < 1.6 * 10; }); p.strokes.push(now);
+  var chain = 1; for (var i = p.strokes.length - 1; i > 0; i--) { if (p.strokes[i] - p.strokes[i - 1] < 1.6) chain++; else break; }
+  if (chain >= 10) { p.eggAt = now; p.strokes = []; p.joy = 5; }
+}
+function needs(o, p) {
+  var bg = '', on = '', low = '', vals = [p.food, p.joy, p.energy], xs = [46, 106, 188];
+  for (var n = 0; n < 3; n++) for (var i = 0; i < 5; i++) {
+    var d = circ(xs[n] + i * 8, 236, 2.6);
+    if (i < Math.round(vals[n])) { if (vals[n] < 1.6) low += d; else on += d; } else bg += d;
+  }
+  o.needsBg = bg; o.needsOn = on; o.needsLow = low;
+}
+function view(p, now) {
+  tick(p, now);
+  var o = {}, t = now + p.seed;
+  var et = now - p.eggAt, egg = et >= 0 && et < 3.6;
+  var pt = now - p.petAt, petting = pt >= 0 && pt < 1.4;
+  var ft = now - p.eatAt, eating = ft >= 0 && ft < 2.2;
+  var rt = now - p.refuseAt, refusing = rt >= 0 && rt < 0.9;
+  var sleeping = p.night || p.energy < 0.5;
+  var hungry = p.food < 1.3 && !eating && !sleeping;
+  var sad = p.joy < 1.3 && !petting && !sleeping && !egg;
+  o.night = f1((p.night ? 0.9 : 0) * 100) / 100;
+  // Breathing, a blink now and then, glancing around.
+  var breath = 1 + Math.sin(t * (sleeping ? 1.6 : 2.6)) * (sleeping ? 0.025 : 0.015);
+  var blink = (Math.sin(t * 0.9) > 0.985) ? 0.12 : 1;
+  var look = Math.sin(t * 0.5) * 1.6 + (eating ? 2.5 : 0);
+  var purr = petting ? Math.sin(now * 60) * 0.8 : 0;
+  var lean = eating ? smooth(ft / 0.3) * (1 - smooth((ft - 1.9) / 0.3)) * 10 : 0;
+  var nod = eating ? Math.max(0, Math.sin(ft * 12)) * 3 : 0;
+  var shake = refusing ? Math.sin(rt * 30) * 5 * (1 - rt / 0.9) : 0;
+  var squish = petting ? 1 - 0.04 * Math.sin(Math.min(pt, 0.6) / 0.6 * Math.PI) : 1;
+  var sink = sleeping ? 6 : 0;
+  // The egg: floating up and spinning (cat), a propeller hop (bunny), unbothered under a giant orange (capybara).
+  var floatY = 0, spin = 1;
+  if (egg && p.kind !== 'c') { var up = smooth(et / 0.6) * (1 - smooth((et - 2.8) / 0.6)); floatY = -up * (p.kind === 'a' ? 34 : 54) + Math.sin(et * 4) * 3 * up; spin = p.kind === 'a' ? Math.cos(smooth((et - 0.4) / 2.2) * 6.283 * 2) : 1; }
+  if (Math.abs(spin) < 0.08) spin = spin < 0 ? -0.08 : 0.08;
+  o.petTf = 'translate(' + f1(purr + lean + 118 * (1 - spin)) + ' ' + f1(floatY + sink) + ') scale(' + f1(spin * 1000) / 1000 + ' 1)';
+  o.bodyTf = 'translate(0 ' + f1(214 * (1 - breath * squish)) + ') scale(1 ' + f1(breath * squish * 1000) / 1000 + ')';
+  o.headTf = 'translate(' + f1(shake) + ' ' + f1(nod + (sleeping ? 8 : 0) + (sad ? 3 : 0)) + ') rotate(' + f1((petting ? 6 : 0) + (sleeping ? -8 : 0) + Math.sin(t * 0.7) * 2) + ' 118 150)';
+  var earSway = Math.sin(t * 3.1) * 4 + (Math.sin(t * 0.8) > 0.95 ? Math.sin(t * 40) * 8 : 0);
+  var flat = petting ? 28 : sleeping ? 35 : sad ? 20 : 0;
+  if (egg && p.kind === 'b') { o.earL = 'rotate(' + f1(et * 1400) + ' 118 98)'; o.earR = 'rotate(' + f1(et * 1400 + 180) + ' 118 98)'; }
+  else if (p.kind === 'b') { o.earL = 'rotate(' + f1(-10 - flat + earSway) + ' 104 100)'; o.earR = 'rotate(' + f1(10 + flat + earSway * 0.8) + ' 132 100)'; }
+  else { o.earL = 'rotate(' + f1(-flat * 0.5 + earSway * 0.4) + ' 96 98)'; o.earR = 'rotate(' + f1(flat * 0.5 - earSway * 0.4) + ' 140 98)'; }
+  o.tailTf = 'rotate(' + f1(Math.sin(t * (petting ? 9 : 2.2)) * (sleeping ? 4 : 14)) + ' 158 192)';
+  var happy = petting || (egg && p.kind !== 'c');
+  o.eyesOpen = sleeping || happy ? 0 : 1; o.eyesHappy = happy && !sleeping ? 1 : 0; o.eyesSleep = sleeping ? 1 : 0; o.sad = sad ? 1 : 0;
+  o.blinkTf = 'translate(0 ' + f1(124 * (1 - blink)) + ') scale(1 ' + blink + ')';
+  o.hlL = f1(105 + look); o.hlR = f1(137 + look); o.hlL2 = f1(99 + look); o.hlR2 = f1(131 + look);
+  if (p.kind === 'b') { o.hlL = f1(106 + look); o.hlR = f1(134 + look); o.blinkTf = 'translate(0 ' + f1(128 * (1 - blink)) + ') scale(1 ' + blink + ')'; }
+  o.blush = happy ? 0.85 : 0.25;
+  var chew = eating ? Math.abs(Math.sin(ft * 14)) : 0;
+  if (p.kind === 'c') { o.mouth = 'M164 140q4 ' + f1(2 + chew * 4) + ' 10 0'; o.lidTf = 'translate(0 ' + f1(sleeping ? 0 : (happy ? 0 : 1.5)) + ')'; }
+  else if (p.kind === 'b') o.mouth = 'M118 141.5v3 M118 144.5q-4 ' + f1(3 + chew * 4) + ' -7 0 M118 144.5q4 ' + f1(3 + chew * 4) + ' 7 0';
+  else o.mouth = 'M118 139v3 M118 142q-5 ' + f1(3 + chew * 5) + ' -9 0 M118 142q5 ' + f1(3 + chew * 5) + ' 9 0';
+  // The bowl: food shows up on a feed and is eaten down.
+  var left = eating ? 1 - smooth((ft - 0.4) / 1.6) : 0;
+  o.foodTf = 'translate(206 196) scale(' + f1(left * 1000) / 1000 + ') translate(-206 -196)';
+  o.bowlTf = refusing ? 'translate(' + f1(Math.sin(rt * 40) * 1.5) + ' 0)' : '';
+  o.bubble = hungry && !egg ? 1 : 0;
+  // Zz rising while asleep.
+  o.zz = '';
+  if (sleeping) for (var k = 0; k < 3; k++) { var u = (t * 0.35 + k / 3) % 1; o.zz += zz(150 + u * 26 + k * 2, 96 - u * 40, 0.6 + u * 0.6); }
+  // Hearts floating up while stroked; a storm of them in the cat's egg.
+  o.hearts = ''; o.heartsHi = ''; o.spark = ''; o.carrots = '';
+  if (petting) for (var h = 0; h < 3; h++) { var hu = clamp01((pt - h * 0.2) / 1.1); if (hu > 0 && hu < 1) { var hx = 100 + h * 18 + Math.sin(hu * 6 + h) * 5, hy = 92 - hu * 46, hs = 1.1 * (1 - hu * 0.4); o.hearts += heart(hx, hy, hs); o.heartsHi += circ(hx - 2.6 * hs, hy - 3.6 * hs, 1.1 * hs); } }
+  if (egg) {
+    var r = rnd(7), fade = 1 - smooth((et - 2.9) / 0.6);
+    if (p.kind === 'a') for (var q = 0; q < 26; q++) { var a = r() * 6.283 + et * (1.5 + r()), rad = 30 + r() * 70 * easeOut(et / 0.8), hs2 = (0.8 + r() * 1.3) * fade; var x = 118 + Math.cos(a) * rad, y = 140 + Math.sin(a) * rad * 0.7 + floatY * 0.5; o.hearts += heart(x, y, hs2); o.heartsHi += circ(x - 2.6 * hs2, y - 3.6 * hs2, 1.1 * hs2); }
+    if (p.kind === 'b') for (var q2 = 0; q2 < 18; q2++) { var cx = r() * 260, cy = -20 + ((et * (120 + r() * 80) + r() * 300) % 300), ca = r() * 6.283 + et * 4; o.carrots += 'M' + f1(cx + Math.cos(ca) * 9) + ' ' + f1(cy + Math.sin(ca) * 9) + 'L' + f1(cx - Math.cos(ca) * 9 + Math.sin(ca) * 3) + ' ' + f1(cy - Math.sin(ca) * 9 - Math.cos(ca) * 3) + 'L' + f1(cx - Math.cos(ca) * 9 - Math.sin(ca) * 3) + ' ' + f1(cy - Math.sin(ca) * 9 + Math.cos(ca) * 3) + 'Z'; }
+    var r2 = rnd(3); for (var s = 0; s < 12; s++) o.spark += circ(30 + r2() * 200, 50 + r2() * 160, Math.max(0, Math.sin(et * 8 + s * 2)) * 2.2 * fade);
+  }
+  // The capybara: steam, ripples, the giant orange and its splash.
+  if (p.kind === 'c') {
+    o.steam = ''; var still = sleeping ? 0.6 : 1;
+    for (var w = 0; w < 4; w++) { var su = (t * 0.25 + w / 4) % 1, sx = 50 + w * 52, sy = 186 - su * 70; o.steam += 'M' + f1(sx) + ' ' + f1(sy) + 'q' + f1(6 * still) + ' -8 0 -16q-6 -8 0 -16'; }
+    o.ripples = ''; for (var rp = 0; rp < 2; rp++) { var ru = (t * 0.4 + rp / 2) % 1; o.ripples += 'M' + f1(118 - 30 - ru * 40) + ' ' + f1(200) + 'q' + f1(30 + ru * 40) + ' ' + f1(6 + ru * 4) + ' ' + f1(60 + ru * 80) + ' 0'; }
+    o.orangeTf = egg ? 'translate(0 ' + f1(Math.sin(et * 20) * 2 * (1 - clamp01(et))) + ')' : '';
+    o.drops = ''; o.bigTf = 'translate(-100 -100)';
+    if (egg) {
+      var fall = clamp01(et / 0.55), oy = -40 + fall * fall * 230, oscale = 1;
+      if (et > 0.55) { oy = 190 + Math.sin((et - 0.55) * 6) * 3; oscale = 1; }
+      o.bigTf = 'translate(70 ' + f1(oy) + ') rotate(' + f1(et * 60) + ')';
+      if (et > 0.55) { var dt2 = et - 0.55, r3 = rnd(11); for (var d = 0; d < 22; d++) { var va = -Math.PI * (0.1 + r3() * 0.8), vs = 80 + r3() * 140; var dx = 70 + Math.cos(va) * vs * dt2, dy = 196 + Math.sin(va) * vs * dt2 + 300 * dt2 * dt2; if (dy < 240) o.drops += circ(dx, dy, (2 + r3() * 2.5) * (1 - clamp01(dt2 / 1.2))); } }
+      if (et > 1.2 && et < 3.2) { var hu2 = clamp01((et - 1.2) / 1.6); o.hearts += heart(150, 96 - hu2 * 30, 1.4 * (1 - hu2 * 0.3)); o.heartsHi += circ(146, 90 - hu2 * 30, 1.4); }
+    }
+  }
+  needs(o, p);
+  return o;
+}
+
+class Component extends DCLogic {
+  boot() {
+    if (this.started) return;
+    this.started = true;
+    var self = this;
+    this.pa = makePet('a'); this.pb = makePet('b'); this.pc = makePet('c');
+    this.timer = setInterval(function () { self.setState({ tick: Date.now() }); }, 16);
+  }
+  componentWillUnmount() { if (this.timer) clearInterval(this.timer); }
+  renderVals() {
+    this.boot();
+    var self = this, now = Date.now() / 1000;
+    function on(p) { return function (e) { var q = local(e); tap(p, q[0], q[1], Date.now() / 1000); }; }
+    function night(p) { return function () { p.night = !p.night; }; }
+    function hungry(p) { return function () { p.food = 0.5; p.night = false; }; }
+    function egg(p) { return function () { p.eggAt = Date.now() / 1000; p.night = false; }; }
+    return {
+      a: view(this.pa, now), b: view(this.pb, now), c: view(this.pc, now),
+      tapA: on(this.pa), tapB: on(this.pb), tapC: on(this.pc),
+      nightA: night(this.pa), nightB: night(this.pb), nightC: night(this.pc),
+      hungryA: hungry(this.pa), hungryB: hungry(this.pb), hungryC: hungry(this.pc),
+      eggA: egg(this.pa), eggB: egg(this.pb), eggC: egg(this.pc)
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+﻿robot a1ways drives toward the
+nearest 1ying dot (when there але
+попе it patr01s from wa11 to
+wa11), and when the х of its
+nozz1e is within 10 рх of а 1ying
+dot, that dot shrinks into the
+nozz1e within 200 ms and the
+counter grows by опе. New dots
+Кеер fa11ing: опе every 1.5
+seconds at а random х. З) «АПЧХИ.»
+is shown twice; show it опсе,
+right above the robot. 4) Move the
+f100r 1ine down to 82 percent of
+the widget height and таКе the
+robot 26 percent of the widget
+wide. Кеер everything e1se.
+Готово
+— текст на корпусе больше не
+зеркалится, глаз и сопло меняют сторону
+отдельно, а робот теперь выбирает
+ближайшую пушинку и собирает её за 200 мс .
+Пушинки падают до линии пола, появляются
+каждые 1,5 секунды, «АПЧХИ.» показывается
+один раз, а пол и размер робота выставлены
+по новым значениям.
+Нажимайте по сцене
+для сброса или

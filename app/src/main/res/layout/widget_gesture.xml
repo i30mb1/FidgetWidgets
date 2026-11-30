@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Wrapper for widgets the finger drags.
+     - Launchers leave a vertical swipe to a widget only when it contains a list, so a tiny empty
+       list sits in a corner (any size works; the swipe-down then never opens the notification shade).
+     - With a list inside, the Nothing launcher only starts its long press (Remove / Widget settings)
+       where no child takes the touch. So the document sits inside a free border; the border is
+       painted in the card's colour, so the widget still looks full size. Checked on the phone. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_card_bg">
+
+    <ListView
+        android:id="@+id/gesture_list"
+        android:layout_width="1dp"
+        android:layout_height="1dp"
+        android:divider="@null"
+        android:listSelector="@android:color/transparent"
+        android:scrollbars="none" />
+
+    <FrameLayout
+        android:id="@+id/gesture_content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_margin="14dp" />
+</FrameLayout>

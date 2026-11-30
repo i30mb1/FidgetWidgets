@@ -1,0 +1,838 @@
+package n7.fidgetwidgets
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.view.View
+import android.widget.LinearLayout
+import n7.fidgetwidgets.engine.WidgetEngine
+import n7.fidgetwidgets.excuse.ExcuseScene
+import n7.fidgetwidgets.excuse.ExcuseSettings
+import n7.fidgetwidgets.excuse.ExcuseState
+import n7.fidgetwidgets.excuse.ExcuseWidget
+import n7.fidgetwidgets.liquid.LiquidScene
+import n7.fidgetwidgets.liquid.LiquidWideWidget
+import n7.fidgetwidgets.liquid.LiquidWidget
+import n7.fidgetwidgets.liquid.MatterSettings
+import n7.fidgetwidgets.liquid.MatterStyle
+import n7.fidgetwidgets.sand.SandScene
+import n7.fidgetwidgets.sand.SandView
+import n7.fidgetwidgets.bottle.Bottle
+import n7.fidgetwidgets.bottle.BottlePhysics
+import n7.fidgetwidgets.crack.Crack
+import n7.fidgetwidgets.crack.CrackScene
+import n7.fidgetwidgets.crack.CrackWidget
+import n7.fidgetwidgets.advent.Advent
+import n7.fidgetwidgets.advent.AdventScene
+import n7.fidgetwidgets.advent.AdventWidget
+import n7.fidgetwidgets.advent.Gifts
+import n7.fidgetwidgets.toys.CoinWidget
+import n7.fidgetwidgets.toys.CoinDef
+import n7.fidgetwidgets.toys.Toys
+import n7.fidgetwidgets.toys.Coins
+import n7.fidgetwidgets.real.IslandWidget
+import n7.fidgetwidgets.real.IslandDef
+import n7.fidgetwidgets.real.Farm
+import n7.fidgetwidgets.real.FarmDef
+import n7.fidgetwidgets.real.FarmWidget
+import n7.fidgetwidgets.real.FarmWideDef
+import n7.fidgetwidgets.real.FarmWideWidget
+import n7.fidgetwidgets.real.Real
+import n7.fidgetwidgets.pet.PetLife
+import n7.fidgetwidgets.pet.Yard
+import n7.fidgetwidgets.pet.YardFrames
+import n7.fidgetwidgets.pet.YardScene
+import n7.fidgetwidgets.pet.YardWidget
+import n7.fidgetwidgets.useless.Useless
+import n7.fidgetwidgets.useless.UselessScene
+import n7.fidgetwidgets.useless.UselessWidget
+import n7.fidgetwidgets.bottle.BottleScene
+import n7.fidgetwidgets.bottle.BottleWidget
+import n7.fidgetwidgets.bubbles.BubbleScene
+import n7.fidgetwidgets.bubbles.BubbleWidget
+import n7.fidgetwidgets.bubbles.Bubbles
+import n7.fidgetwidgets.sick.Seasick
+import n7.fidgetwidgets.sick.SickScene
+import n7.fidgetwidgets.sick.SickView
+import n7.fidgetwidgets.sick.SickWidget
+import n7.fidgetwidgets.spinner.Spinner
+import n7.fidgetwidgets.spinner.SpinnerScene
+import n7.fidgetwidgets.spinner.SpinnerWidget
+import n7.fidgetwidgets.ui.Ds
+import n7.fidgetwidgets.ui.Ds.add
+import n7.fidgetwidgets.ui.Ds.dp
+import kotlin.math.roundToInt
+
+/** One home-screen size a widget is offered in. [aspect] = width / height. */
+class WidgetSize(val label: String, val provider: Class<*>, val aspect: Float)
+
+/** Everything the app's screens need to know about one widget. */
+class CatalogEntry(
+    val id: String,
+    val name: String,
+    val group: String,
+    val hint: String,
+    val sizes: List<WidgetSize>,
+    /** Still picture: the gallery tile, the launcher's "add" sheet, the preview on older phones. */
+    val picture: (Context, WidgetSize) -> Bitmap,
+    /** Live document for phones that can play it; `animate` = play the change that just happened. */
+    val document: ((Context, WidgetSize, animate: Boolean) -> ByteArray)? = null,
+    /** For widgets the app draws itself: a view that runs the widget live on its page (null = use the document). */
+    val liveView: ((Context, WidgetSize) -> View?)? = null,
+    /** When this value changes after a setting is touched, the whole page is laid out again. */
+    val layoutKey: ((Context) -> Any)? = null,
+    /** What a tap on the widget does, if anything. */
+    val tap: ((Context) -> Unit)? = null,
+    /** False for documents that handle the finger themselves. */
+    val catchTap: Boolean = true,
+    /** Adds the widget's settings to a column; calls `changed` after every change. */
+    val settings: (LinearLayout.(changed: () -> Unit) -> Unit)? = null,
+    /** Glitch comes to visit this widget: a ghost badge on its tile and a line on its page. */
+    val visited: Boolean = false,
+    /** Sizes no longer offered (not in the app, hidden from the launcher's list): copies already on a home screen keep their page. */
+    val retired: List<WidgetSize> = emptyList(),
+) {
+    val sizeLabel: String get() = sizes.joinToString(" / ") { it.label }
+}
+
+object Catalog {
+    /**
+     * Built but not shown: the quick batch of 26.11 looked cheap next to the rest; each comes back
+     * after its own redo (paper, fire, voxels…). Their receivers are switched off in the manifest too.
+     */
+
+    /** Glitch, the mascot, always first (the owner, 30.11.2026); then the newest. */
+    private val FRESH = listOf("ghost", "water", "tower", "mines", "route", "tictac", "catch67", "shift", "fluff", "runner", "coin")
+    /** Not offered any more, but a placed copy still finds its page: the aquarium, replaced by Water (the owner, 30.11.2026). */
+    private val RETIRED = setOf("aquarium")
+    val entries: List<CatalogEntry> get() = LabHook.entries + all.filter { (it.id != "advent" || adventSeason()) && it.id !in RETIRED }.sortedBy { e -> FRESH.indexOf(e.id).let { if (it < 0) FRESH.size else it } }
+
+    /** The advent calendar is offered from November 1st to January 1st; the rest of the year it is not in the list (the owner, 29.11.2026). */
+    private fun adventSeason(): Boolean {
+        val now = java.util.Calendar.getInstance()
+        val month = now.get(java.util.Calendar.MONTH)
+        return month >= java.util.Calendar.NOVEMBER || (month == java.util.Calendar.JANUARY && now.get(java.util.Calendar.DAY_OF_MONTH) <= 1)
+    }
+
+    private val all: List<CatalogEntry> = listOf(
+        CatalogEntry(
+            id = "route", name = "Маршрут", group = "Игры",
+            hint = "Огонёк бежит по сетке — повтори его путь. Каждый раунд путь длиннее. Дойди до 12 — увидишь, что будет.",
+            sizes = listOf(WidgetSize("4×2", n7.fidgetwidgets.route.RouteWidget::class.java, 2f), WidgetSize("2×2", n7.fidgetwidgets.route.RouteSqWidget::class.java, 1f)),
+            picture = { context, size -> (if (size.aspect < 1.5f) n7.fidgetwidgets.route.RouteSqDef else n7.fidgetwidgets.route.RouteDef).preview(context) },
+            document = { context, size, _ -> (if (size.aspect < 1.5f) n7.fidgetwidgets.route.RouteSqDef else n7.fidgetwidgets.route.RouteDef).document(context, WidgetEngine.profile(), homeScreen = false) },
+            catchTap = false,
+            settings = { changed ->
+                add(Ds.switchRow(context, "Вибрация", "Отклик на тап", n7.fidgetwidgets.route.Routes.haptics(context)) {
+                    n7.fidgetwidgets.route.Routes.setHaptics(context, it)
+                    changed()
+                })
+            },
+        ),
+        CatalogEntry(
+            id = "mines", name = "Сапёр", group = "Игры",
+            hint = "Сапёр без флажков: открой все клетки без мин. Первая клетка всегда безопасная. Три победы подряд — и мины обезвредят.",
+            sizes = listOf(WidgetSize("4×2", n7.fidgetwidgets.mines.MinesWidget::class.java, 2f), WidgetSize("2×2", n7.fidgetwidgets.mines.MinesSqWidget::class.java, 1f)),
+            picture = { context, size -> (if (size.aspect < 1.5f) n7.fidgetwidgets.mines.MinesSqDef else n7.fidgetwidgets.mines.MinesDef).preview(context) },
+            document = { context, size, _ -> (if (size.aspect < 1.5f) n7.fidgetwidgets.mines.MinesSqDef else n7.fidgetwidgets.mines.MinesDef).document(context, WidgetEngine.profile(), homeScreen = false) },
+            visited = true,
+            catchTap = false,
+            settings = { changed ->
+                add(Ds.switchRow(context, "Вибрация", "Отклик на тап", n7.fidgetwidgets.mines.Mines.haptics(context)) {
+                    n7.fidgetwidgets.mines.Mines.setHaptics(context, it)
+                    changed()
+                })
+            },
+        ),
+        CatalogEntry(
+            id = "tower", name = "Башня", group = "Игры",
+            hint = "Тап — плита падает на башню, лишнее отрезается. Промахнулся — конец. Построй 20 этажей — увидишь, что будет.",
+            sizes = listOf(WidgetSize("4×2", n7.fidgetwidgets.tower.TowerWidget::class.java, 2f), WidgetSize("2×2", n7.fidgetwidgets.tower.TowerSqWidget::class.java, 1f)),
+            picture = { context, size -> (if (size.aspect < 1.5f) n7.fidgetwidgets.tower.TowerSqDef else n7.fidgetwidgets.tower.TowerDef).preview(context) },
+            document = { context, size, _ -> (if (size.aspect < 1.5f) n7.fidgetwidgets.tower.TowerSqDef else n7.fidgetwidgets.tower.TowerDef).document(context, WidgetEngine.profile(), homeScreen = false) },
+            visited = true,
+            catchTap = false,
+            settings = { changed ->
+                add(Ds.switchRow(context, "Вибрация", "Отклик на тап", n7.fidgetwidgets.tower.Towers.haptics(context)) {
+                    n7.fidgetwidgets.tower.Towers.setHaptics(context, it)
+                    changed()
+                })
+            },
+        ),
+        CatalogEntry(
+            id = "tictac", name = "Крестики-нолики с хамом", group = "Игры",
+            hint = "Крестики-нолики с ботом-хамом: он комментирует каждый ход. Обыграй его дважды подряд — увидишь, что будет. Иногда вместо бота играет Глитч.",
+            sizes = listOf(WidgetSize("4×2", n7.fidgetwidgets.tictac.TicTacWidget::class.java, 2f), WidgetSize("2×2", n7.fidgetwidgets.tictac.TicTacSqWidget::class.java, 1f)),
+            picture = { context, size -> (if (size.aspect < 1.5f) n7.fidgetwidgets.tictac.TicTacSqDef else n7.fidgetwidgets.tictac.TicTacDef).preview(context) },
+            document = { context, size, _ -> (if (size.aspect < 1.5f) n7.fidgetwidgets.tictac.TicTacSqDef else n7.fidgetwidgets.tictac.TicTacDef).document(context, WidgetEngine.profile(), homeScreen = false) },
+            visited = true,
+            catchTap = false,
+            settings = { changed ->
+                add(Ds.switchRow(context, "Вибрация", "Отклик на тап", n7.fidgetwidgets.tictac.Tics.haptics(context)) {
+                    n7.fidgetwidgets.tictac.Tics.setHaptics(context, it)
+                    changed()
+                })
+            },
+        ),
+        CatalogEntry(
+            id = "catch67", name = "Поймать 6-7", group = "Игры",
+            hint = "Шлёпни по табло, когда выпадет 67. Не попадись на 66, 76 и 77. Первые 8 дней каждый день на полке новый приз.",
+            sizes = listOf(WidgetSize("2×2", n7.fidgetwidgets.catch67.Catch67SqWidget::class.java, 1f), WidgetSize("4×2", n7.fidgetwidgets.catch67.Catch67Widget::class.java, 2f)),
+            picture = { context, size -> (if (size.aspect < 1.5f) n7.fidgetwidgets.catch67.Catch67SqDef else n7.fidgetwidgets.catch67.Catch67Def).preview(context) },
+            document = { context, size, _ -> (if (size.aspect < 1.5f) n7.fidgetwidgets.catch67.Catch67SqDef else n7.fidgetwidgets.catch67.Catch67Def).document(context, WidgetEngine.profile(), homeScreen = false) },
+            layoutKey = { n7.fidgetwidgets.catch67.Catches.style(it) + n7.fidgetwidgets.catch67.Catches.day(it) * 10 },
+            catchTap = false,
+            settings = { changed ->
+                // the second look is offered once its pictures are in the app
+                if (context.assets.list("catch67/nothing")?.isNotEmpty() == true) {
+                    add(Ds.label(context, "Стиль"))
+                    add(Ds.segmented(context, listOf("Бумага", "Точки"), n7.fidgetwidgets.catch67.Catches.style(context)) {
+                        n7.fidgetwidgets.catch67.Catches.setStyle(context, it)
+                        n7.fidgetwidgets.catch67.Catch67Def.refresh(context); n7.fidgetwidgets.catch67.Catch67SqDef.refresh(context)
+                        changed()
+                    }, top = 8)
+                    add(Ds.divider(context), top = 14, height = 1)
+                }
+                if (WidgetEngine.debug(context)) {
+                    add(Ds.label(context, "День (для проверки): какие призы уже на полке"))
+                    run { val values = listOf(0, 1, 3, 5, 9); add(Ds.segmented(context, listOf("сам", "1", "3", "5", "9"), values.indexOf(n7.fidgetwidgets.catch67.Catches.forcedDay(context)).coerceAtLeast(0)) {
+                        n7.fidgetwidgets.catch67.Catches.setDay(context, values[it])
+                        n7.fidgetwidgets.catch67.Catch67Def.refresh(context); n7.fidgetwidgets.catch67.Catch67SqDef.refresh(context)
+                        changed()
+                    }, top = 8) }
+                    add(Ds.divider(context), top = 14, height = 1)
+                }
+                add(Ds.switchRow(context, "Вибрация", "Отклик на тап", n7.fidgetwidgets.catch67.Catches.haptics(context)) {
+                    n7.fidgetwidgets.catch67.Catches.setHaptics(context, it)
+                    changed()
+                }, top = 12)
+            },
+        ),
+        CatalogEntry(
+            id = "shift", name = "Смена", group = "Время",
+            hint = "Сколько осталось до конца работы, а после — до следующей. Тапай по вещам в комнате. Первые 8 дней каждый день новая вещица.",
+            sizes = listOf(WidgetSize("4×2", n7.fidgetwidgets.shift.ShiftWidget::class.java, 2f)),
+            picture = { context, _ -> n7.fidgetwidgets.shift.ShiftDef.preview(context) },
+            document = { context, _, _ -> n7.fidgetwidgets.shift.ShiftDef.document(context, WidgetEngine.profile(), homeScreen = false) },
+            layoutKey = { n7.fidgetwidgets.shift.Shifts.start(it) + n7.fidgetwidgets.shift.Shifts.end(it) * 30 + n7.fidgetwidgets.shift.Shifts.days(it) * 1000 + n7.fidgetwidgets.shift.Shifts.force(it) * 4000 + n7.fidgetwidgets.shift.Shifts.day(it) * 20000 + n7.fidgetwidgets.shift.Shifts.style(it) * 400000 },
+            catchTap = false,
+            settings = { changed ->
+                // the second look is offered once its pictures are in the app
+                if (context.assets.list("shift/nothing")?.isNotEmpty() == true) {
+                    add(Ds.label(context, "Стиль"))
+                    add(Ds.segmented(context, listOf("Бумага", "Точки"), n7.fidgetwidgets.shift.Shifts.style(context)) {
+                        n7.fidgetwidgets.shift.Shifts.setStyle(context, it)
+                        n7.fidgetwidgets.shift.ShiftDef.refresh(context)
+                        changed()
+                    }, top = 8)
+                    add(Ds.divider(context), top = 14, height = 1)
+                }
+                add(Ds.label(context, "Начало работы"))
+                run { val values = listOf(7, 8, 9, 10, 11); add(Ds.segmented(context, listOf("7", "8", "9", "10", "11"), values.indexOf(n7.fidgetwidgets.shift.Shifts.start(context)).coerceAtLeast(0)) {
+                    n7.fidgetwidgets.shift.Shifts.setHours(context, values[it], n7.fidgetwidgets.shift.Shifts.end(context))
+                    n7.fidgetwidgets.shift.ShiftDef.refresh(context)
+                    changed()
+                }, top = 8) }
+                add(Ds.label(context, "Конец работы"))
+                run { val values = listOf(16, 17, 18, 19, 20); add(Ds.segmented(context, listOf("16", "17", "18", "19", "20"), values.indexOf(n7.fidgetwidgets.shift.Shifts.end(context)).coerceAtLeast(0)) {
+                    n7.fidgetwidgets.shift.Shifts.setHours(context, n7.fidgetwidgets.shift.Shifts.start(context), values[it])
+                    n7.fidgetwidgets.shift.ShiftDef.refresh(context)
+                    changed()
+                }, top = 8) }
+                add(Ds.label(context, "Рабочие дни"))
+                run { val values = listOf(0, 1, 2); add(Ds.segmented(context, listOf("пн–пт", "пн–сб", "все"), values.indexOf(n7.fidgetwidgets.shift.Shifts.days(context)).coerceAtLeast(0)) {
+                    n7.fidgetwidgets.shift.Shifts.setDays(context, values[it])
+                    n7.fidgetwidgets.shift.ShiftDef.refresh(context)
+                    changed()
+                }, top = 8) }
+                add(Ds.divider(context), top = 14, height = 1)
+                if (WidgetEngine.debug(context)) {
+                    add(Ds.label(context, "Сцена (для проверки)"))
+                    run { val values = listOf(0, 1, 2); add(Ds.segmented(context, listOf("сама", "работа", "отдых"), values.indexOf(n7.fidgetwidgets.shift.Shifts.force(context)).coerceAtLeast(0)) {
+                        n7.fidgetwidgets.shift.Shifts.setForce(context, values[it])
+                        n7.fidgetwidgets.shift.ShiftDef.refresh(context)
+                        changed()
+                    }, top = 8) }
+                    add(Ds.label(context, "День (для проверки): что уже на полке"))
+                    run { val values = listOf(0, 1, 3, 5, 9); add(Ds.segmented(context, listOf("сам", "1", "3", "5", "9"), values.indexOf(n7.fidgetwidgets.shift.Shifts.forcedDay(context)).coerceAtLeast(0)) {
+                        n7.fidgetwidgets.shift.Shifts.setDay(context, values[it])
+                        n7.fidgetwidgets.shift.ShiftDef.refresh(context)
+                        changed()
+                    }, top = 8) }
+                    add(Ds.divider(context), top = 14, height = 1)
+                }
+                add(Ds.switchRow(context, "Вибрация", "Отклик на тап", n7.fidgetwidgets.shift.Shifts.haptics(context)) {
+                    n7.fidgetwidgets.shift.Shifts.setHaptics(context, it)
+                    changed()
+                }, top = 12)
+            },
+        ),
+        CatalogEntry(
+            id = "water", name = "Вода", group = "Время",
+            hint = "Выпил стакан — тапни, точка нальётся. Ошибся — тапни по последней полной точке. Норма на день — крупно, в полночь всё заново. Глитч заглядывает на каждый стакан, а если долго не пьёшь — приходит сам.",
+            // 2×2 first: the gallery tile shows the first size, and the wide card cropped to the tile lost its number
+            sizes = listOf(WidgetSize("2×2", n7.fidgetwidgets.water.WaterSqWidget::class.java, 1f), WidgetSize("4×2", n7.fidgetwidgets.water.WaterWidget::class.java, 2f)),
+            picture = { context, size -> (if (size.aspect < 1.5f) n7.fidgetwidgets.water.WaterSqDef else n7.fidgetwidgets.water.WaterDef).preview(context) },
+            document = { context, size, _ -> (if (size.aspect < 1.5f) n7.fidgetwidgets.water.WaterSqDef else n7.fidgetwidgets.water.WaterDef).document(context, WidgetEngine.profile(), homeScreen = false) },
+            layoutKey = { n7.fidgetwidgets.water.Water.goal(it) },
+            catchTap = false,
+            visited = true,
+            settings = { changed ->
+                add(Ds.label(context, "Норма в день"))
+                val goals = n7.fidgetwidgets.water.Water.GOALS
+                add(Ds.segmented(context, goals.map { "$it стаканов" }, goals.indexOf(n7.fidgetwidgets.water.Water.goal(context)).coerceAtLeast(0)) {
+                    n7.fidgetwidgets.water.Water.setGoal(context, goals[it])
+                    n7.fidgetwidgets.water.WaterDef.refresh(context); n7.fidgetwidgets.water.WaterSqDef.refresh(context)
+                    changed()
+                }, top = 8)
+                add(Ds.divider(context), top = 14, height = 1)
+                add(Ds.switchRow(context, "Вибрация", "Щелчок на стакан", n7.fidgetwidgets.water.Water.haptics(context)) {
+                    n7.fidgetwidgets.water.Water.setHaptics(context, it)
+                    changed()
+                })
+            },
+        ),
+        CatalogEntry(
+            id = "aquarium", name = "Аквариум", group = "Живые",
+            hint = "Трекер воды: выпил стакан — тапни, вода поднимется и приплывёт рыбка. В полночь всё заново.",
+            sizes = listOf(WidgetSize("4×2", n7.fidgetwidgets.aquarium.AquariumWidget::class.java, 2f), WidgetSize("2×2", n7.fidgetwidgets.aquarium.AquariumSqWidget::class.java, 1f)),
+            picture = { context, size -> (if (size.aspect < 1.5f) n7.fidgetwidgets.aquarium.AquariumSqDef else n7.fidgetwidgets.aquarium.AquariumDef).preview(context) },
+            document = { context, size, _ -> (if (size.aspect < 1.5f) n7.fidgetwidgets.aquarium.AquariumSqDef else n7.fidgetwidgets.aquarium.AquariumDef).document(context, WidgetEngine.profile(), homeScreen = false) },
+            layoutKey = { n7.fidgetwidgets.aquarium.Tank.style(it) + n7.fidgetwidgets.aquarium.Tank.goal(it) * 10 + n7.fidgetwidgets.aquarium.Tank.count(it) * 1000 },
+            catchTap = false,
+            settings = { changed ->
+                fun again() { n7.fidgetwidgets.aquarium.AquariumDef.refresh(context); n7.fidgetwidgets.aquarium.AquariumSqDef.refresh(context); changed() }
+                // the second look is offered once its pictures are in the app
+                if (context.assets.list("aquarium/nothing")?.isNotEmpty() == true) {
+                    add(Ds.label(context, "Стиль"))
+                    add(Ds.segmented(context, listOf("Бумага", "Точки"), n7.fidgetwidgets.aquarium.Tank.style(context)) { n7.fidgetwidgets.aquarium.Tank.setStyle(context, it); again() }, top = 8)
+                    add(Ds.divider(context), top = 14, height = 1)
+                }
+                add(Ds.label(context, "Цель на день, стаканов"), top = 12)
+                add(Ds.segmented(context, n7.fidgetwidgets.aquarium.Tank.GOALS.map { it.toString() }, n7.fidgetwidgets.aquarium.Tank.GOALS.indexOf(n7.fidgetwidgets.aquarium.Tank.goal(context)).coerceAtLeast(0)) { n7.fidgetwidgets.aquarium.Tank.setGoal(context, n7.fidgetwidgets.aquarium.Tank.GOALS[it]); again() }, top = 8)
+                add(Ds.label(context, "Сегодня выпито: " + n7.fidgetwidgets.aquarium.Tank.count(context)), top = 16)
+                add(Ds.row(context,
+                    Ds.pill(context, "Минус стакан", false) { n7.fidgetwidgets.aquarium.Tank.setCount(context, n7.fidgetwidgets.aquarium.Tank.count(context) - 1); again() },
+                    Ds.pill(context, "Плюс стакан", false) { n7.fidgetwidgets.aquarium.Tank.setCount(context, n7.fidgetwidgets.aquarium.Tank.count(context) + 1); again() }), top = 8)
+                add(Ds.divider(context), top = 14, height = 1)
+                add(Ds.switchRow(context, "Вода от наклона", "Вода плещется, когда наклоняешь телефон. Виджет тогда рисует само приложение: движется менее плавно и держит фоновую службу", n7.fidgetwidgets.aquarium.Tank.tilt(context)) {
+                    n7.fidgetwidgets.aquarium.Tank.setTilt(context, it)
+                    if (it) n7.fidgetwidgets.liquid.LiquidService.wake(context) else { n7.fidgetwidgets.aquarium.AquariumDef.tilt = 0f; n7.fidgetwidgets.liquid.LiquidService.rest(context) }
+                    again()
+                }, top = 12)
+                add(Ds.switchRow(context, "Вибрация", "Отклик на тап", n7.fidgetwidgets.aquarium.Tank.haptics(context)) {
+                    n7.fidgetwidgets.aquarium.Tank.setHaptics(context, it)
+                    changed()
+                }, top = 12)
+            },
+        ),
+        CatalogEntry(
+            id = "fluff", name = "Пухосос", group = "Антистресс",
+            hint = "Пух ложится сугробами, робот убирает. Тапни — приедет туда. Где пух шевелится, там спрятана вещь: монетка, ключ, пуговица, носок, а изредка золотая шишка. Выкопать её может только робот, которым ты управляешь. Находки встают на полочку: сколько за день и рекорд недели.",
+            visited = true,
+            sizes = listOf(WidgetSize("4×2", n7.fidgetwidgets.fluff.FluffWidget::class.java, 2f)),
+            picture = { context, _ -> n7.fidgetwidgets.fluff.FluffDef.preview(context) },
+            document = { context, _, _ -> n7.fidgetwidgets.fluff.FluffDef.document(context, WidgetEngine.profile(), homeScreen = false) },
+            layoutKey = { n7.fidgetwidgets.fluff.Fluffs.style(it) * 2 + (if (n7.fidgetwidgets.fluff.Fluffs.clock(it)) 1 else 0) },
+            catchTap = false,
+            settings = { changed ->
+                add(Ds.label(context, "Стиль"))
+                add(Ds.segmented(context, listOf("Точки", "Пластилин", "Бумага"), n7.fidgetwidgets.fluff.Fluffs.style(context)) {
+                    n7.fidgetwidgets.fluff.Fluffs.setStyle(context, it)
+                    n7.fidgetwidgets.fluff.FluffDef.refresh(context)
+                    changed()
+                }, top = 8)
+                add(Ds.divider(context), top = 14, height = 1)
+                add(Ds.switchRow(context, "Часы", "Время справа сверху", n7.fidgetwidgets.fluff.Fluffs.clock(context)) {
+                    n7.fidgetwidgets.fluff.Fluffs.setClock(context, it)
+                    n7.fidgetwidgets.fluff.FluffDef.refresh(context)
+                    changed()
+                }, top = 12)
+                add(Ds.switchRow(context, "Вибрация", "Щелчок на тап", n7.fidgetwidgets.fluff.Fluffs.haptics(context)) {
+                    n7.fidgetwidgets.fluff.Fluffs.setHaptics(context, it)
+                    changed()
+                })
+            },
+        ),
+        CatalogEntry(
+            id = "runner", name = "Бегун", group = "Игры",
+            hint = "Тап — прыжок, ещё тап в воздухе — двойной. Высокую стену бери двойным прыжком, под журавлём не прыгай, звёздочки дают +10. Каждые 300 очков день сменяется закатом и ночью.",
+            sizes = listOf(WidgetSize("4×2", n7.fidgetwidgets.runner.RunnerWidget::class.java, 2f)),
+            picture = { context, _ -> n7.fidgetwidgets.runner.RunnerDef.preview(context) },
+            document = { context, _, _ -> n7.fidgetwidgets.runner.RunnerDef.document(context, WidgetEngine.profile(), homeScreen = false) },
+            layoutKey = { n7.fidgetwidgets.runner.Runs.best(it).toInt() * 10 + n7.fidgetwidgets.runner.Runs.style(it) },
+            visited = true,
+            catchTap = false,
+            settings = { changed ->
+                add(Ds.label(context, "Стиль"))
+                add(Ds.segmented(context, listOf("Бумага", "Точки", "Пластилин"), n7.fidgetwidgets.runner.Runs.style(context)) {
+                    n7.fidgetwidgets.runner.Runs.setStyle(context, it)
+                    n7.fidgetwidgets.runner.RunnerDef.refresh(context)
+                    changed()
+                }, top = 8)
+                add(Ds.divider(context), top = 14, height = 1)
+                add(Ds.switchRow(context, "Вибрация", "Щелчок на прыжок", n7.fidgetwidgets.runner.Runs.haptics(context)) {
+                    n7.fidgetwidgets.runner.Runs.setHaptics(context, it)
+                    changed()
+                })
+            },
+        ),
+        CatalogEntry(
+            id = "island", name = "Остров", group = "Живые",
+            hint = "Растёт, пока ты не в телефоне, и редеет, пока смотришь на экран. С «Честным счётом» считается любое время с горящим экраном.",
+            sizes = listOf(WidgetSize("4×2", IslandWidget::class.java, 2f)),
+            picture = { context, _ -> IslandDef.preview(context) },
+            document = { context, _, _ -> IslandDef.document(context, WidgetEngine.profile(), homeScreen = false) },
+            layoutKey = { Real.islandDay(it) * 100 + Real.islandSeen(it) * 7919 },
+            catchTap = false,
+            settings = { changed ->
+                val asked = n7.fidgetwidgets.real.IslandRest.wanted(context)
+                val allowed = n7.fidgetwidgets.real.IslandRest.allowed(context)
+                add(Ds.switchRow(context, "Честный счёт", if (asked && !allowed) "Нужен доступ: Настройки → Доступ к данным об использовании → Fidget Widgets. Включи и вернись" else "Считать по экрану телефона: погашен — растёт, горит — складывается", asked) {
+                    val rest = n7.fidgetwidgets.real.IslandRest
+                    fun done(on: Boolean) { rest.setWanted(context, on); IslandDef.refresh(context); changed() }
+                    if (!it || rest.allowed(context)) done(it)
+                    else {
+                        // before the system's page: what is read and why, in plain words (Google Play asks for this for sensitive access), with a way to say no
+                        var agreed = false
+                        android.app.AlertDialog.Builder(context, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                            .setTitle("Честный счёт")
+                            .setMessage("Чтобы считать отдых от телефона, острову нужно знать, когда экран был включён и когда погашен.\n\n" +
+                                "Для этого приложение просит «Доступ к данным об использовании». Из этих данных оно читает только включение и выключение экрана. " +
+                                "Всё считается на телефоне: ничего не сохраняется и никуда не отправляется.\n\n" +
+                                "Сейчас откроются настройки: включи там Fidget Widgets и вернись. Доступ можно отозвать в любой момент — остров продолжит работать в простом режиме.")
+                            .setPositiveButton("Понятно") { _, _ ->
+                                agreed = true
+                                done(true)
+                                try { context.startActivity(rest.settings()) } catch (t: Throwable) { android.util.Log.w("Island", "no usage access page", t) }
+                            }
+                            .setNegativeButton("Не надо") { _, _ -> }
+                            .setOnDismissListener { if (!agreed) done(false) }
+                            .show()
+                    }
+                })
+                add(Ds.divider(context), top = 14, height = 1)
+                if (WidgetEngine.debug(context)) {
+                    add(Ds.label(context, "Уровень (для проверки): сколько карточек стоит"), top = 12)
+                    val days = listOf(0, 1, 4, 8, 14, 21, 30)
+                    add(Ds.segmented(context, days.map { if (it == 0) "сам" else it.toString() }, days.indexOf(Real.islandDay(context)).coerceAtLeast(0)) {
+                        Real.setIslandDay(context, days[it])
+                        IslandDef.refresh(context)
+                        changed()
+                    }, top = 8)
+                    add(Ds.divider(context), top = 14, height = 1)
+                }
+                add(Ds.switchRow(context, "Вибрация", "Отклик на тап", Real.haptics(context, "island")) {
+                    Real.setHaptics(context, "island", it)
+                    changed()
+                }, top = 12)
+            },
+        ),
+        CatalogEntry(
+            id = "farm", name = "Загон", group = "Время",
+            hint = "Овечка — минута, корова — десять. Тап — пошёл отсчёт, тап — пауза.",
+            sizes = listOf(WidgetSize("4×2", FarmWideWidget::class.java, 2f), WidgetSize("2×2", FarmWidget::class.java, 1f)),
+            picture = { context, size -> (if (size.provider == FarmWidget::class.java) FarmDef else FarmWideDef).preview(context) },
+            document = { context, size, _ -> (if (size.provider == FarmWidget::class.java) FarmDef else FarmWideDef).document(context, WidgetEngine.profile(), homeScreen = false) },
+            layoutKey = { Farm.minutes(it) },
+            catchTap = false,
+            settings = { changed ->
+                add(Ds.label(context, "Сколько минут"))
+                add(Ds.segmented(context, FarmDef.MINUTES.map { it.toString() }, FarmDef.MINUTES.indexOf(Farm.minutes(context)).coerceAtLeast(0)) {
+                    Farm.setMinutes(context, FarmDef.MINUTES[it])
+                    FarmDef.refresh(context)
+                    FarmWideDef.refresh(context)
+                    changed()
+                }, top = 8)
+                add(Ds.divider(context), top = 14, height = 1)
+                add(Ds.switchRow(context, "Вибрация", "Отклик на тап", Real.haptics(context, "farm")) {
+                    Real.setHaptics(context, "farm", it)
+                    changed()
+                }, top = 12)
+            },
+        ),
+        CatalogEntry(
+            id = "excuse", name = "Генератор оправданий", group = "Оракулы",
+            hint = "Нажми на табло — получишь новую отмазку.",
+            sizes = listOf(WidgetSize("4×2", ExcuseWidget::class.java, ExcuseScene.W / ExcuseScene.H)),
+            picture = { context, _ -> ExcuseScene.render(1024, 490, ExcuseState.load(context), ExcuseScene.TOTAL_TIME) },
+            document = { context, _, animate ->
+                ExcuseScene.document(WidgetEngine.profile(), ExcuseState.load(context), animate)
+            },
+            tap = {
+                ExcuseState.spin(it)
+                ExcuseWidget.refresh(it)
+            },
+            settings = { changed ->
+                val apply = {
+                    ExcuseWidget.refresh(context)
+                    ExcuseWidget.scheduleAuto(context)
+                    changed()
+                }
+                add(Ds.switchRow(
+                    context, "Сама придумывает", "Новая отмазка примерно раз в час", ExcuseSettings.auto(context),
+                ) {
+                    ExcuseSettings.setAuto(context, it)
+                    apply()
+                })
+                add(Ds.divider(context), top = 14, height = 1)
+                add(Ds.label(context, "Повод"), top = 14)
+                add(Ds.segmented(context, ExcuseSettings.HEADER_NAMES, ExcuseSettings.header(context)) {
+                    ExcuseSettings.setHeader(context, it)
+                    apply()
+                }, top = 8)
+                add(Ds.divider(context), top = 14, height = 1)
+                add(Ds.settingRow(context, "Цвет точек", Ds.swatches(
+                    context, ExcuseSettings.COLORS, ExcuseSettings.COLOR_NAMES, ExcuseSettings.color(context),
+                ) {
+                    ExcuseSettings.setColor(context, it)
+                    apply()
+                }), top = 10)
+            },
+        ),
+        CatalogEntry(
+            id = "liquid", name = "Вода и песок", group = "Живые",
+            hint = "Наклони телефон — вода перельётся, песок съедет.",
+            sizes = listOf(
+                WidgetSize("2×2", LiquidWidget::class.java, LiquidWidget.ASPECT_SQUARE),
+                WidgetSize("4×2", LiquidWideWidget::class.java, LiquidWidget.ASPECT_WIDE),
+            ),
+            picture = { context, size ->
+                val width = (480 * size.aspect).roundToInt()
+                val cols = MatterStyle.load(context).columns(size.aspect)
+                if (MatterSettings.isSand(context)) SandScene.picture(width, 480, cols, SandScene.Look.load(context))
+                else LiquidScene.picture(width, 480, cols, LiquidScene.Look.load(context))
+            },
+            document = { context, size, _ ->
+                LiquidScene.document(WidgetEngine.profile(), MatterStyle.load(context).columns(size.aspect), LiquidScene.Look.load(context))
+            },
+            // Sand needs memory between frames: on the page it runs in the app itself.
+            liveView = { context, size ->
+                if (MatterSettings.isSand(context)) SandView(context, MatterStyle.load(context).columns(size.aspect), SandScene.Look.load(context))
+                else null
+            },
+            // Which settings exist depends on the filling and on the style.
+            layoutKey = { MatterSettings.isSand(it) to MatterStyle.load(it) },
+            settings = { changed ->
+                val sand = MatterSettings.isSand(context)
+                val coloured = MatterStyle.load(context) == MatterStyle.DENSE
+                val apply = {
+                    LiquidWidget.refresh(context)
+                    changed()
+                }
+                add(Ds.label(context, "Что внутри"))
+                add(Ds.segmented(context, listOf("Вода", "Песок"), if (sand) 1 else 0) {
+                    MatterSettings.setSand(context, it == 1)
+                    apply()
+                }, top = 8)
+                add(Ds.divider(context), top = 14, height = 1)
+                add(Ds.label(context, "Вид"), top = 14)
+                add(Ds.segmented(context, MatterStyle.NAMES, MatterSettings.style(context)) {
+                    MatterSettings.setStyle(context, it)
+                    apply()
+                }, top = 8)
+                add(Ds.divider(context), top = 14, height = 1)
+                if (sand) {
+                    val settings = MatterSettings.sand
+                    if (coloured) {
+                        add(Ds.settingRow(context, "Цвет", Ds.swatches(
+                            context, SandScene.FILLS.map { it.base }, SandScene.FILLS.map { it.name }, settings.fill(context),
+                        ) {
+                            settings.setFill(context, it)
+                            apply()
+                        }), top = 10)
+                    } else {
+                        add(Ds.text(context, "Цвет выбирается в виде «Плотный».", 12f, Ds.MUTED), top = 12)
+                    }
+                } else {
+                    val settings = MatterSettings.liquid
+                    if (coloured) {
+                        add(Ds.settingRow(context, "Заливка", Ds.swatches(
+                            context, LiquidScene.FILLS.map { it.base }, LiquidScene.FILLS.map { it.name }, settings.fill(context),
+                        ) {
+                            settings.setFill(context, it)
+                            apply()
+                        }), top = 10)
+                        add(Ds.divider(context), top = 10, height = 1)
+                    }
+                    add(Ds.label(context, "Кто живёт"), top = 14)
+                    add(Ds.segmented(context, LiquidScene.PET_NAMES, settings.pet(context)) {
+                        settings.setPet(context, it)
+                        apply()
+                    }, top = 8)
+                }
+            },
+        ),
+        CatalogEntry(
+            id = "spinner", name = "Спиннер", group = "Антистресс",
+            hint = "Крути пальцем в любую сторону — он докручивается сам и щёлкает.",
+            sizes = listOf(WidgetSize("2×2", SpinnerWidget::class.java, 1f)),
+            picture = { context, _ ->
+                val motion = Spinner.motion(context)
+                SpinnerScene.render(480, 30f + motion.angleAt(motion.age()), Spinner.blades(context))
+            },
+            document = { context, _, _ ->
+                SpinnerScene.document(WidgetEngine.profile(), Spinner.blades(context), Spinner.haptics(context))
+            },
+            // The document takes the finger itself and must not be covered by a tap catcher.
+            catchTap = false,
+            settings = { changed ->
+                val apply = {
+                    SpinnerWidget.refresh(context)
+                    changed()
+                }
+                add(Ds.label(context, "Лопасти"))
+                add(Ds.segmented(context, Spinner.BLADES.map { it.toString() }, Spinner.bladesIndex(context)) {
+                    Spinner.setBlades(context, it)
+                    apply()
+                }, top = 8)
+                add(Ds.divider(context), top = 14, height = 1)
+                add(Ds.switchRow(context, "Вибрация", "Щелчок на каждую лопасть", Spinner.haptics(context)) {
+                    Spinner.setHaptics(context, it)
+                    apply()
+                }, top = 12)
+            },
+        ),
+        CatalogEntry(
+            id = "bottle", name = "Флип ботл", group = "Игры",
+            hint = "Подбрось бутылку так, чтобы она встала. Получится на крышку — тройное очко.",
+            sizes = listOf(WidgetSize("2×2", BottleWidget::class.java, 1f)),
+            picture = { context, _ ->
+                BottleScene.render(480, 0f, 0f, Bottle.streak(context), Bottle.best(context), "", 0, if (Bottle.mode(context) == BottleScene.METER) 0.3f else null, Bottle.level(context))
+            },
+            document = { context, _, _ ->
+                BottleScene.document(WidgetEngine.profile(), Bottle.mode(context), Bottle.level(context), Bottle.haptics(context))
+            },
+            layoutKey = { Bottle.mode(it) to Bottle.level(it) },
+            // The document takes the finger itself.
+            catchTap = false,
+            settings = { changed ->
+                add(Ds.label(context, "Как бросать"))
+                add(Ds.segmented(context, BottleScene.MODES, Bottle.mode(context)) {
+                    Bottle.setMode(context, it)
+                    BottleWidget.refresh(context)
+                    changed()
+                }, top = 8)
+                add(Ds.divider(context), top = 14, height = 1)
+                add(Ds.label(context, "Сложность"), top = 14)
+                add(Ds.segmented(context, BottlePhysics.Level.entries.map { it.title }, Bottle.level(context).ordinal) {
+                    Bottle.setLevel(context, it)
+                    BottleWidget.refresh(context)
+                    changed()
+                }, top = 8)
+                add(Ds.divider(context), top = 14, height = 1)
+                add(Ds.switchRow(context, "Вибрация", "Стук о стол, звяк на крышку, шлепок при падении", Bottle.haptics(context)) {
+                    Bottle.setHaptics(context, it)
+                    BottleWidget.refresh(context)
+                    changed()
+                }, top = 12)
+            },
+        ),
+        CatalogEntry(
+            id = "seasick", name = "Укачало", group = "Живые",
+            hint = "Потряси телефон или потыкай в лицо. Только не перестарайся.",
+            sizes = listOf(WidgetSize("2×2", SickWidget::class.java, 1f)),
+            picture = { context, _ -> SickScene().render(480, Seasick(Seasick.hero(context))) },
+            liveView = { context, _ -> SickView(context, Seasick.hero(context), Seasick.haptics(context)) },
+            layoutKey = { Seasick.hero(it) to Seasick.haptics(it) },
+            // The live view takes the finger itself.
+            catchTap = false,
+            settings = { changed ->
+                add(Ds.label(context, "Кого укачивает"))
+                add(Ds.segmented(context, Seasick.HEROES, Seasick.hero(context)) {
+                    Seasick.setHero(context, it)
+                    SickWidget.refresh(context)
+                    changed()
+                }, top = 8)
+                add(Ds.divider(context), top = 14, height = 1)
+                add(Ds.switchRow(context, "Вибрация", "Икает, когда мутит; рывки и шлепки, когда тошнит", Seasick.haptics(context)) {
+                    Seasick.setHaptics(context, it)
+                    changed()
+                }, top = 12)
+            },
+        ),
+        CatalogEntry(
+            id = "bubbles", name = "Лопай пузырьки", group = "Антистресс",
+            hint = "Лопай пальцем. Через восемь секунд пузырёк надуется обратно.",
+            sizes = listOf(WidgetSize("4×2", BubbleWidget::class.java, BubbleScene.CARD_W / BubbleScene.CARD_H)),
+            picture = { _, _ -> BubbleScene.picture(1004, 480) },
+            document = { context, _, _ -> BubbleScene.document(WidgetEngine.profile(), Bubbles.haptics(context)) },
+            // The document takes the finger itself and must not be covered by a tap catcher.
+            catchTap = false,
+            settings = { changed ->
+                add(Ds.switchRow(context, "Вибрация", "Щелчок на каждый хлопок", Bubbles.haptics(context)) {
+                    Bubbles.setHaptics(context, it)
+                    BubbleWidget.refresh(context)
+                    changed()
+                })
+            },
+        ),
+        CatalogEntry(
+            id = "ghost", name = "Глитч", group = "Живые",
+            hint = "Наш призрак из строк. Тапни куда угодно — летит туда, хвост вьётся следом. Тапни по нему — пугается. Ночью спит. Сзади часы. Ходит в гости к играм со значком призрака — поставь их рядом.",
+            // only the 4×2 panel since 30.11.2026 (the owner): the 2×2 provider stays for copies already placed and for the visits' alarm
+            sizes = listOf(WidgetSize("4×2", n7.fidgetwidgets.ghost.GhostWideWidget::class.java, 2f)),
+            retired = listOf(WidgetSize("2×2", n7.fidgetwidgets.ghost.GhostWidget::class.java, 1f)),
+            picture = { context, size -> (if (size.aspect < 1.5f) n7.fidgetwidgets.ghost.GhostDef else n7.fidgetwidgets.ghost.GhostWideDef).preview(context) },
+            document = { context, size, _ -> (if (size.aspect < 1.5f) n7.fidgetwidgets.ghost.GhostDef else n7.fidgetwidgets.ghost.GhostWideDef).document(context, WidgetEngine.profile(), homeScreen = false) },
+            layoutKey = { n7.fidgetwidgets.ghost.Ghosts.style(it) },
+            catchTap = false,
+            settings = { changed ->
+                // every look and clock is drawn ahead in the background, so switching does not stall the page
+                n7.fidgetwidgets.ghost.Ghosts.prewarm()
+                add(Ds.label(context, "Тема"))
+                add(Ds.segmented(context, n7.fidgetwidgets.ghost.Ghosts.STYLES, n7.fidgetwidgets.ghost.Ghosts.style(context)) {
+                    n7.fidgetwidgets.ghost.Ghosts.setStyle(context, it)
+                    n7.fidgetwidgets.ghost.Ghosts.resend(context)
+                    changed()
+                }, top = 8)
+                add(Ds.label(context, "Часы за спиной"), top = 14)
+                add(Ds.segmented(context, n7.fidgetwidgets.ghost.Ghosts.CLOCKS, n7.fidgetwidgets.ghost.Ghosts.clock(context)) {
+                    n7.fidgetwidgets.ghost.Ghosts.setClock(context, it)
+                    n7.fidgetwidgets.ghost.Ghosts.resend(context)
+                    changed()
+                }, top = 8)
+                add(Ds.divider(context), top = 14, height = 1)
+                add(Ds.switchRow(context, "Вибрация", "Щелчок на тап и испуг", n7.fidgetwidgets.ghost.Ghosts.haptics(context)) {
+                    n7.fidgetwidgets.ghost.Ghosts.setHaptics(context, it)
+                    changed()
+                })
+            },
+        ),
+        CatalogEntry(
+            id = "coin", name = "Монетка с характером", group = "Оракулы",
+            hint = "Спроси и тапни: да или нет. Иногда встаёт на ребро.",
+            sizes = listOf(WidgetSize("2×2", CoinWidget::class.java, 1f)),
+            picture = { context, _ -> CoinDef.preview(context) },
+            document = { context, _, _ -> CoinDef.document(context, WidgetEngine.profile(), homeScreen = false) },
+            layoutKey = { Coins.style(it) },
+            catchTap = false,
+            settings = { changed ->
+                add(Ds.label(context, "Стиль"))
+                add(Ds.segmented(context, listOf("Бумага", "Точки"), Coins.style(context)) {
+                    Coins.setStyle(context, it)
+                    CoinDef.refresh(context)
+                    changed()
+                }, top = 8)
+                add(Ds.divider(context), top = 14, height = 1)
+                add(Ds.switchRow(context, "Вибрация", "Подброс и стук при падении", Coins.haptics(context)) {
+                    Coins.setHaptics(context, it)
+                    changed()
+                })
+            },
+        ),
+        CatalogEntry(
+            id = "advent", name = "Адвент-календарь", group = "Время",
+            hint = "Отсчёт до Нового года. В декабре каждый день открывай дверцу: там подарок. Потыкай его пять раз подряд.",
+            sizes = listOf(WidgetSize("4×2", AdventWidget::class.java, 2f)),
+            picture = { context, _ -> AdventWidget.preview(context) },
+            document = { context, _, _ -> AdventScene.document(WidgetEngine.profile(), AdventWidget.spec(context), Advent.haptics(context)) },
+            layoutKey = { Advent.testDay(it) },
+            // The document takes the finger itself.
+            catchTap = false,
+            settings = { changed ->
+                if (WidgetEngine.debug(context)) {   // looking at other days is for testing: in the release it would open every gift early
+                    add(Ds.label(context, "Посмотреть подарок"))
+                    val day = Advent.testDay(context)
+                    val name = if (day in 1..31) "$day декабря · ${Gifts.all[day - 1].name}" else "Сегодня"
+                    fun pick(d: Int) {
+                        Advent.setTestDay(context, d)
+                        AdventWidget.refresh(context)
+                        changed()
+                    }
+                    // Arrows at their own width, the day between them takes the rest and may wrap;
+                    // the way back to today goes on its own line, so nothing is cut on a narrow screen.
+                    add(LinearLayout(context).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = android.view.Gravity.CENTER_VERTICAL
+                        addView(Ds.pill(context, "‹", false) { pick(if (day <= 1) 31 else day - 1) })
+                        addView(Ds.text(context, name, 16f).apply { gravity = android.view.Gravity.CENTER },
+                            LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = context.dp(8); marginEnd = context.dp(8) })
+                        addView(Ds.pill(context, "›", false) { pick(if (day >= 31) 1 else day + 1) })
+                    }, top = 8)
+                    if (day != 0) add(Ds.atEnd(context, Ds.pill(context, "Вернуть сегодня", false) { pick(0) }), top = 10)
+                    add(Ds.divider(context), top = 14, height = 1)
+                }
+                add(Ds.switchRow(context, "Вибрация", "Щелчок дверцы, тычок в подарок, своя дрожь у каждой пасхалки", Advent.haptics(context)) {
+                    Advent.setHaptics(context, it)
+                    AdventWidget.refresh(context)
+                    changed()
+                }, top = 12)
+            },
+        ),
+        CatalogEntry(
+            id = "pet", name = "Питомец", group = "Живые",
+            hint = "Кот во дворике. Тапай по всему: миска, клубок, будильник, лампа, куст, лежанка, сам кот. Он просит, чего хочет.",
+            sizes = listOf(WidgetSize("4×2", YardWidget::class.java, 2f)),
+            picture = { context, _ -> YardWidget.preview(context) },
+            document = { context, _, _ ->
+                YardScene.document(
+                    WidgetEngine.profile(), YardFrames.load(context), PetLife.mood(context), PetLife.want(context), Yard.clock(context), PetLife.haptics(context),
+                    YardFrames.budget(context),
+                )
+            },
+            layoutKey = { Yard.clock(it) },
+            // The document takes the finger itself.
+            catchTap = false,
+            settings = { changed ->
+                add(Ds.switchRow(context, "Часы", "Будильник во дворике показывает время", Yard.clock(context)) {
+                    Yard.setClock(context, it)
+                    YardWidget.refresh(context)
+                    changed()
+                })
+                add(Ds.divider(context), top = 14, height = 1)
+                add(Ds.switchRow(context, "Вибрация", "Мурчит, когда гладишь; хрумкает, когда ест", PetLife.haptics(context)) {
+                    PetLife.setHaptics(context, it)
+                    YardWidget.refresh(context)
+                    changed()
+                }, top = 12)
+            },
+        ),
+        CatalogEntry(
+            id = "useless", name = "Бесполезная машина", group = "Антистресс",
+            hint = "Включи тумблер. Машина выключит. У неё бывает разное настроение.",
+            sizes = listOf(WidgetSize("2×2", UselessWidget::class.java, 1f)),
+            picture = { _, _ -> UselessWidget.preview() },
+            document = { context, _, _ -> UselessScene.document(WidgetEngine.profile(), Useless.haptics(context)) },
+            // The document takes the finger itself.
+            catchTap = false,
+            settings = { changed ->
+                add(Ds.switchRow(context, "Вибрация", "Щелчок тумблера, щелчок руки, хлопок крышки", Useless.haptics(context)) {
+                    Useless.setHaptics(context, it)
+                    UselessWidget.refresh(context)
+                    changed()
+                })
+            },
+        ),
+        CatalogEntry(
+            id = "crack", name = "Трещины", group = "Антистресс",
+            hint = "Тапай — экран трескается прямо под пальцем. Стекло, лёд или фарфор с золотом.",
+            sizes = listOf(WidgetSize("2×2", CrackWidget::class.java, 1f)),
+            picture = { context, _ -> CrackWidget.preview(context) },
+            document = { context, _, _ -> CrackScene.document(WidgetEngine.profile(), Crack.material(context), Crack.haptics(context)) },
+            layoutKey = { Crack.material(it) },
+            // The document takes the finger itself.
+            catchTap = false,
+            settings = { changed ->
+                add(Ds.label(context, "Материал"))
+                add(Ds.segmented(context, CrackScene.MATERIALS, Crack.material(context)) {
+                    Crack.setMaterial(context, it)
+                    CrackWidget.refresh(context)
+                    changed()
+                }, top = 8)
+                add(Ds.divider(context), top = 14, height = 1)
+                add(Ds.switchRow(context, "Вибрация", "Хруст на каждый удар, раскат, когда разлетается", Crack.haptics(context)) {
+                    Crack.setHaptics(context, it)
+                    CrackWidget.refresh(context)
+                    changed()
+                }, top = 12)
+            },
+        ),
+    )
+
+    /** Any widget, also one out of season (a placed advent calendar still opens its page). */
+    fun find(id: String?): CatalogEntry? = everything.firstOrNull { it.id == id }
+    val everything: List<CatalogEntry> get() = LabHook.entries + all
+
+    /** Order of the groups on the gallery's filter. */
+    val groups = (if (LabHook.entries.isNotEmpty()) listOf("Новые") else emptyList()) + listOf("Игры", "Живые", "Время", "Оракулы", "Антистресс")
+}

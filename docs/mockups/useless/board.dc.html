@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>11 Бесполезная машина</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./v2.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geologica:wght@300;400;500;600&family=Unbounded:wght@300;400;500;700&display=swap">
+<style>
+body{margin:0}
+.um{padding:0;cursor:pointer;user-select:none;touch-action:none}
+.um svg{display:block}
+.eggb{align-self:flex-start;background:#141416;color:#8A8A93}
+</style>
+</helmet>
+<div class="ab2" style="width: 1840px; height: 900px">
+<div>
+<h1>11 · Бесполезная машина</h1>
+<p class="sub">Тап по виджету включает тумблер — машина выключает его обратно. Характер у неё меняется: обычно, молниеносно, дразнит и подглядывает, обманывает рукой, делает вид, что сломалась, злится и хлопает крышкой (чаще, если тыкать быстро). На телефоне: щелчок тумблера, щелчок руки, стук крышки. Кнопка под виджетом показывает пасхалку сразу.</p>
+</div>
+<div class="opts">
+
+<div class="opt">
+<div class="x x22 um" onPointerDown="{{ tapA }}">
+<svg width="260" height="260" viewBox="0 0 260 260" role="img" aria-label="Бесполезная машина, вариант А · Коробка">
+<defs><clipPath id="umHoleA"><path d="M59 116L201 116L194 100L66 100Z"/></clipPath><clipPath id="umAboveA"><rect x="0" y="-200" width="260" height="316"/></clipPath>
+<linearGradient id="umFrontA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E2E35"/><stop offset="1" stop-color="#1D1D22"/></linearGradient></defs>
+<text x="24" y="36" fill="#8A8A93" font-family="Geologica" font-size="11" letter-spacing="1.8">БЕСПОЛЕЗНО</text>
+<text x="236" y="36" fill="#F4F4F5" font-family="Unbounded" font-size="12" text-anchor="end">{{ a.count }}</text>
+<g transform="{{ a.boxTf }}">
+<ellipse cx="130" cy="221" rx="92" ry="7" fill="#000000" opacity="0.5"/>
+<rect x="50" y="128" width="160" height="88" rx="10" fill="url(#umFrontA)"/>
+<path d="M54 131H206" stroke="#45454E" stroke-width="1.4"/>
+<path d="M50 130L210 130L201 116L59 116Z" fill="#3A3A42"/>
+<path d="M59 116L201 116L194 100L66 100Z" fill="#070708"/>
+<g clip-path="url(#umHoleA)" opacity="{{ a.eyesOp }}"><ellipse cx="114" cy="111" rx="6.5" ry="{{ a.eyeRy }}" fill="#F4F4F5"/><ellipse cx="146" cy="111" rx="6.5" ry="{{ a.eyeRy }}" fill="#F4F4F5"/><circle cx="{{ a.pupL }}" cy="{{ a.pupY }}" r="2.4" fill="#070708"/><circle cx="{{ a.pupR }}" cy="{{ a.pupY }}" r="2.4" fill="#070708"/></g>
+<path d="{{ a.lid }}" fill="{{ a.lidFill }}"/>
+<path d="{{ a.lidEdge }}" fill="#4A4A54"/>
+<path d="{{ a.flagPole }}" stroke="#BDBDC4" stroke-width="2.4" stroke-linecap="round"/>
+<path d="{{ a.flag }}" fill="#F4F4F5"/>
+<g clip-path="url(#umAboveA)">
+<path d="{{ a.arm }}" stroke="#CFCFD6" stroke-width="11" stroke-linecap="round" fill="none"/>
+<path d="{{ a.arm }}" stroke="#F2F2F4" stroke-width="8" stroke-linecap="round" fill="none"/>
+<path d="{{ a.finger }}" stroke="#F2F2F4" stroke-width="5.5" stroke-linecap="round" fill="none"/>
+<circle cx="{{ a.wx }}" cy="{{ a.wy }}" r="{{ a.glove }}" fill="#F2F2F4" stroke="#CFCFD6" stroke-width="1"/>
+<circle cx="{{ a.gx }}" cy="{{ a.gy }}" r="{{ a.gloss }}" fill="#FFFFFF"/>
+</g>
+<ellipse cx="130" cy="124" rx="10" ry="4" fill="#141417"/>
+<path d="{{ a.stick }}" stroke="#C9C9D1" stroke-width="5" stroke-linecap="round"/>
+<circle cx="{{ a.tx }}" cy="{{ a.ty }}" r="5.8" fill="#FF4533"/>
+<circle cx="{{ a.tgx }}" cy="{{ a.tgy }}" r="1.8" fill="#FFFFFF" opacity="0.85"/>
+</g>
+<path d="{{ a.flyLid }}" fill="#3D3D45" stroke="#5A5A64" stroke-width="1"/>
+<path d="{{ a.conf1 }}" fill="#FF4533"/><path d="{{ a.conf2 }}" fill="#FFD34D"/><path d="{{ a.conf3 }}" fill="#4DD9FF"/><path d="{{ a.conf4 }}" fill="#7CFF8A"/><path d="{{ a.conf5 }}" fill="#F4F4F5"/>
+</svg>
+</div>
+<button class="chip eggb" onClick="{{ eggA }}">▶ пасхалка</button>
+<p class="tag"><b>А · Коробка</b>Тёмная коробка в объёме: крышка на петле, красный тумблер, белая мультяшная перчатка. Крышка открывается в перспективе, из щели иногда подглядывают глаза. Самый понятный вариант.</p>
+</div>
+
+<div class="opt">
+<div class="x x22 um" onPointerDown="{{ tapB }}">
+<svg width="260" height="260" viewBox="0 0 260 260" role="img" aria-label="Бесполезная машина, вариант Б · Точки">
+<defs>
+<clipPath id="umHoleB"><path d="M59 116L201 116L194 100L66 100Z"/></clipPath><clipPath id="umAboveB"><rect x="0" y="-200" width="260" height="316"/></clipPath>
+<pattern id="umDim" width="6.5" height="6.5" patternUnits="userSpaceOnUse"><circle cx="3.25" cy="3.25" r="2.4" fill="#34343B"/></pattern>
+<pattern id="umMid" width="6.5" height="6.5" patternUnits="userSpaceOnUse"><circle cx="3.25" cy="3.25" r="2.4" fill="#6A6A74"/></pattern>
+<pattern id="umWhite" width="6.5" height="6.5" patternUnits="userSpaceOnUse"><circle cx="3.25" cy="3.25" r="2.4" fill="#F4F4F5"/></pattern>
+<pattern id="umRed" width="6.5" height="6.5" patternUnits="userSpaceOnUse"><circle cx="3.25" cy="3.25" r="2.6" fill="#FF4533"/></pattern>
+<pattern id="umFaint" width="6.5" height="6.5" patternUnits="userSpaceOnUse"><circle cx="3.25" cy="3.25" r="1" fill="#26262B"/></pattern>
+<mask id="umMBox"><g transform="{{ b.boxTf }}"><rect x="50" y="128" width="160" height="88" rx="8" fill="#fff"/><path d="M50 130L210 130L201 116L59 116Z" fill="#fff"/></g></mask>
+<mask id="umMLid"><g transform="{{ b.boxTf }}"><path d="{{ b.lid }}" fill="#fff"/><path d="{{ b.lidEdge }}" fill="#fff"/></g><path d="{{ b.flyLid }}" fill="#fff"/></mask>
+<mask id="umMHand"><g transform="{{ b.boxTf }}"><g clip-path="url(#umAboveB)"><path d="{{ b.arm }}" stroke="#fff" stroke-width="10" stroke-linecap="round" fill="none"/><path d="{{ b.finger }}" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none"/><circle cx="{{ b.wx }}" cy="{{ b.wy }}" r="{{ b.glove }}" fill="#fff"/></g><path d="{{ b.stick }}" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="{{ b.flag }}" fill="#fff"/><path d="{{ b.flagPole }}" stroke="#fff" stroke-width="4"/><g clip-path="url(#umHoleB)" opacity="{{ b.eyesOp }}"><ellipse cx="114" cy="110" rx="7" ry="{{ b.eyeRy }}" fill="#fff"/><ellipse cx="146" cy="110" rx="7" ry="{{ b.eyeRy }}" fill="#fff"/></g></g><path d="{{ b.confAll }}" fill="#fff"/></mask>
+<mask id="umMTip"><g transform="{{ b.boxTf }}"><circle cx="{{ b.tx }}" cy="{{ b.ty }}" r="7" fill="#fff"/></g></mask>
+</defs>
+<rect width="260" height="260" fill="url(#umFaint)"/>
+<rect width="260" height="260" fill="url(#umDim)" mask="url(#umMBox)"/>
+<rect width="260" height="260" fill="url(#umMid)" mask="url(#umMLid)"/>
+<rect width="260" height="260" fill="url(#umWhite)" mask="url(#umMHand)"/>
+<rect width="260" height="260" fill="url(#umRed)" mask="url(#umMTip)"/>
+<text x="24" y="36" fill="#8A8A93" font-family="Geologica" font-size="11" letter-spacing="1.8">БЕСПОЛЕЗНО</text>
+<text x="236" y="36" fill="#F4F4F5" font-family="Unbounded" font-size="12" text-anchor="end">{{ b.count }}</text>
+</svg>
+</div>
+<button class="chip eggb" onClick="{{ eggB }}">▶ пасхалка</button>
+<p class="tag"><b>Б · Точки</b>Та же машина целиком из точек матрицы, как наши вода и песок: коробка тусклая, крышка серая, рука и флаг белые, а красный только тумблер. Строго и по-ничевски, движения те же.</p>
+</div>
+
+<div class="opt">
+<div class="x x22 um" onPointerDown="{{ tapC }}">
+<svg width="260" height="260" viewBox="0 0 260 260" role="img" aria-label="Бесполезная машина, вариант В · Монстрик">
+<defs><clipPath id="umHoleC"><path d="M59 116L201 116L194 100L66 100Z"/></clipPath><clipPath id="umAboveC"><rect x="0" y="-200" width="260" height="316"/></clipPath><linearGradient id="umFrontC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2D5B57"/><stop offset="1" stop-color="#1A3B39"/></linearGradient></defs>
+<text x="24" y="36" fill="#8A8A93" font-family="Geologica" font-size="11" letter-spacing="1.8">НЕ ТРОГАЙ</text>
+<text x="236" y="36" fill="#F4F4F5" font-family="Unbounded" font-size="12" text-anchor="end">{{ c.count }}</text>
+<g transform="{{ c.boxTf }}">
+<ellipse cx="130" cy="221" rx="92" ry="7" fill="#000000" opacity="0.5"/>
+<rect x="50" y="128" width="160" height="88" rx="18" fill="url(#umFrontC)"/>
+<path d="M58 131H202" stroke="#3F7A74" stroke-width="1.4"/>
+<path d="M50 130L210 130L201 116L59 116Z" fill="#35706A"/>
+<path d="M59 116L201 116L194 100L66 100Z" fill="#050807"/>
+<g clip-path="url(#umHoleC)"><ellipse cx="114" cy="110" rx="7.5" ry="{{ c.eyeRy }}" fill="#FFD34D"/><ellipse cx="146" cy="110" rx="7.5" ry="{{ c.eyeRy }}" fill="#FFD34D"/><circle cx="{{ c.pupL }}" cy="{{ c.pupY }}" r="2.6" fill="#050807"/><circle cx="{{ c.pupR }}" cy="{{ c.pupY }}" r="2.6" fill="#050807"/><path d="{{ c.brows }}" fill="#050807"/></g>
+<path d="{{ c.lid }}" fill="{{ c.lidFill }}"/>
+<path d="{{ c.lidEdge }}" fill="#4C8E86"/>
+<path d="{{ c.flagPole }}" stroke="#BDBDC4" stroke-width="2.4" stroke-linecap="round"/>
+<path d="{{ c.flag }}" fill="#F4F4F5"/>
+<g clip-path="url(#umAboveC)">
+<path d="{{ c.arm }}" stroke="#5B3FD9" stroke-width="13" stroke-linecap="round" fill="none"/>
+<path d="{{ c.arm }}" stroke="#7C5CFF" stroke-width="9" stroke-linecap="round" fill="none"/>
+<circle cx="{{ c.wx }}" cy="{{ c.wy }}" r="{{ c.paw }}" fill="#7C5CFF" stroke="#5B3FD9" stroke-width="1.5"/>
+<path d="{{ c.toes }}" fill="#B9A6FF"/>
+</g>
+<ellipse cx="130" cy="124" rx="10" ry="4" fill="#0E2422"/>
+<path d="{{ c.stick }}" stroke="#C9C9D1" stroke-width="5" stroke-linecap="round"/>
+<circle cx="{{ c.tx }}" cy="{{ c.ty }}" r="5.8" fill="#FF4533"/>
+<circle cx="{{ c.tgx }}" cy="{{ c.tgy }}" r="1.8" fill="#FFFFFF" opacity="0.85"/>
+</g>
+<path d="{{ c.flyLid }}" fill="#3F7A74" stroke="#5FA59C" stroke-width="1"/>
+<path d="{{ c.conf1 }}" fill="#FF4533"/><path d="{{ c.conf2 }}" fill="#FFD34D"/><path d="{{ c.conf3 }}" fill="#4DD9FF"/><path d="{{ c.conf4 }}" fill="#7CFF8A"/><path d="{{ c.conf5 }}" fill="#B9A6FF"/>
+</svg>
+</div>
+<button class="chip eggb" onClick="{{ eggC }}">▶ пасхалка</button>
+<p class="tag"><b>В · Монстрик</b>Коробка, в которой кто-то живёт: крышка всегда чуть приоткрыта, из темноты моргают жёлтые глаза и следят за тумблером. Выключает фиолетовой мохнатой лапой, злится бровями. Больше всего характера.</p>
+</div>
+
+</div>
+<p class="tag" style="max-width:1700px"><b>Пасхалка (для всех вариантов)</b>Двадцать раз подряд, не давая машине передохнуть больше четырёх секунд, — и она сдаётся: коробку распирает, крышку срывает и уносит прямо в экран, из коробки поднимается белый флаг и машет, вокруг взрывается конфетти. Потом флаг прячется, крышка падает на место с хлопком.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1840,"height":900}}'>
+// "Бесполезная машина": a toggle the machine switches back off, each time with a different character.
+function f1(v) { return Math.round(v * 10) / 10; }
+function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+function smooth(t) { t = clamp01(t); return t * t * (3 - 2 * t); }
+function easeOut(t) { t = clamp01(t); return 1 - (1 - t) * (1 - t) * (1 - t); }
+function rnd(seed) { var s = (seed >>> 0) || 1; return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+
+var H = [150, 142], U = [158, 82], R = [149, 101], L = [114, 101], HOVER = [162, 94];
+// Keys: time, lid (0..1), finger x, y, lever (-1 off .. 1 on), eyes (0..1), shake.
+function K(t, lid, p, lev, eyes, shake) { return [t, lid, p[0], p[1], lev, eyes || 0, shake || 0]; }
+var ROUTINES = {
+  normal: [K(0, 0, H, 1), K(0.22, 1, H, 1), K(0.42, 1, U, 1), K(0.6, 1, R, 1), K(0.74, 1, L, -1), K(0.92, 1, U, -1), K(1.1, 1, H, -1), K(1.3, 0, H, -1), K(1.36, 0, H, -1, 0, 1.5), K(1.5, 0, H, -1)],
+  fast: [K(0, 0, H, 1), K(0.08, 1, H, 1), K(0.2, 1, R, 1), K(0.27, 1, L, -1), K(0.4, 1, H, -1), K(0.5, 0, H, -1), K(0.55, 0, H, -1, 0, 2), K(0.7, 0, H, -1)],
+  tease: [K(0, 0, H, 1), K(0.9, 0.3, H, 1, 1), K(1.3, 0.3, H, 1, 1), K(1.6, 0.3, H, 1, 1), K(1.75, 1, H, 1), K(1.95, 1, U, 1), K(2.1, 1, R, 1), K(2.2, 1, L, -1), K(2.4, 1, H, -1), K(2.55, 0, H, -1), K(2.6, 0, H, -1, 0, 1.5), K(2.75, 0, H, -1)],
+  fake: [K(0, 0, H, 1), K(0.22, 1, H, 1), K(0.45, 1, U, 1), K(0.62, 1, HOVER, 1), K(0.8, 1, R, 1), K(0.95, 1, HOVER, 1), K(1.1, 1, R, 1), K(1.3, 1, U, 1), K(1.75, 1, U, 1), K(1.85, 1, R, 1), K(1.93, 1, L, -1), K(2.1, 1, U, -1), K(2.25, 1, H, -1), K(2.45, 0, H, -1), K(2.6, 0, H, -1)],
+  wait: [K(0, 0, H, 1), K(1.4, 0, H, 1), K(1.5, 1, H, 1), K(1.62, 1, R, 1), K(1.7, 1, L, -1), K(1.84, 1, H, -1), K(1.95, 0, H, -1), K(2.0, 0, H, -1, 0, 2.5), K(2.15, 0, H, -1)],
+  angry: [K(0, 0, H, 1), K(0.15, 1, H, 1), K(0.32, 1, R, 1), K(0.42, 1, L, -1), K(0.58, 1, H, -1), K(0.72, 0, H, -1, 0, 3), K(0.85, 0.35, H, -1, 1, 3), K(0.95, 0, H, -1, 0, 3), K(1.08, 0.3, H, -1, 1, 3), K(1.18, 0, H, -1, 0, 2), K(1.4, 0, H, -1)]
+};
+var ORDER = ['normal', 'normal', 'tease', 'fast', 'fake', 'normal', 'wait', 'angry'];
+function sample(keys, t) {
+  if (t <= keys[0][0]) return keys[0].slice(1);
+  for (var i = 1; i < keys.length; i++) if (t <= keys[i][0]) {
+    var a = keys[i - 1], b = keys[i], u = smooth((t - a[0]) / (b[0] - a[0])), out = [];
+    for (var j = 1; j < a.length; j++) out.push(a[j] + (b[j] - a[j]) * u);
+    return out;
+  }
+  return keys[keys.length - 1].slice(1);
+}
+function makeMachine(monster) { return { routine: null, t0: 0, count: 0, streak: 0, last: -99, lever: -1, eggAt: -99, monster: monster, n: 0 }; }
+function machineTap(m, now) {
+  if (now - m.eggAt < 3.9) return;
+  var cur = pose(m, now);
+  if (cur.lever > -0.8) return;           // already on
+  m.streak = now - m.last < 4 ? m.streak + 1 : 1;
+  m.last = now; m.count++;
+  if (m.streak >= 20) { m.eggAt = now; m.streak = 0; m.routine = null; return; }
+  var name = ORDER[m.n % ORDER.length]; m.n++;
+  if (m.n > ORDER.length) { var r = Math.random(); name = r < 0.3 ? 'normal' : r < 0.45 ? 'fast' : r < 0.6 ? 'tease' : r < 0.75 ? 'fake' : r < 0.87 ? 'wait' : 'angry'; }
+  if (m.streak >= 6 && Math.random() < 0.5) name = 'angry';
+  m.routine = name; m.t0 = now;
+}
+function pose(m, now) {
+  var rest = m.monster ? 0.14 : 0;
+  var p = { lid: rest, fx: H[0], fy: H[1], lever: -1, eyes: m.monster ? 1 : 0, shake: 0 };
+  if (m.routine) {
+    var keys = ROUTINES[m.routine], t = now - m.t0, s = sample(keys, t);
+    p = { lid: Math.max(rest, s[0]), fx: s[1], fy: s[2], lever: s[3], eyes: m.monster ? 1 : s[4], shake: s[5] };
+    if (t > keys[keys.length - 1][0]) m.routine = null;
+  }
+  return p;
+}
+function lidShape(o) {
+  var th = o * 1.92, c = Math.cos(th), s = Math.sin(th);
+  var fy = 100 + 16 * c - 34 * s, l = 59 + 7 * s, r = 201 - 7 * s;
+  return { fy: fy, l: l, r: r, path: 'M66 100L194 100L' + f1(r) + ' ' + f1(fy) + 'L' + f1(l) + ' ' + f1(fy) + 'Z', edge: 'M' + f1(l) + ' ' + f1(fy) + 'L' + f1(r) + ' ' + f1(fy) + 'L' + f1(r) + ' ' + f1(fy + 3.5) + 'L' + f1(l) + ' ' + f1(fy + 3.5) + 'Z', under: fy < 99 };
+}
+function rect(x, y, w, h, rot, sx) {
+  var co = Math.cos(rot), si = Math.sin(rot), pts = [[-w, -h], [w, -h], [w, h], [-w, h]], s = '';
+  for (var i = 0; i < 4; i++) { var px = pts[i][0] * sx, py = pts[i][1]; s += (i ? 'L' : 'M') + f1(x + px * co - py * si) + ' ' + f1(y + px * si + py * co); }
+  return s + 'Z';
+}
+function view(m, now, kind) {
+  var et = now - m.eggAt, egg = et >= 0 && et < 3.9, p = pose(m, now), o = {};
+  var squash = 1, lidO = p.lid, showLid = true, flyLid = '';
+  o.flag = ''; o.flagPole = ''; o.conf1 = o.conf2 = o.conf3 = o.conf4 = o.conf5 = ''; o.confAll = '';
+  if (egg) {
+    p.fx = H[0]; p.fy = H[1]; p.lever = -1; p.shake = et < 0.2 ? 2.5 : 0;
+    squash = et < 0.2 ? 1 - 0.07 * smooth(et / 0.2) : 1 + 0.06 * Math.sin((et - 0.2) * 20) * Math.exp(-(et - 0.2) * 6);
+    // The lid is torn off and flies at the viewer; it drops back at the end.
+    var u = easeOut((et - 0.2) / 1.1);
+    if (et >= 0.2 && et < 3.1) {
+      showLid = false;
+      if (u < 1) { var ls = lidShape(0), k = 1 + u * 3.2, cx = 130, cy = 108 - u * 170, rot = u * 9.4;
+        var pts = [[66, 100], [194, 100], [ls.r, ls.fy], [ls.l, ls.fy]], s = '';
+        for (var i = 0; i < 4; i++) { var dx = (pts[i][0] - 130) * k, dy = (pts[i][1] - 108) * k * Math.cos(rot); s += (i ? 'L' : 'M') + f1(cx + dx) + ' ' + f1(cy + dy); }
+        flyLid = s + 'Z'; }
+    }
+    if (et >= 3.1) { var d = 1 - easeOut((et - 3.1) / 0.35); lidO = 0; o.dropY = -d * 120; }
+    // The white flag goes up, waves, and goes back down.
+    var rise = smooth((et - 0.35) / 0.5) * (1 - smooth((et - 2.6) / 0.4));
+    if (rise > 0.01) {
+      var top = 116 - 78 * rise;
+      o.flagPole = 'M130 118L130 ' + f1(top);
+      var fl = 'M130 ' + f1(top);
+      for (var x = 0; x <= 40; x += 5) fl += 'L' + f1(130 + x) + ' ' + f1(top + Math.sin(x * 0.18 - et * 11) * 3 * (x / 40));
+      for (var x2 = 40; x2 >= 0; x2 -= 5) fl += 'L' + f1(130 + x2) + ' ' + f1(top + 24 + Math.sin(x2 * 0.18 - et * 11) * 3 * (x2 / 40));
+      o.flag = fl + 'Z';
+    }
+    // Confetti bursts from the box, tumbling, some at the viewer.
+    var r = rnd(9), cs = ['', '', '', '', ''];
+    for (var c = 0; c < 40; c++) {
+      var vx = (r() - 0.5) * 300, vy = -260 - r() * 260, z = r(), spin = (r() - 0.5) * 14, flip = 4 + r() * 8, col = c % 5, t = et - 0.2 - r() * 0.15;
+      if (t < 0) continue;
+      var x3 = 130 + vx * t, y3 = 108 + vy * t + 420 * t * t, sc = 1 + z * t * 1.4;
+      if (y3 > 300) continue;
+      cs[col] += rect(x3, y3, 3.2 * sc, 1.8 * sc, spin * t, Math.cos(flip * t));
+    }
+    o.conf1 = cs[0]; o.conf2 = cs[1]; o.conf3 = cs[2]; o.conf4 = cs[3]; o.conf5 = cs[4]; o.confAll = cs.join('');
+  }
+  var shake = p.shake ? Math.sin(now * 70) * p.shake : 0;
+  o.boxTf = 'translate(' + f1(shake) + ' ' + f1(220 * (1 - squash)) + ') scale(1 ' + f1(squash * 1000) / 1000 + ')';
+  var ls2 = lidShape(lidO);
+  o.lid = showLid ? (o.dropY ? ls2.path.replace(/(\d+(\.\d+)?) (\d+(\.\d+)?)/g, function (mm, a, b, cc) { return a + ' ' + f1(parseFloat(cc) + o.dropY); }) : ls2.path) : '';
+  o.lidEdge = showLid ? (o.dropY ? '' : ls2.edge) : '';
+  o.lidFill = ls2.under ? (kind === 'c' ? '#14302D' : '#1A1A1F') : (kind === 'c' ? '#3F7A74' : '#3D3D45');
+  o.flyLid = flyLid;
+  // The lever, about its pivot.
+  var ang = p.lever * 0.62, tx = 130 + Math.sin(ang) * 22, ty = 124 - Math.cos(ang) * 22;
+  o.stick = 'M130 124L' + f1(tx) + ' ' + f1(ty); o.tx = f1(tx); o.ty = f1(ty); o.tgx = f1(tx - 1.8); o.tgy = f1(ty - 2);
+  // The arm comes from inside the box; the finger points at the lever.
+  var wx = p.fx + 11, wy = p.fy - 7;
+  o.arm = 'M156 160L' + f1(wx) + ' ' + f1(wy); o.finger = 'M' + f1(wx) + ' ' + f1(wy) + 'L' + f1(p.fx) + ' ' + f1(p.fy);
+  o.wx = f1(wx); o.wy = f1(wy); o.glove = 8.5; o.gx = f1(wx - 2.6); o.gy = f1(wy - 3); o.gloss = 2.2; o.paw = 9;
+  o.toes = ''; for (var tt = -1; tt <= 1; tt++) { var a2 = Math.atan2(p.fy - wy, p.fx - wx) + tt * 0.55; o.toes += 'M' + f1(wx + Math.cos(a2) * 7 - 2.2) + ' ' + f1(wy + Math.sin(a2) * 7) + 'a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0Z'; }
+  // Eyes in the gap: they blink, follow the lever, and frown when it is angry.
+  var blink = (Math.sin(now * 1.3) > 0.985) ? 0.6 : 4.2;
+  o.eyesOp = f1(p.eyes); o.eyeRy = (m.routine === 'angry' && kind === 'c') ? 2.6 : blink;
+  var look = (tx - 130) / 22 * 2.4;
+  o.pupL = f1(114 + look); o.pupR = f1(146 + look); o.pupY = f1(111 + (p.fy < 110 ? -1.2 : 0.6));
+  o.brows = (m.routine === 'angry' || m.streak >= 6) ? 'M104 102L124 107L124 104Z M156 102L136 107L136 104Z' : '';
+  o.count = m.count;
+  return o;
+}
+
+class Component extends DCLogic {
+  boot() {
+    if (this.started) return;
+    this.started = true;
+    var self = this;
+    this.ma = makeMachine(false); this.mb = makeMachine(false); this.mc = makeMachine(true);
+    this.timer = setInterval(function () { self.setState({ tick: Date.now() }); }, 16);
+  }
+  componentWillUnmount() { if (this.timer) clearInterval(this.timer); }
+  renderVals() {
+    this.boot();
+    var self = this, now = Date.now() / 1000;
+    function egg(m) { m.eggAt = Date.now() / 1000; m.routine = null; }
+    return {
+      a: view(this.ma, now, 'a'), b: view(this.mb, now, 'b'), c: view(this.mc, now, 'c'),
+      tapA: function () { machineTap(self.ma, Date.now() / 1000); },
+      tapB: function () { machineTap(self.mb, Date.now() / 1000); },
+      tapC: function () { machineTap(self.mc, Date.now() / 1000); },
+      eggA: function () { egg(self.ma); }, eggB: function () { egg(self.mb); }, eggC: function () { egg(self.mc); }
+    };
+  }
+}
+</script>
+</body>
+</html>

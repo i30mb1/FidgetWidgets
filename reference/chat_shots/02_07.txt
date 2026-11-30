@@ -1,0 +1,29 @@
+﻿и Зимний режим СНЕГОСОС
+Version 1
+Nice robot. Four
+word оп the body
+the robot drives
+Never mirror the
+View
+fixes: 1) The
+is mirrored when
+to the 1eft.
+text: Кеер the
+body symmetric and оп1у move the
+nozz1e and the еуе to the other
+side, so «ПУХОСОС» a1ways reads
+norma11y. 2) The f1uff does not
+work: dots hang in the air and the
+counter does not grow. Every dot
+must fa11 а11 the way down and
+then 1ie оп the f100r 1ine. The
+robot a1ways drives toward the
+nearest 1ying dot (when there але
+попе it patr01s from wa11 to
+wa11), and when the х of its
+nozz1e is within 10 рх of а 1ying
+dot, that dot shrinks into the
+nozz1e within 200 ms and the
+counter grows by опе. New dots
+Кеер fa11ing: опе every 1.5
+seconds at а random х. З) «АПЧХИ.»

@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>10 Трещины</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./v2.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geologica:wght@300;400;500;600&family=Unbounded:wght@300;400;500;700&display=swap">
+<style>
+body{margin:0}
+.ck{padding:0;cursor:pointer;user-select:none;touch-action:none}
+.ck svg{display:block}
+.eggb{align-self:flex-start;background:#141416;color:#8A8A93}
+</style>
+</helmet>
+<div class="ab2" style="width: 1840px; height: 900px">
+<div>
+<h1>10 · Трещины</h1>
+<p class="sub">Антистресс 2×2: тапаете — экран трескается прямо под пальцем. Три материала, у каждого своё разрушение и своя пасхалка. На телефоне на каждый тап — хрусткий щелчок, на разрушение — раскат. Кнопка под виджетом показывает пасхалку сразу, а в виджете до неё надо дойти самому.</p>
+</div>
+<div class="opts">
+
+<div class="opt">
+<div class="x x22 ck" onPointerDown="{{ tapA }}">
+<svg width="260" height="260" viewBox="0 0 260 260" role="img" aria-label="Трещины, вариант А · Стекло">
+<defs><linearGradient id="ckGlass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22232A"/><stop offset="0.45" stop-color="#16171B"/><stop offset="0.5" stop-color="#1D1E24"/><stop offset="1" stop-color="#121215"/></linearGradient>
+<linearGradient id="ckShard" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2A2C34"/><stop offset="1" stop-color="#17181D"/></linearGradient></defs>
+<rect width="260" height="260" fill="url(#ckGlass)"/>
+<path d="{{ a.sheen }}" fill="#FFFFFF" opacity="0.10"/>
+<path d="{{ a.facet }}" fill="#FFFFFF" opacity="0.07"/>
+<path d="{{ a.facet2 }}" fill="#9FB4FF" opacity="0.06"/>
+<path d="{{ a.crackShadow }}" fill="none" stroke="#000000" stroke-width="1.5" stroke-linecap="round" opacity="0.55"/>
+<path d="{{ a.ring }}" fill="none" stroke="#C9D2E0" stroke-width="0.7" stroke-linecap="round" opacity="0.7"/>
+<path d="{{ a.crack }}" fill="none" stroke="#EEF2F8" stroke-width="0.95" opacity="0.92" stroke-linecap="round"/>
+<path d="{{ a.glint }}" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/>
+<path d="{{ a.dust }}" fill="#FFFFFF" opacity="0.9"/>
+<path d="{{ a.shardRest }}" fill="url(#ckGlass)" stroke="#3A3D47" stroke-width="0.6" stroke-linejoin="round"/>
+<path d="{{ a.shardDark }}" fill="#1A1B20" stroke="#4A4D59" stroke-width="0.8" stroke-linejoin="round"/>
+<path d="{{ a.shardMid }}" fill="url(#ckShard)" stroke="#8C93A6" stroke-width="0.8" stroke-linejoin="round"/>
+<path d="{{ a.shardLit }}" fill="#3E4250" stroke="#E6ECF7" stroke-width="1" stroke-linejoin="round"/>
+<path d="{{ a.prismR }}" fill="none" stroke="#FF5C7A" stroke-width="1.2" opacity="0.8"/>
+<path d="{{ a.prismB }}" fill="none" stroke="#6FA8FF" stroke-width="1.2" opacity="0.8"/>
+<circle cx="{{ a.flashX }}" cy="{{ a.flashY }}" r="{{ a.flashR }}" fill="#FFFFFF" opacity="{{ a.flashOp }}"/>
+<path d="{{ a.vhs }}" fill="#FFFFFF" opacity="0.13"/>
+<text x="24" y="36" fill="#8A8A93" font-family="Geologica" font-size="11" letter-spacing="1.8">СТЕКЛО</text>
+<text x="236" y="36" fill="#F4F4F5" font-family="Unbounded" font-size="12" text-anchor="end" opacity="{{ a.rewOp }}">◀◀</text>
+</svg>
+</div>
+<button class="chip eggb" onClick="{{ eggA }}">▶ пасхалка</button>
+<p class="tag"><b>А · Стекло</b>Тёмное стекло с бликом. Тап — паутина: лучи и кольца разбегаются от точки удара, грани ловят свет. После восьми ударов стекло осыпается волной от последнего удара: осколки кувыркаются и падают, по новому стеклу пробегает блик. <span style="color:#F4F4F5">Пасхалка: пять раз в одну точку</span> — пробивает насквозь: осколки в замедленной съёмке летят в экран с радужными краями, потом «перемотка назад», и стекло снова целое.</p>
+</div>
+
+<div class="opt">
+<div class="x x22 ck" onPointerDown="{{ tapB }}">
+<svg width="260" height="260" viewBox="0 0 260 260" role="img" aria-label="Трещины, вариант Б · Лёд">
+<defs><linearGradient id="ckIce" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E4F3FB"/><stop offset="0.55" stop-color="#B9DBEF"/><stop offset="1" stop-color="#8FBEDD"/></linearGradient>
+<radialGradient id="ckWater" cx="0.5" cy="0.45" r="0.7"><stop offset="0" stop-color="#1B4B6B"/><stop offset="1" stop-color="#08202F"/></radialGradient></defs>
+<rect width="260" height="260" fill="url(#ckWater)"/>
+<circle cx="{{ b.px }}" cy="{{ b.py }}" r="{{ b.rip1 }}" fill="none" stroke="#9FD3F0" stroke-width="1.5" opacity="{{ b.rip1Op }}"/>
+<circle cx="{{ b.px }}" cy="{{ b.py }}" r="{{ b.rip2 }}" fill="none" stroke="#9FD3F0" stroke-width="1.2" opacity="{{ b.rip2Op }}"/>
+<circle cx="{{ b.px }}" cy="{{ b.py }}" r="{{ b.rip3 }}" fill="none" stroke="#9FD3F0" stroke-width="1" opacity="{{ b.rip3Op }}"/>
+<path d="{{ b.whole }}" fill="url(#ckIce)"/>
+<path d="{{ b.frost }}" fill="#FFFFFF" opacity="0.55"/>
+<path d="{{ b.bubbles }}" fill="none" stroke="#FFFFFF" stroke-width="1" opacity="0.6"/>
+<path d="{{ b.floeEdge }}" fill="#5F93B8"/>
+<path d="{{ b.floe }}" fill="url(#ckIce)" stroke="#FFFFFF" stroke-width="1.2" stroke-linejoin="round"/>
+<path d="{{ b.crackDeep }}" fill="none" stroke="#4F87B0" stroke-width="2.4" stroke-linecap="round"/>
+<path d="{{ b.crack }}" fill="none" stroke="#FFFFFF" stroke-width="1.3" stroke-linecap="round"/>
+<path d="{{ b.crackSub }}" fill="none" stroke="#FFFFFF" stroke-width="0.8" stroke-linecap="round" opacity="0.9"/>
+<path d="{{ b.crush }}" fill="#FFFFFF" opacity="0.85"/>
+<path d="{{ b.newIce }}" fill="url(#ckIce)" fill-rule="evenodd"/>
+<path d="{{ b.newFrost }}" fill="#FFFFFF" opacity="0.8"/>
+<path d="{{ b.drops }}" fill="#CFEAFA"/>
+<g transform="{{ b.fishTf }}" opacity="{{ b.fishOp }}">
+<path d="M-31 0 L-42 -11 L-39 0 L-42 11 Z" fill="#FF9A5A"/>
+<path d="M-24 0 C-14 -13 12 -13 22 0 C12 13 -14 13 -24 0 Z" fill="#FF6F2A"/>
+<path d="M-4 -9 C2 -16 8 -14 10 -8 Z" fill="#FF9A5A"/>
+<ellipse cx="2" cy="1" rx="7" ry="5" fill="#FFF6EE"/>
+<ellipse cx="-12" cy="-2" rx="4" ry="3" fill="#FFF6EE"/>
+<ellipse cx="1" cy="-6" rx="11" ry="2.4" fill="#FFFFFF" opacity="0.55"/>
+<circle cx="14" cy="-2" r="2" fill="#141416"/>
+<circle cx="14.6" cy="-2.6" r="0.7" fill="#FFFFFF"/>
+</g>
+<text x="24" y="36" fill="#5C7F99" font-family="Geologica" font-size="11" letter-spacing="1.8" opacity="{{ b.labelOp }}">ЛЁД</text>
+</svg>
+</div>
+<button class="chip eggb" onClick="{{ eggB }}">▶ пасхалка</button>
+<p class="tag"><b>Б · Лёд</b>Светлая льдина с инеем и пузырьками воздуха. Тап — белая ветвистая трещина с синей глубиной расползается с хрустом. После шести ударов лёд раскалывается на льдины, они расходятся и покачиваются, под ними тёмная вода с кругами; потом лёд снова нарастает от краёв с инеем. <span style="color:#F4F4F5">Пасхалка: тапнуть по открытой воде</span> — из полыньи выпрыгивает глянцевый карп: летит дугой прямо на вас, кувыркается и с брызгами уходит обратно.</p>
+</div>
+
+<div class="opt">
+<div class="x x22 ck" onPointerDown="{{ tapC }}">
+<svg width="260" height="260" viewBox="0 0 260 260" role="img" aria-label="Трещины, вариант В · Кинцуги">
+<defs><radialGradient id="ckPorc" cx="0.42" cy="0.38" r="0.7"><stop offset="0" stop-color="#FBF7EF"/><stop offset="0.7" stop-color="#ECE4D6"/><stop offset="1" stop-color="#D6CBB9"/></radialGradient>
+<radialGradient id="ckGold" cx="0.4" cy="0.35" r="0.75"><stop offset="0" stop-color="#FFE9A6"/><stop offset="0.5" stop-color="#E2B04A"/><stop offset="1" stop-color="#9C6E1E"/></radialGradient>
+<clipPath id="ckPlateClip"><circle cx="130" cy="130" r="108"/></clipPath></defs>
+<ellipse cx="134" cy="{{ c.shadowY }}" rx="{{ c.shadowR }}" ry="{{ c.shadowR }}" fill="#000000" opacity="0.45"/>
+<g transform="{{ c.plateTf }}">
+<circle cx="130" cy="130" r="108" fill="url(#ckPorc)"/>
+<circle cx="130" cy="130" r="100" fill="none" stroke="#D2C7B4" stroke-width="5"/>
+<path d="{{ c.ornament }}" fill="#3E5C9A"/>
+<circle cx="130" cy="130" r="62" fill="none" stroke="#E2D9CA" stroke-width="1.5"/>
+<path d="{{ c.crack }}" fill="none" stroke="#5B4E40" stroke-width="1.3" stroke-linecap="round"/>
+<path d="{{ c.goldDeep }}" fill="none" stroke="#9C6E1E" stroke-width="3.2" stroke-linecap="round"/>
+<path d="{{ c.gold }}" fill="none" stroke="#E2B04A" stroke-width="2.4" stroke-linecap="round"/>
+<path d="{{ c.goldHi }}" fill="none" stroke="#FFF0BE" stroke-width="0.9" stroke-linecap="round"/>
+<path d="{{ c.front }}" fill="#FFFFFF"/>
+<circle cx="130" cy="130" r="108" fill="url(#ckGold)" opacity="{{ c.backOp }}"/>
+<circle cx="130" cy="130" r="100" fill="none" stroke="#FFF0BE" stroke-width="2" opacity="{{ c.backOp }}"/>
+<g clip-path="url(#ckPlateClip)"><path d="{{ c.sweep }}" fill="#FFFFFF" opacity="0.45"/></g>
+</g>
+<path d="{{ c.fire }}" fill="#FFD36E"/>
+<path d="{{ c.fireCore }}" fill="#FFFFFF"/>
+<text x="24" y="36" fill="#8A8A93" font-family="Geologica" font-size="11" letter-spacing="1.8">КИНЦУГИ</text>
+</svg>
+</div>
+<button class="chip eggb" onClick="{{ eggC }}">▶ пасхалка</button>
+<p class="tag"><b>В · Кинцуги</b>Фарфоровая тарелка с синим узором. Тап — тонкая тёмная трещина, а через миг по ней от точки удара течёт жидкое золото с бегущим бликом, как в японской починке посуды. Тарелка не бьётся, а становится всё красивее. <span style="color:#F4F4F5">Пасхалка: восемь золотых жил</span> — тарелка взлетает, переворачивается в воздухе, сияет золотой изнанкой, вокруг поднимаются золотые светлячки, и она опускается чистой.</p>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1840,"height":900}}'>
+// "Трещины": three materials that crack under the finger. Units: a 260 card, seconds.
+function rnd(seed) { var s = (seed >>> 0) || 1; return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+function f1(v) { return Math.round(v * 10) / 10; }
+function pt(p) { return f1(p[0]) + ' ' + f1(p[1]); }
+function poly(ps) { var s = 'M' + pt(ps[0]); for (var i = 1; i < ps.length; i++) s += 'L' + pt(ps[i]); return s + 'Z'; }
+function circ(x, y, r) { if (r <= 0.05) return ''; return 'M' + f1(x - r) + ' ' + f1(y) + 'a' + f1(r) + ' ' + f1(r) + ' 0 1 0 ' + f1(2 * r) + ' 0a' + f1(r) + ' ' + f1(r) + ' 0 1 0 ' + f1(-2 * r) + ' 0Z'; }
+function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+function easeOut(t) { t = clamp01(t); return 1 - (1 - t) * (1 - t) * (1 - t); }
+function smooth(t) { t = clamp01(t); return t * t * (3 - 2 * t); }
+
+// Segments carry their distance from the point of impact, so a crack can grow outward.
+function segPath(segs, reveal, dx, dy, pick) {
+  var s = '';
+  for (var i = 0; i < segs.length; i++) {
+    var g = segs[i];
+    if (pick && !pick(g)) continue;
+    if (g.d0 >= reveal) continue;
+    var t = Math.min(1, (reveal - g.d0) / Math.max(0.01, g.d1 - g.d0));
+    s += 'M' + f1(g.a[0] + dx) + ' ' + f1(g.a[1] + dy) + 'L' + f1(g.a[0] + (g.b[0] - g.a[0]) * t + dx) + ' ' + f1(g.a[1] + (g.b[1] - g.a[1]) * t + dy);
+  }
+  return s;
+}
+
+// A spider web: rays out of the point, and rings joining neighbouring rays.
+function web(x, y, seed) {
+  var r = rnd(seed), n = 7 + Math.floor(r() * 4), a0 = r() * 6.283, rays = [], segs = [], facets = [];
+  for (var i = 0; i < n; i++) {
+    var ang = a0 + i * 6.283 / n + (r() - 0.5) * 0.5, L = 34 + r() * 62, pts = [[x, y]], cx = x, cy = y, d = 0, ds = [0];
+    for (var k = 1; k <= 6; k++) {
+      ang += (r() - 0.5) * 0.32;
+      var st = L / 6 * (0.6 + r() * 0.8);
+      var nx = cx + Math.cos(ang) * st, ny = cy + Math.sin(ang) * st;
+      segs.push({ a: [cx, cy], b: [nx, ny], d0: d, d1: d + st, ray: true });
+      d += st; cx = nx; cy = ny; pts.push([cx, cy]); ds.push(d);
+    }
+    rays.push({ pts: pts, ds: ds });
+  }
+  for (var j = 1; j <= 3; j++) {
+    for (var i2 = 0; i2 < n; i2++) {
+      if (r() < 0.25 + j * 0.1) continue;
+      var p = rays[i2].pts[j], q = rays[(i2 + 1) % n].pts[j];
+      var m = [(p[0] + q[0]) / 2 + (x - (p[0] + q[0]) / 2) * 0.12, (p[1] + q[1]) / 2 + (y - (p[1] + q[1]) / 2) * 0.12];
+      var d0 = Math.max(rays[i2].ds[j], rays[(i2 + 1) % n].ds[j]);
+      segs.push({ a: p, b: m, d0: d0, d1: d0 + 6, ray: false });
+      segs.push({ a: m, b: q, d0: d0 + 6, d1: d0 + 12, ray: false });
+    }
+  }
+  for (var i3 = 0; i3 < n; i3++) {
+    if (r() < 0.45) continue;
+    var jj = 1 + Math.floor(r() * 2);
+    facets.push({ pts: [[x, y], rays[i3].pts[jj + 1], rays[(i3 + 1) % n].pts[jj + 1]], d: rays[i3].ds[jj + 1], blue: r() < 0.35 });
+  }
+  var maxD = 0; for (var s2 = 0; s2 < segs.length; s2++) maxD = Math.max(maxD, segs[s2].d1);
+  return { x: x, y: y, segs: segs, facets: facets, maxD: maxD };
+}
+
+// A branching crack: a few main cracks that throw off side branches.
+function branches(x, y, seed, o) {
+  var r = rnd(seed), segs = [];
+  function grow(px, py, ang, len, d, depth) {
+    var n = Math.max(2, Math.round(len / o.step));
+    for (var i = 0; i < n; i++) {
+      ang += (r() - 0.5) * o.wob;
+      var st = o.step * (0.7 + r() * 0.6), nx = px + Math.cos(ang) * st, ny = py + Math.sin(ang) * st;
+      if (o.maxR && Math.sqrt((nx - 130) * (nx - 130) + (ny - 130) * (ny - 130)) > o.maxR) return;
+      if (nx < -20 || nx > 280 || ny < -20 || ny > 280) return;
+      segs.push({ a: [px, py], b: [nx, ny], d0: d, d1: d + st, main: depth === o.depth });
+      d += st; px = nx; py = ny;
+      if (depth > 0 && r() < o.branchP) grow(px, py, ang + (r() < 0.5 ? -1 : 1) * (0.45 + r() * 0.6), len * (0.3 + r() * 0.35), d, depth - 1);
+    }
+  }
+  var m = o.mains[0] + Math.floor(r() * (o.mains[1] - o.mains[0] + 1)), a0 = r() * 6.283;
+  for (var k = 0; k < m; k++) grow(x, y, a0 + k * 6.283 / m + (r() - 0.5) * 0.8, o.len * (0.6 + r() * 0.6), 0, o.depth);
+  var maxD = 0; for (var i2 = 0; i2 < segs.length; i2++) maxD = Math.max(maxD, segs[i2].d1);
+  return { x: x, y: y, segs: segs, maxD: maxD };
+}
+
+// Triangles over the card from a jittered grid: the pieces glass breaks into.
+function shards(seed, n) {
+  var r = rnd(seed), g = [], out = [];
+  for (var j = 0; j <= n; j++) { g.push([]); for (var i = 0; i <= n; i++) {
+    var x = -6 + i * 272 / n, y = -6 + j * 272 / n;
+    if (i > 0 && i < n) x += (r() - 0.5) * 272 / n * 0.8;
+    if (j > 0 && j < n) y += (r() - 0.5) * 272 / n * 0.8;
+    g[j].push([x, y]);
+  } }
+  for (var j2 = 0; j2 < n; j2++) for (var i2 = 0; i2 < n; i2++) {
+    var a = g[j2][i2], b = g[j2][i2 + 1], c = g[j2 + 1][i2 + 1], d = g[j2 + 1][i2];
+    var tris = r() < 0.5 ? [[a, b, c], [a, c, d]] : [[a, b, d], [b, c, d]];
+    for (var t = 0; t < 2; t++) {
+      var v = tris[t], cx = (v[0][0] + v[1][0] + v[2][0]) / 3, cy = (v[0][1] + v[1][1] + v[2][1]) / 3;
+      out.push({ v: v, c: [cx, cy], spin: (2 + r() * 4) * (r() < 0.5 ? -1 : 1), rot: (r() - 0.5) * 4, z: 0.55 + r() * 0.4, ph: r() * 6.283 });
+    }
+  }
+  return out;
+}
+// One piece moved: flipped about its own axis (sx), turned (rot) and shifted.
+function moved(s, sx, rot, dx, dy, scaleFrom, k) {
+  var co = Math.cos(rot), si = Math.sin(rot), ps = [];
+  for (var i = 0; i < 3; i++) {
+    var vx = (s.v[i][0] - s.c[0]) * sx, vy = s.v[i][1] - s.c[1];
+    var x = s.c[0] + vx * co - vy * si + dx, y = s.c[1] + vx * si + vy * co + dy;
+    if (scaleFrom) { x = scaleFrom[0] + (x - scaleFrom[0]) * k; y = scaleFrom[1] + (y - scaleFrom[1]) * k; }
+    ps.push([x, y]);
+  }
+  return poly(ps);
+}
+
+// A: glass ------------------------------------------------------------
+function makeGlass() { return { hits: [], fallAt: -1, pieces: null, sheenAt: -9, eggAt: -9, eggP: [130, 130], fly: null, eggLock: -9 }; }
+function tapGlass(g, x, y, now) {
+  if (g.fallAt >= 0 || now - g.eggAt < 3.4) return;
+  g.hits.push({ w: web(x, y, (Math.random() * 1e9) | 0), t: now });
+  var last = g.hits.slice(-5), same = last.length === 5;
+  for (var i = 0; i < last.length; i++) if (Math.abs(last[i].w.x - x) > 22 || Math.abs(last[i].w.y - y) > 22) same = false;
+  if (same && now - g.eggLock > 6) { eggGlass(g, x, y, now); return; }
+  if (g.hits.length >= 8) { g.fallAt = now + 0.45; g.pieces = shards((Math.random() * 1e9) | 0, 6); g.fallP = [x, y]; }
+}
+function eggGlass(g, x, y, now) { g.eggAt = now; g.eggLock = now; g.eggP = [x, y]; g.fly = shards((Math.random() * 1e9) | 0, 7); g.fallAt = -1; g.pieces = null; }
+function viewGlass(g, now) {
+  var o = { facet: '', facet2: '', crackShadow: '', crack: '', ring: '', glint: '', dust: '', shardRest: '', shardDark: '', shardMid: '', shardLit: '', prismR: '', prismB: '', sheen: '', vhs: '', flashX: 0, flashY: 0, flashR: 0, flashOp: 0, rewOp: 0 };
+  var et = now - g.eggAt;
+  if (et < 3.4) {
+    // The egg: slow-motion burst of shards at the viewer, then a rewind.
+    var P = g.eggP, z;
+    var rew = et > 2.1;
+    for (var i = 0; i < g.fly.length; i++) {
+      var s = g.fly[i], dist = Math.sqrt((s.c[0] - P[0]) * (s.c[0] - P[0]) + (s.c[1] - P[1]) * (s.c[1] - P[1]));
+      var go = easeOut((et - dist / 700) / 1.5);
+      if (rew) go = (1 - smooth((et - 2.1) / 0.85)) * easeOut((2.1 - dist / 700) / 1.5);
+      z = go * s.z;
+      if (go < 0.01) continue;
+      var k = 1 / (1 - z * 0.9), flip = Math.cos(go * s.spin * 1.6), rot = go * s.rot;
+      var d = moved(s, flip, rot, (s.c[0] - P[0]) * go * 0.25, (s.c[1] - P[1]) * go * 0.25, P, k);
+      var lit = Math.abs(flip);
+      if (lit > 0.75) o.shardLit += d; else if (lit > 0.35) o.shardMid += d; else o.shardDark += d;
+      if (z > 0.08) {
+        o.prismR += moved(s, flip, rot, (s.c[0] - P[0]) * go * 0.25 + 1.6, (s.c[1] - P[1]) * go * 0.25, P, k);
+        o.prismB += moved(s, flip, rot, (s.c[0] - P[0]) * go * 0.25 - 1.6, (s.c[1] - P[1]) * go * 0.25, P, k);
+      }
+    }
+    o.flashX = P[0]; o.flashY = P[1];
+    o.flashR = f1(10 + easeOut(et / 0.35) * 110); o.flashOp = f1((1 - clamp01(et / 0.35)) * 0.9 * 100) / 100;
+    if (rew && et < 3.0) {
+      o.rewOp = Math.floor(now * 6) % 2 ? 1 : 0.35;
+      var r = rnd(Math.floor(now * 30));
+      for (var b = 0; b < 5; b++) { var y = r() * 260, h = 1 + r() * 4; o.vhs += 'M0 ' + f1(y) + 'h260v' + f1(h) + 'h-260Z'; }
+    }
+    if (et > 2.95) g.sheenAt = Math.max(g.sheenAt, g.eggAt + 2.95);
+    g.hits = [];
+    return withSheen(o, g, now);
+  }
+  if (g.fallAt >= 0 && now >= g.fallAt) {
+    // Falls apart in a wave from the last hit; new glass is behind it.
+    var tt = now - g.fallAt, P2 = g.fallP, done = true;
+    g.hits = [];
+    for (var i2 = 0; i2 < g.pieces.length; i2++) {
+      var s2 = g.pieces[i2], dd = Math.sqrt((s2.c[0] - P2[0]) * (s2.c[0] - P2[0]) + (s2.c[1] - P2[1]) * (s2.c[1] - P2[1]));
+      var tau = Math.max(0, tt - dd / 420);
+      var dy = 0.5 * 1100 * tau * tau, dx = (s2.c[0] - 130) * 0.35 * tau;
+      if (dy < 320) done = false; else continue;
+      var flip2 = Math.cos(tau * s2.spin), d2 = moved(s2, flip2, tau * s2.rot, dx, dy - tau * 60);
+      var lit2 = Math.abs(flip2);
+      // Still in place: plain glass with its cracks; moving: lit by how it faces the light.
+      if (tau === 0) o.shardRest += d2; else if (lit2 > 0.8) o.shardLit += d2; else if (lit2 > 0.4) o.shardMid += d2; else o.shardDark += d2;
+    }
+    if (done) { g.fallAt = -1; g.pieces = null; g.sheenAt = now; }
+    return withSheen(o, g, now);
+  }
+  for (var h = 0; h < g.hits.length; h++) {
+    var w = g.hits[h].w, age = now - g.hits[h].t, rev = w.maxD * easeOut(age / 0.22);
+    o.crackShadow += segPath(w.segs, rev, 0.9, 1.1);
+    o.crack += segPath(w.segs, rev, 0, 0, function (q) { return q.ray; });
+    o.ring += segPath(w.segs, rev, 0, 0, function (q) { return !q.ray; });
+    o.glint += segPath(w.segs, Math.min(rev, 6), -0.3, -0.3, function (q) { return q.ray; });
+    for (var f = 0; f < w.facets.length; f++) if (rev > w.facets[f].d) { if (w.facets[f].blue) o.facet2 += poly(w.facets[f].pts); else o.facet += poly(w.facets[f].pts); }
+    var rr = rnd(h * 97 + 5);
+    for (var q2 = 0; q2 < 7; q2++) { var a = rr() * 6.283, dq = rr() * 7 * easeOut(age / 0.15); o.dust += circ(w.x + Math.cos(a) * dq, w.y + Math.sin(a) * dq, 0.5 + rr() * 1.1); }
+    // A pending fall: the web shakes for a moment.
+    if (g.fallAt >= 0) { o.crack += ''; }
+  }
+  return withSheen(o, g, now);
+}
+function withSheen(o, g, now) {
+  var st = (now - g.sheenAt) / 0.8;
+  if (st >= 0 && st <= 1) { var x = -80 + smooth(st) * 420; o.sheen = 'M' + f1(x) + ' 0L' + f1(x + 34) + ' 0L' + f1(x - 226) + ' 260L' + f1(x - 260) + ' 260Z'; }
+  return o;
+}
+
+// B: ice --------------------------------------------------------------
+var ICE_FROST = (function () { var r = rnd(321), s = ''; for (var i = 0; i < 90; i++) s += circ(r() * 260, r() * 260, 0.5 + r() * 1.3); return s; })();
+var ICE_BUBBLES = (function () { var r = rnd(77), s = ''; for (var i = 0; i < 14; i++) s += circ(20 + r() * 220, 20 + r() * 220, 1.5 + r() * 3.5); return s; })();
+var ICE_OPT = { step: 7, wob: 0.55, branchP: 0.18, mains: [3, 4], len: 95, depth: 2 };
+function makeIce() { return { hits: [], openAt: -9, openUntil: -9, floes: null, P: [130, 130], fishAt: -9, fishP: [130, 130] }; }
+function iceOpen(ice, now) { return ice.floes && now < ice.openUntil; }
+function tapIce(ice, x, y, now) {
+  if (iceOpen(ice, now)) { if (now - ice.fishAt > 2.6) { ice.fishAt = now; ice.fishP = [x, y]; ice.openUntil = Math.max(ice.openUntil, now + 2.8); } return; }
+  if (ice.floes) return;
+  ice.hits.push({ c: branches(x, y, (Math.random() * 1e9) | 0, ICE_OPT), t: now });
+  if (ice.hits.length >= 6) { ice.P = [x, y]; ice.openAt = now + 0.55; ice.openUntil = now + 0.55 + 3.4; ice.floes = shards((Math.random() * 1e9) | 0, 3); }
+}
+function viewIce(ice, now) {
+  var o = { whole: '', frost: '', bubbles: '', floe: '', floeEdge: '', crackDeep: '', crack: '', crackSub: '', crush: '', newIce: '', newFrost: '', drops: '', px: ice.P[0], py: ice.P[1], rip1: 0, rip2: 0, rip3: 0, rip1Op: 0, rip2Op: 0, rip3Op: 0, fishTf: 'translate(-99 -99)', fishOp: 0, labelOp: 1 };
+  if (ice.floes && now >= ice.openAt) {
+    var te = now - ice.openAt, drift = easeOut(te / 0.9);
+    ice.hits = [];
+    o.labelOp = 0;
+    for (var i = 0; i < ice.floes.length; i++) {
+      var s = ice.floes[i], vx = s.c[0] - ice.P[0], vy = s.c[1] - ice.P[1], dl = Math.sqrt(vx * vx + vy * vy) + 1;
+      var push = (8 + 16 / (1 + dl / 70)) * drift, bob = Math.sin(te * 2.6 + s.ph) * 1.2;
+      var dx = vx / dl * push, dy = vy / dl * push + bob, rot = s.rot * 0.05 * drift;
+      o.floeEdge += moved(s, 0.94, rot, dx + 1.2, dy + 2.6);
+      o.floe += moved(s, 0.94, rot, dx, dy);
+    }
+    for (var k = 0; k < 3; k++) {
+      var rt = te - k * 0.45;
+      if (rt > 0) { o['rip' + (k + 1)] = f1(6 + rt * 55); o['rip' + (k + 1) + 'Op'] = f1(Math.max(0, 1 - rt / 1.6) * 100) / 100; }
+    }
+    var ft = now - ice.fishAt;
+    if (ft < 2.4) fish(o, ice, ft);
+    // New ice grows in from the edges once the water is still.
+    var grow = smooth((now - (ice.openUntil - 1.3)) / 1.3);
+    if (grow > 0) {
+      var R = 200 * (1 - grow), r = rnd(9), ps = [];
+      for (var a = 0; a < 48; a++) { var an = a / 48 * 6.283, rr = R * (0.88 + r() * 0.24); ps.push([130 + Math.cos(an) * rr, 130 + Math.sin(an) * rr]); }
+      o.newIce = 'M-2 -2H262V262H-2Z' + poly(ps);
+      for (var b = 0; b < ps.length; b += 2) o.newFrost += circ(ps[b][0], ps[b][1], 1.2 + r() * 1.4);
+    }
+    if (now >= ice.openUntil) { ice.floes = null; }
+    return o;
+  }
+  o.whole = 'M0 0H260V260H0Z'; o.frost = ICE_FROST; o.bubbles = ICE_BUBBLES;
+  for (var h = 0; h < ice.hits.length; h++) {
+    var c = ice.hits[h].c, age = now - ice.hits[h].t, rev = c.maxD * easeOut(age / 0.5);
+    o.crackDeep += segPath(c.segs, rev, 1, 1.4, function (q) { return q.main; });
+    o.crack += segPath(c.segs, rev, 0, 0, function (q) { return q.main; });
+    o.crackSub += segPath(c.segs, rev, 0, 0, function (q) { return !q.main; });
+    var rr2 = rnd(h * 31 + 3);
+    o.crush += circ(c.x, c.y, 3.5 * easeOut(age / 0.12));
+    for (var q3 = 0; q3 < 8; q3++) { var a2 = rr2() * 6.283, d3 = 3 + rr2() * 6; o.crush += circ(c.x + Math.cos(a2) * d3, c.y + Math.sin(a2) * d3, (0.6 + rr2()) * easeOut(age / 0.2)); }
+  }
+  return o;
+}
+// The carp: out of the water in an arc at the viewer, a flip, back in with a splash.
+function fish(o, ice, ft) {
+  var P = ice.fishP, u = clamp01(ft / 1.5);
+  if (ft < 1.5) {
+    var arc = Math.sin(Math.PI * u), x = P[0] + (130 - P[0]) * 0.4 * u + (u - 0.5) * 30, y = P[1] - arc * 80;
+    var sc = 0.5 + arc * 1.7, rot = -55 + u * 290;
+    o.fishTf = 'translate(' + f1(x) + ' ' + f1(y) + ') rotate(' + f1(rot) + ') scale(' + f1(sc * 100) / 100 + ')';
+    o.fishOp = u < 0.04 || u > 0.97 ? 0 : 1;
+  }
+  // Splashes: when it leaves and when it comes back in.
+  var spots = [[P, 0], [[P[0] + (130 - P[0]) * 0.4 + 15, P[1]], 1.45]], r = rnd(17);
+  for (var k = 0; k < 2; k++) {
+    var st = ft - spots[k][1];
+    if (st < 0 || st > 0.8) continue;
+    for (var i = 0; i < 14; i++) {
+      var a = -Math.PI * (0.1 + r() * 0.8), v = 70 + r() * 90;
+      var x2 = spots[k][0][0] + Math.cos(a) * v * st, y2 = spots[k][0][1] + Math.sin(a) * v * st + 260 * st * st;
+      o.drops += circ(x2, y2, (1.2 + r() * 2.2) * (1 - st / 0.8) * (k ? 1.4 : 1));
+    }
+  }
+}
+
+// C: kintsugi ---------------------------------------------------------
+var PLATE_ORNAMENT = (function () { var s = ''; for (var i = 0; i < 36; i++) { var a = i / 36 * 6.283; s += circ(130 + Math.cos(a) * 88, 130 + Math.sin(a) * 88, i % 3 === 0 ? 2.6 : 1.4); } return s; })();
+var PLATE_OPT = { step: 6, wob: 0.9, branchP: 0.12, mains: [2, 3], len: 70, depth: 1, maxR: 104 };
+function makePlate() { return { veins: [], eggAt: -9, cleared: false }; }
+function tapPlate(p, x, y, now) {
+  if (now - p.eggAt < 2.9) return;
+  if ((x - 130) * (x - 130) + (y - 130) * (y - 130) > 104 * 104) return;
+  p.veins.push({ c: branches(x, y, (Math.random() * 1e9) | 0, PLATE_OPT), t: now });
+  if (p.veins.length >= 8) { p.eggAt = now + 1.7; p.cleared = false; }
+}
+function eggPlate(p, now) { p.eggAt = now; p.cleared = false; }
+function viewPlate(p, now) {
+  var o = { crack: '', gold: '', goldDeep: '', goldHi: '', front: '', sweep: '', fire: '', fireCore: '', ornament: PLATE_ORNAMENT, backOp: 0, plateTf: '', shadowY: 138, shadowR: 110 };
+  var et = now - p.eggAt;
+  if (et >= 0 && et < 2.9) {
+    // Up, a flip about the vertical axis with the gold back showing, and down clean.
+    var lift = smooth(et / 0.35) * (1 - smooth((et - 2.25) / 0.4));
+    var th = smooth((et - 0.35) / 1.75) * 6.283 * 1.5, sx = Math.cos(th);
+    if (th > 1.6 && !p.cleared) { p.veins = []; p.cleared = true; }
+    var bounce = et > 2.25 ? Math.sin((et - 2.25) * 14) * Math.exp(-(et - 2.25) * 6) * 0.04 : 0;
+    var sc = 1 + lift * 0.05 + bounce;
+    o.plateTf = 'translate(130 ' + f1(130 - lift * 6) + ') scale(' + f1(sx * sc * 1000) / 1000 + ' ' + f1(sc * 1000) / 1000 + ') translate(-130 -130)';
+    o.backOp = sx < 0 ? 1 : 0;
+    o.shadowY = f1(138 + lift * 10); o.shadowR = f1(110 * (1 - lift * 0.2) * Math.max(0.25, Math.abs(sx)));
+    var sw = clamp01((et - 0.5) / 1.6);
+    if (sw > 0 && sw < 1) { var x0 = -60 + sw * 380; o.sweep = 'M' + f1(x0) + ' 0L' + f1(x0 + 26) + ' 0L' + f1(x0 - 134) + ' 260L' + f1(x0 - 160) + ' 260Z'; }
+    var r = rnd(4);
+    for (var i = 0; i < 26; i++) {
+      var bx = 130 + (r() - 0.5) * 190, by = 130 + (r() - 0.5) * 170, delay = r() * 0.8, ft = et - 0.3 - delay;
+      if (ft < 0 || ft > 2.2) continue;
+      var x = bx + Math.sin(ft * 3 + i) * 8, y = by - ft * 50, tw = 1 + Math.abs(Math.sin(ft * 9 + i * 1.7)) * 1.8, fade = 1 - clamp01((ft - 1.6) / 0.6);
+      o.fire += circ(x, y, tw * 1.7 * fade);
+      o.fireCore += circ(x, y, tw * 0.6 * fade);
+    }
+  } else { o.plateTf = ''; }
+  for (var h = 0; h < p.veins.length; h++) {
+    var c = p.veins[h].c, age = now - p.veins[h].t;
+    var rev = c.maxD * easeOut(age / 0.25), gold = c.maxD * smooth((age - 0.45) / 1.2);
+    o.crack += segPath(c.segs, rev, 0, 0);
+    o.goldDeep += segPath(c.segs, gold, 0.5, 0.7);
+    o.gold += segPath(c.segs, gold, 0, 0);
+    o.goldHi += segPath(c.segs, gold, -0.5, -0.6);
+    // The bright front of the flowing gold.
+    if (gold > 0 && gold < c.maxD) {
+      for (var s = 0; s < c.segs.length; s++) {
+        var g = c.segs[s];
+        if (gold >= g.d0 && gold < g.d1) { var t = (gold - g.d0) / (g.d1 - g.d0); var fx = g.a[0] + (g.b[0] - g.a[0]) * t, fy = g.a[1] + (g.b[1] - g.a[1]) * t; o.front += circ(fx, fy, 1.8); }
+      }
+    }
+  }
+  return o;
+}
+
+class Component extends DCLogic {
+  boot() {
+    if (this.started) return;
+    this.started = true;
+    var self = this;
+    this.g = makeGlass(); this.ice = makeIce(); this.plate = makePlate();
+    this.timer = setInterval(function () { self.setState({ tick: Date.now() }); }, 16);
+  }
+  componentWillUnmount() { if (this.timer) clearInterval(this.timer); }
+  local(e) { var r = e.currentTarget.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 260, (e.clientY - r.top) / r.height * 260]; }
+  renderVals() {
+    this.boot();
+    var self = this, now = Date.now() / 1000;
+    return {
+      a: viewGlass(this.g, now), b: viewIce(this.ice, now), c: viewPlate(this.plate, now),
+      tapA: function (e) { var p = self.local(e); tapGlass(self.g, p[0], p[1], Date.now() / 1000); },
+      tapB: function (e) { var p = self.local(e); tapIce(self.ice, p[0], p[1], Date.now() / 1000); },
+      tapC: function (e) { var p = self.local(e); tapPlate(self.plate, p[0], p[1], Date.now() / 1000); },
+      eggA: function () { var t = Date.now() / 1000; for (var i = 0; i < 3; i++) self.g.hits.push({ w: web(120 + i * 6, 120, i * 11 + 3), t: t }); eggGlass(self.g, 125, 120, t); },
+      eggB: function () {
+        var t = Date.now() / 1000, ice = self.ice;
+        if (!iceOpen(ice, t)) { ice.hits = []; ice.P = [130, 140]; ice.openAt = t; ice.openUntil = t + 3.6; ice.floes = shards(55, 3); }
+        ice.fishAt = t + 0.5; ice.fishP = [120, 160]; ice.openUntil = Math.max(ice.openUntil, t + 3.4);
+      },
+      eggC: function () {
+        var t = Date.now() / 1000, p = self.plate;
+        if (p.veins.length < 4) for (var i = 0; i < 5; i++) p.veins.push({ c: branches(70 + i * 30, 90 + (i % 2) * 70, i * 13 + 1, PLATE_OPT), t: t - 2 });
+        eggPlate(p, t + 0.2);
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

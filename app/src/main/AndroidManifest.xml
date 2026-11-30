@@ -1,0 +1,489 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- The honest count of the island of rest reads when the screen was on and off; the owner of the phone grants it in the settings. -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
+
+    <!-- Only "How do you like this widget?": an anonymous vote goes to the owner's Google form. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <application
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.FidgetWidgets">
+
+        <activity
+            android:name=".MainActivity"
+            android:screenOrientation="portrait"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <receiver
+            android:name=".liquid.LiquidWidget"
+            android:exported="true"
+            android:label="@string/widget_liquid">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/info_liquidwidget" />
+        </receiver>
+
+        <receiver
+            android:name=".excuse.ExcuseWidget"
+            android:exported="true"
+            android:label="@string/widget_excuse">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/info_excusewidget" />
+        </receiver>
+
+        <activity
+            android:name=".WidgetSettingsActivity"
+            android:screenOrientation="portrait"
+            android:exported="true"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <activity android:name=".WidgetActivity" android:exported="false" android:screenOrientation="portrait" />
+
+        <receiver
+            android:name=".liquid.LiquidWideWidget"
+            android:exported="true"
+            android:label="@string/widget_liquid_wide">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/info_liquidwidewidget" />
+        </receiver>
+
+        <receiver
+            android:name=".spinner.SpinnerWidget"
+            android:exported="true"
+            android:label="@string/widget_spinner">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/info_spinnerwidget" />
+        </receiver>
+
+        <receiver
+            android:name=".bubbles.BubbleWidget"
+            android:exported="true"
+            android:label="@string/widget_bubbles">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/info_bubblewidget" />
+        </receiver>
+
+        <receiver
+            android:name=".bottle.BottleWidget"
+            android:exported="true"
+            android:label="@string/widget_bottle">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/info_bottlewidget" />
+        </receiver>
+
+        <receiver
+            android:name=".route.RouteWidget"
+            android:exported="true"
+            android:label="@string/widget_route">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/info_routewidget" />
+        </receiver>
+
+        <receiver
+            android:name=".route.RouteSqWidget"
+            android:exported="true"
+            android:label="@string/widget_route">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/info_routesqwidget" />
+        </receiver>
+
+        <receiver
+            android:name=".mines.MinesWidget"
+            android:exported="true"
+            android:label="@string/widget_mines">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/info_mineswidget" />
+        </receiver>
+
+        <receiver
+            android:name=".mines.MinesSqWidget"
+            android:exported="true"
+            android:label="@string/widget_mines">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/info_minessqwidget" />
+        </receiver>
+
+        <receiver
+            android:name=".tower.TowerWidget"
+            android:exported="true"
+            android:label="@string/widget_tower">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/info_towerwidget" />
+        </receiver>
+
+        <receiver
+            android:name=".tower.TowerSqWidget"
+            android:exported="true"
+            android:label="@string/widget_tower">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/info_towersqwidget" />
+        </receiver>
+
+        <receiver
+            android:name=".tictac.TicTacSqWidget"
+            android:exported="true"
+            android:label="@string/widget_tictac">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/info_tictacsqwidget" />
+        </receiver>
+
+        <receiver
+            android:name=".tictac.TicTacWidget"
+            android:exported="true"
+            android:label="@string/widget_tictac">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/info_tictacwidget" />
+        </receiver>
+
+        <receiver
+            android:name=".catch67.Catch67SqWidget"
+            android:exported="true"
+            android:label="@string/widget_catch67">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/info_catch67sqwidget" />
+        </receiver>
+
+        <receiver
+            android:name=".catch67.Catch67Widget"
+            android:exported="true"
+            android:label="@string/widget_catch67">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/info_catch67widget" />
+        </receiver>
+
+        <receiver
+            android:name=".shift.ShiftWidget"
+            android:exported="true"
+            android:label="@string/widget_shift">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/info_shiftwidget" />
+        </receiver>
+
+        <receiver
+            android:name=".aquarium.AquariumSqWidget"
+            android:exported="true"
+            android:label="@string/widget_aquarium">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/info_aquariumsqwidget" />
+        </receiver>
+
+        <receiver
+            android:name=".aquarium.AquariumWidget"
+            android:exported="true"
+            android:label="@string/widget_aquarium">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/info_aquariumwidget" />
+        </receiver>
+
+        <receiver
+            android:name=".fluff.FluffWidget"
+            android:exported="true"
+            android:label="@string/widget_fluff">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/info_fluffwidget" />
+        </receiver>
+
+        <receiver
+            android:name=".runner.RunnerWidget"
+            android:exported="true"
+            android:label="@string/widget_runner">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/info_runnerwidget" />
+        </receiver>
+
+        <receiver
+            android:name=".real.IslandWidget"
+            android:exported="true"
+            android:label="@string/widget_island">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/info_islandwidget" />
+        </receiver>
+
+        <receiver
+            android:name=".real.FarmWidget"
+            android:exported="true"
+            android:label="@string/widget_farm">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/info_farmwidget" />
+        </receiver>
+
+        <receiver
+            android:name=".real.FarmWideWidget"
+            android:exported="true"
+            android:label="@string/widget_farm">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/info_farmwidewidget" />
+        </receiver>
+
+        <receiver
+            android:name=".toys.CoinWidget"
+            android:enabled="true"
+            android:exported="true"
+            android:label="@string/widget_coin">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/info_coinwidget" />
+        </receiver>
+
+        <receiver
+            android:name=".water.WaterWidget"
+            android:enabled="true"
+            android:exported="true"
+            android:label="@string/widget_water">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/info_waterwidget" />
+        </receiver>
+
+        <receiver
+            android:name=".water.WaterSqWidget"
+            android:enabled="true"
+            android:exported="true"
+            android:label="@string/widget_water">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/info_watersqwidget" />
+        </receiver>
+
+        <receiver
+            android:name=".ghost.GhostWidget"
+            android:enabled="true"
+            android:exported="true"
+            android:label="@string/widget_ghost">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/info_ghostwidget" />
+        </receiver>
+
+        <receiver
+            android:name=".ghost.GhostWideWidget"
+            android:enabled="true"
+            android:exported="true"
+            android:label="@string/widget_ghost">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/info_ghostwidewidget" />
+        </receiver>
+
+        <receiver
+            android:name=".real.FarmAlarm"
+            android:exported="false"></receiver>
+
+        <receiver
+            android:name=".advent.AdventWidget"
+            android:exported="true"
+            android:label="@string/widget_advent">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/info_adventwidget" />
+        </receiver>
+
+        <receiver
+            android:name=".pet.YardWidget"
+            android:exported="true"
+            android:label="@string/widget_yard">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/info_yardwidget" />
+        </receiver>
+
+        <receiver
+            android:name=".useless.UselessWidget"
+            android:exported="true"
+            android:label="@string/widget_useless">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/info_uselesswidget" />
+        </receiver>
+
+        <receiver
+            android:name=".crack.CrackWidget"
+            android:exported="true"
+            android:label="@string/widget_crack">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/info_crackwidget" />
+        </receiver>
+
+        <receiver
+            android:name=".sick.SickWidget"
+            android:exported="true"
+            android:label="@string/widget_seasick">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/info_sickwidget" />
+        </receiver>
+
+        <receiver
+            android:name=".engine.RestartReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <service
+            android:name=".engine.TapHapticService"
+            android:exported="false"
+            android:foregroundServiceType="shortService" />
+
+        <service
+            android:name=".liquid.LiquidService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Sensor-driven live home screen widget" />
+        </service>
+    </application>
+
+</manifest>

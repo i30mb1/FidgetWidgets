@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <receiver
+            android:name=".advent.AdventCheck"
+            android:exported="true" />
+        <!-- DocSim runs as a job: a broadcast may stay open only a minute, a job up to ten, and the app is not frozen meanwhile. -->
+        <service
+            android:name=".advent.DocSimJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <receiver
+            android:name=".advent.ShaderProbe"
+            android:exported="true" />
+        <receiver
+            android:name=".advent.OrbitProbe"
+            android:exported="true" />
+        <receiver
+            android:name=".advent.ShaderBake"
+            android:exported="true" />
+        <!-- Engine lab (capabilities research, 29.11.2026): debug builds only. -->
+        <receiver
+            android:name=".lab.LabWidget"
+            android:exported="true"
+            android:label="Лаборатория">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/lab_info" />
+        </receiver>
+        <receiver
+            android:name=".lab.LabCommand"
+            android:exported="true" />
+    </application>
+</manifest>

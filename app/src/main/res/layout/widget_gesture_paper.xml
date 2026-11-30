@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- widget_gesture.xml for full-picture widgets: the tiny list keeps vertical swipes for the widget, the
+     free border keeps the launcher's long press; the border is see-through (the owner found a mat ugly). -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/transparent">
+
+    <ListView
+        android:id="@+id/gesture_list"
+        android:layout_width="1dp"
+        android:layout_height="1dp"
+        android:divider="@null"
+        android:listSelector="@android:color/transparent"
+        android:scrollbars="none" />
+
+    <FrameLayout
+        android:id="@+id/gesture_content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_margin="8dp" />
+</FrameLayout>

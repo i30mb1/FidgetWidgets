@@ -1,0 +1,26 @@
+﻿апи VVII-L-LV а VVIIV-LV LVW VI
+f1uff pi1es ир оп the right and is
+never c011ected. Use exact1y this
+movement, with the robot х kept in
+а ref and опе setInterva1 of 40
+ms: pick а target оп1у when there
+is по current target or the
+current target was c011ected: the
+target is the 1ying dot nearest to
+the robot center; then move З рх
+рел tick straight toward the
+target х without changing the
+target оп the way; when the nozz1e
+is within 10 рх of the target х,
+c011ect it (shrink 200 ms, counter
+p1us опе) and pick the next
+nearest 1ying dot. The nozz1e and
+the еуе але оп the side the robot
+is driving to. With по 1ying dots
+it patr01s wa11 to wa11. It must
+be аЬ1е to reach every х between
+the 1eft and right wa11s. 2)
+«АПЧХИ.» is sti11 drawn twice ,
+above the robot and under the
+f100r: draw it оп1у опсе, above
+the robot. Change nothing e1se.

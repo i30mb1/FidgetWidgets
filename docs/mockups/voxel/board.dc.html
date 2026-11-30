@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>14 Питомец — воксели</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./v2.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geologica:wght@300;400;500;600&family=Unbounded:wght@300;400;500;700&display=swap">
+<style>
+body{margin:0}
+.vid{display:block;width:260px;height:260px;border-radius:44px;image-rendering:pixelated;box-shadow:inset 0 0 0 1px #242428}
+</style>
+</helmet>
+<div class="ab2" style="width: 1840px; height: 900px">
+<div>
+<h1>14 · Питомец — воксели</h1>
+<p class="sub">Пиксельное 3D: питомец собран из кубиков-вокселей (24×24×24) и нарисован техникой sprite stacking — модель порезана на 24 горизонтальных пиксельных среза, срезы кладутся стопкой со сдвигом вверх и поворачиваются вместе. Поворот читается как настоящий объём, а пиксели остаются чёткими. В виджете питомца можно будет крутить пальцем, как спиннер, — и он отвечает: прыгает, жмурится, мурчит.</p>
+</div>
+<div class="opts">
+<div class="opt">
+<img class="vid" src="./media/vox_cat.webp" alt="Воксельный кот поворачивается и подпрыгивает">
+<p class="tag"><b>А · Кот</b>Рыжий кот с треугольными ушами, светлой грудкой и закрученным хвостом. Свет запечён в кубики: верхние грани светлее, низ темнее.</p>
+</div>
+<div class="opt">
+<img class="vid" src="./media/vox_bunny.webp" alt="Воксельный заяц поворачивается и подпрыгивает">
+<p class="tag"><b>Б · Зайка</b>Белый заяц с длинными ушами чуть врозь и хвостиком-помпоном. Розовое — внутри ушей и нос.</p>
+</div>
+<div class="opt">
+<img class="vid" src="./media/vox_capybara.webp" alt="Воксельная капибара покачивается в горячем источнике">
+<p class="tag"><b>В · Капибара</b>Капибара-«батон» в пруду, с апельсином на голове. Невозмутимо покачивается туда-сюда.</p>
+</div>
+</div>
+<p class="tag" style="max-width:1700px"><b>Что дальше, если стиль нравится</b>Доведу модели (мордочки, моргание, позы: ест, спит, радуется — отдельные срезы для головы, ушей и хвоста, чтобы они двигались), добавлю пасхалку и сделаю виджет: срезы — маленькие картинки в документе, их поворачивает и складывает сам рабочий стол, так что питомец крутится пальцем плавно и без приложения.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1840,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

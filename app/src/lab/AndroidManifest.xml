@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The -Plab debug copy: everything of src/debug/AndroidManifest.xml plus the trial widgets (29.11.2026). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <application>
+
+        <receiver
+            android:name=".advent.AdventCheck"
+            android:exported="true" />
+        <!-- DocSim runs as a job (see app/src/debug/AndroidManifest.xml): the same here, -Plab builds use this manifest instead -->
+        <service
+            android:name=".advent.DocSimJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <receiver
+            android:name=".advent.ShaderProbe"
+            android:exported="true" />
+        <receiver
+            android:name=".advent.OrbitProbe"
+            android:exported="true" />
+        <receiver
+            android:name=".advent.ShaderBake"
+            android:exported="true" />
+        <!-- Engine lab (capabilities research, 29.11.2026): debug builds only. -->
+                <receiver
+            android:name=".lab.LabCommand"
+            android:exported="true" />
+    
+        <receiver
+            android:name=".lab.a.RollWidget"
+            android:enabled="false"
+            android:exported="true"
+            android:label="Перекат">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/lab_roll_info" />
+        </receiver>
+                <receiver
+            android:name=".lab.b.KnockWidget"
+            android:enabled="false"
+            android:exported="true"
+            android:label="Тук-тук">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/lab_knock_info" />
+        </receiver>
+        <receiver
+            android:name=".lab.b.DuoWidget"
+            android:enabled="false"
+            android:exported="true"
+            android:label="Плёнка на двоих">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/lab_duo_info" />
+        </receiver>
+        <receiver
+            android:name=".lab.c.DandelionWidget"
+            android:exported="true"
+            android:label="Одуванчик">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/lab_dandelion_info" />
+        </receiver>
+                <receiver
+            android:name=".lab.c.ThermoWidget"
+            android:exported="true"
+            android:label="Градусник телефона">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/lab_thermo_info" />
+        </receiver>
+        <receiver
+            android:name=".lab.d.IssWidget"
+            android:exported="true"
+            android:label="МКС над тобой">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/lab_iss_info" />
+        </receiver>
+        <receiver
+            android:name=".lab.d.QuakeWidget"
+            android:exported="true"
+            android:label="Пульс Земли">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/lab_quake_info" />
+        </receiver>
+        <receiver
+            android:name=".lab.e.FogWidget"
+            android:exported="true"
+            android:label="Запотевшее стекло">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/lab_fog_info" />
+        </receiver>
+        <receiver
+            android:name=".lab.e.FogWideWidget"
+            android:exported="true"
+            android:label="Запотевшее стекло 4×2">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/lab_fog_wide_info" />
+        </receiver>
+                <receiver
+            android:name=".lab.e.LineWidget"
+            android:exported="true"
+            android:label="Одна линия">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/lab_line_info" />
+        </receiver>
+        <!-- e: «Одна линия», the drawing board opened over the widget (any drag direction, the launcher cannot page here) -->
+        <activity
+            android:name=".lab.e.LineDrawActivity"
+            android:exported="false"
+            android:theme="@style/LabLineDraw"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:launchMode="singleInstance"
+            android:noHistory="true"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize" />
+
+        <!-- c: sensors and the microphone for «Одуванчик» and «Металлоискатель» -->
+        <service
+            android:name=".lab.c.LabSensorService"
+            android:exported="false"
+            android:foregroundServiceType="microphone|specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Sensor-driven live home screen widget" />
+        </service>
+
+    </application>
+</manifest>

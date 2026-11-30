@@ -1,0 +1,32 @@
+﻿b10ws
+whi1e
+above
+stops
+8 dots out of its nozz1e
+the 1ine «АПЧХИ.» shows
+it for 1.5 seconds. After
+25 c011ected dots the robot
+for 2 seconds with а sma11
+1ine above it, in turn:
+«ПУХ НЕ ПРОЙДЁТ.» , «Я
+«РАБОТАЕМ . » ,
+УСТАЛ, НО Я РОБОТ.»,
+«ЗАРПЛАТУ
+ПУХОМ НЕ БЕРУ.». In December,
+January and February the caption
+is «СНЕГОСОС 3000» and the word оп
+the body is «СНЕГОСОС». Use simp1e
+robust Animated 100ps, with
+separate state for every f1uff
+dot .
+— «ПУХОСОС 3000» работает как
+Готово
+широкий виджет Nothing 0S: робот ездит по
+полу, собирает падающий пух, чихает ,
+останавливается после каждых 25 находок и
+сохраняет счёт. В декабре, январе и
+феврале он автоматически превращается в
+«СНЕГОСОС 3000» .
+Нажимайте по сцене, чтобы сбросить 12
+пушинок, или удерживайте палец, чтобы
+робот чихнул.

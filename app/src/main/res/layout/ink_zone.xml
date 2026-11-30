@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One tap zone of widget_zones: the app sets its size and its left and top margins. Pinned to the
+     top left (not "start"), so the margins mean the same on a right-to-left phone. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/zone"
+    android:layout_width="1dp"
+    android:layout_height="1dp"
+    android:layout_gravity="top|left" />

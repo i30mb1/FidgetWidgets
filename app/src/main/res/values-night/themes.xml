@@ -1,0 +1,9 @@
+<resources>
+    <!-- Dark, no title bar: screens are built from n7.fidgetwidgets.ui.Ds. -->
+    <style name="Theme.FidgetWidgets" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/app_background</item>
+        <item name="android:colorAccent">@color/app_accent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+</resources>

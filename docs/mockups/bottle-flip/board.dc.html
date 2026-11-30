@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>09 Флип ботл</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./v2.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geologica:wght@300;400;500;600&family=Unbounded:wght@300;400;500;700&display=swap">
+<style>
+body{margin:0}
+.fb{padding:0;cursor:grab;user-select:none;touch-action:none}
+.fb svg{display:block}
+</style>
+</helmet>
+<div class="ab2" style="width: 1840px; height: 880px">
+<div>
+<h1>09 · Флип ботл челлендж</h1>
+<p class="sub">Три варианта, 2×2. В А и В тяните бутылку мышью вверх и отпускайте: сила броска задаёт и высоту, и вращение (как кистью), движение вбок чуть добавляет или убирает вращение. Цели: сальто (встала) · на крышку (+3) · двойное сальто. На телефоне: глухой стук при приземлении, «звяк» на крышку, шлепок при падении.</p>
+</div>
+<div class="opts">
+
+<div class="opt">
+<div class="x x22 fb" onPointerDown="{{ downA }}" onPointerMove="{{ moveA }}" onPointerUp="{{ upA }}" onPointerLeave="{{ upA }}">
+<svg width="260" height="260" viewBox="0 0 260 260" role="img" aria-label="Флип ботл, вариант А · Бросок"><line x1="22" x2="238" y1="207" y2="207" stroke="#2E2E34" stroke-width="2"/><ellipse cx="{{ a.shX }}" cy="209" rx="{{ a.shR }}" ry="3" fill="#000" opacity="0.45"/><g transform="{{ a.tf }}"><path d="{{ a.water }}" fill="#6E7FA0" opacity="0.9"/><path d="{{ a.surf }}" stroke="#C9D6F2" stroke-width="1.6" fill="none"/><path d="M-15 -4 Q-15 0 -11 0 L11 0 Q15 0 15 -4 L15 -40 Q15 -46 9 -50 L6 -52 L6 -58 L-6 -58 L-6 -52 L-9 -50 Q-15 -46 -15 -40 Z" fill="none" stroke="#F4F4F5" stroke-width="2.4" stroke-linejoin="round"/><rect x="-7.5" y="-65" width="15" height="7" rx="2" fill="#FF4533"/><path d="M-9 -38 L-9 -10" stroke="#FFFFFF" stroke-width="2" opacity="0.35" stroke-linecap="round"/></g><text x="24" y="36" fill="#8A8A93" font-family="Geologica" font-size="11" letter-spacing="1.8">ФЛИП</text><text x="236" y="36" fill="#F4F4F5" font-family="Unbounded" font-size="12" text-anchor="end">{{ a.streak }}</text><text x="24" y="244" fill="#8A8A93" font-family="Geologica" font-size="10" letter-spacing="1.2">{{ a.sub }}</text><text x="130" y="78" fill="{{ a.resColor }}" font-family="Unbounded" font-size="17" text-anchor="middle" opacity="{{ a.resOp }}">{{ a.result }}</text></svg>
+</div>
+<p class="tag"><b>А · Бросок</b>Бутылка-контур с водой. Тянете вверх и отпускаете — сила и вращение от вашего взмаха. Вода в полёте отходит ко дну и гасит вращение; удачный бросок встаёт с покачиванием, неудачный падает на бок.</p>
+</div>
+
+<div class="opt">
+<div class="x x22 fb" onPointerDown="{{ downB }}" onPointerMove="{{ moveB }}" onPointerUp="{{ upB }}" onPointerLeave="{{ upB }}">
+<svg width="260" height="260" viewBox="0 0 260 260" role="img" aria-label="Флип ботл, вариант Б · Шкала"><line x1="22" x2="238" y1="207" y2="207" stroke="#2E2E34" stroke-width="2"/><ellipse cx="{{ b.shX }}" cy="209" rx="{{ b.shR }}" ry="3" fill="#000" opacity="0.45"/><g transform="{{ b.tf }}"><path d="{{ b.water }}" fill="#6E7FA0" opacity="0.9"/><path d="{{ b.surf }}" stroke="#C9D6F2" stroke-width="1.6" fill="none"/><path d="M-15 -4 Q-15 0 -11 0 L11 0 Q15 0 15 -4 L15 -40 Q15 -46 9 -50 L6 -52 L6 -58 L-6 -58 L-6 -52 L-9 -50 Q-15 -46 -15 -40 Z" fill="none" stroke="#F4F4F5" stroke-width="2.4" stroke-linejoin="round"/><rect x="-7.5" y="-65" width="15" height="7" rx="2" fill="#FF4533"/></g><path d="{{ b.cellsDim }}" fill="#2A2A30"/><path d="{{ b.cellsGood }}" fill="#4C5A44"/><path d="{{ b.cellsCap }}" fill="#6A3A34"/><path d="{{ b.marker }}" fill="#F4F4F5"/><text x="130" y="232" fill="#F4F4F5" font-family="Geologica" font-size="11" text-anchor="middle" letter-spacing="2" opacity="{{ b.hintOp }}">НАЖМИ.</text><text x="24" y="36" fill="#8A8A93" font-family="Geologica" font-size="11" letter-spacing="1.8">ФЛИП</text><text x="236" y="36" fill="#F4F4F5" font-family="Unbounded" font-size="12" text-anchor="end">{{ b.streak }}</text><text x="24" y="244" fill="#8A8A93" font-family="Geologica" font-size="10" letter-spacing="1.2">{{ b.sub }}</text><text x="130" y="78" fill="{{ b.resColor }}" font-family="Unbounded" font-size="17" text-anchor="middle" opacity="{{ b.resOp }}">{{ b.result }}</text></svg>
+</div>
+<p class="tag"><b>Б · Шкала</b>Как в оригинале, но честно: тап в момент, когда бегущий маркер на шкале. Зелёные клетки — встанет, красная — на крышку. Попроще, работает и как картинка из приложения (тип 2).</p>
+</div>
+
+<div class="opt">
+<div class="x x22 fb" onPointerDown="{{ downC }}" onPointerMove="{{ moveC }}" onPointerUp="{{ upC }}" onPointerLeave="{{ upC }}">
+<svg width="260" height="260" viewBox="0 0 260 260" role="img" aria-label="Флип ботл, вариант В · Точки"><path d="{{ c.dim }}" fill="#1E1E22"/><path d="{{ c.water }}" fill="#7C8DB0"/><path d="{{ c.shell }}" fill="#F4F4F5"/><path d="{{ c.cap }}" fill="#FF4533"/><path d="{{ c.table }}" fill="#3A3A42"/><text x="24" y="36" fill="#8A8A93" font-family="Geologica" font-size="11" letter-spacing="1.8">ФЛИП</text><text x="236" y="36" fill="#F4F4F5" font-family="Unbounded" font-size="12" text-anchor="end">{{ c.streak }}</text><text x="24" y="244" fill="#8A8A93" font-family="Geologica" font-size="10" letter-spacing="1.2">{{ c.sub }}</text><text x="130" y="78" fill="{{ c.resColor }}" font-family="Unbounded" font-size="17" text-anchor="middle" opacity="{{ c.resOp }}">{{ c.result }}</text></svg>
+</div>
+<p class="tag"><b>В · Точки</b>Тот же бросок, что А, но бутылка, вода и стол — из точек матрицы, как наши вода и песок. Красная крышка — единственный цветной акцент.</p>
+</div>
+
+</div>
+<p class="sub" style="margin-top:8px">Пасхалка (придумаем вместе с выбранным вариантом): например, 10 подряд — бутылка делает тройное сальто в 3D, встаёт на крышку, камера облетает её, конфетти из капель.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1840,"height":880}}'>
+// Bottle flip physics, shared by the mock-up variants. Units: design units of a 260 card, seconds, degrees.
+// The real trick: a third-full bottle. While it flies the water slides towards the bottom, the
+// mass moves away from the centre, so the spin slows down; a good flick lands it upright.
+var TABLE = 206, BX = 130;
+var G = 900;
+function makeBottle() {
+  return { x: BX, y: TABLE, vx: 0, vy: 0, a: 0, w: 0, state: 'rest', t: 0, slosh: 0, sv: 0, result: '', resultT: 0, streak: 0, best: 0, tipDir: 1 };
+}
+// Launch: vy < 0 is up. spin in degrees per second (sign = direction).
+// Spin follows the strength of the flick, as with a real wrist; a sideways move adds or takes a little.
+function flick(b, up, side) { launch(b, -(230 + up), 2.2 * (230 + up) + side * 0.5); }
+function launch(b, vy, spin) {
+  if (b.state !== 'rest') return;
+  b.state = 'fly'; b.vy = Math.max(-640, Math.min(-260, vy)); b.vx = 0;
+  b.w = Math.max(-1500, Math.min(1500, spin)); b.t = 0; b.result = '';
+}
+function wrap(a) { a = ((a % 360) + 360) % 360; return a > 180 ? a - 360 : a; }
+function stepBottle(b, dt) {
+  b.t += dt;
+  // The water lags behind the bottle's turn (a spring), and slides to the bottom in flight.
+  var target = b.state === 'fly' ? -b.w * 0.02 : 0;
+  b.sv += ((target - b.slosh) * 120 - b.sv * 9) * dt;
+  b.slosh += b.sv * dt;
+  if (b.state === 'fly') {
+    b.vy += G * dt; b.y += b.vy * dt; b.x += b.vx * dt;
+    // Spin slows as the water moves out to the bottom: strongest in the first half second.
+    b.w *= Math.exp(-dt * (1.15 + 0.6 * Math.min(1, b.t / 0.4)));
+    b.a += b.w * dt;
+    if (b.y >= TABLE && b.vy > 0) land(b);
+  } else if (b.state === 'tip') {
+    // Falling over: a quarter turn onto its side, with a little bounce.
+    b.w += b.tipDir * 2200 * dt;
+    b.a += b.w * dt;
+    var rest = b.tipBase + b.tipDir * 90;
+    if ((b.tipDir > 0 && b.a >= rest) || (b.tipDir < 0 && b.a <= rest)) {
+      b.a = rest; b.w = -b.w * 0.25;
+      if (Math.abs(b.w) < 40) { b.state = 'lying'; b.t = 0; }
+    }
+  } else if (b.state === 'wobble') {
+    // Landed upright: rocks a little and settles.
+    b.w += (-wrap(b.a) * 260 - b.w * 9) * dt;
+    b.a += b.w * dt;
+    if (b.t > 0.9) { b.state = 'rest'; b.a = 0; b.w = 0; }
+  } else if (b.state === 'lying') {
+    if (b.t > 1.1) { b.state = 'rest'; b.a = 0; b.w = 0; b.y = TABLE; }
+  }
+  if (b.resultT > 0) b.resultT -= dt;
+}
+function land(b) {
+  b.y = TABLE; b.vy = 0;
+  var a = wrap(b.a), w = Math.abs(b.w);
+  b.t = 0;
+  if (Math.abs(a) < 24 && w < 520) {
+    b.state = 'wobble'; b.a = a; b.w = b.w * 0.15; b.streak++; b.best = Math.max(b.best, b.streak);
+    b.result = 'СТОИТ!'; b.resultT = 1.2;
+  } else if (Math.abs(Math.abs(a) - 180) < 12 && w < 360) {
+    b.state = 'wobble'; b.a = a; b.w = 0; b.streak += 3; b.best = Math.max(b.best, b.streak);
+    b.result = 'НА КРЫШКУ!'; b.resultT = 1.6; b.cap = true;
+  } else {
+    b.state = 'tip'; b.tipDir = a >= 0 ? 1 : -1; b.tipBase = b.a; b.w = b.tipDir * 120;
+    b.streak = 0; b.result = 'МИМО'; b.resultT = 1.0;
+  }
+}
+
+var BODY = [[-15,0],[15,0],[15,-40],[9,-50],[6,-52],[6,-58],[-6,-58],[-6,-52],[-9,-50],[-15,-40]];
+var PIV = -22; // the bottle turns about a point a little below the middle (the water sits low)
+function clipWater(phi) {
+  // Water: the part of the body below a line at angle phi (bottle's own frame), a third of it full.
+  var nx = Math.sin(phi), ny = Math.cos(phi);   // pointing towards the water
+  var rect = [[-15,0],[15,0],[15,-46],[-15,-46]];
+  function cut(d) {
+    var out = [];
+    for (var i = 0; i < rect.length; i++) {
+      var p = rect[i], q = rect[(i + 1) % rect.length];
+      var fp = (p[0]) * nx + (p[1] + 23) * ny - d, fq = (q[0]) * nx + (q[1] + 23) * ny - d;
+      if (fp >= 0) out.push(p);
+      if ((fp >= 0) !== (fq >= 0)) { var t = fp / (fp - fq); out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); }
+    }
+    return out;
+  }
+  function area(poly) { var s = 0; for (var i = 0; i < poly.length; i++) { var p = poly[i], q = poly[(i + 1) % poly.length]; s += p[0] * q[1] - q[0] * p[1]; } return Math.abs(s) / 2; }
+  var lo = -40, hi = 40;
+  for (var k = 0; k < 18; k++) { var mid = (lo + hi) / 2; if (area(cut(mid)) > 30 * 46 / 3) lo = mid; else hi = mid; }
+  var poly = cut((lo + hi) / 2);
+  var d = (lo + hi) / 2;
+  // The surface line: points of the cut that lie on the line.
+  var surf = poly.filter(function (p) { return Math.abs(p[0] * nx + (p[1] + 23) * ny - d) < 0.01; });
+  return { poly: poly, surf: surf };
+}
+function pathOf(poly) { return poly.length ? 'M' + poly.map(function (p) { return p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join('L') + 'Z' : ''; }
+function phiOf(b) {
+  // In flight the water is flung to the bottom; on the table it lies flat whatever the bottle does.
+  var deg = b.state === 'fly' ? b.slosh : -wrap(b.a);
+  return deg * Math.PI / 180;
+}
+function view(b) {
+  var w = clipWater(phiOf(b));
+  var lift = TABLE - b.y;
+  var tf = 'translate(' + b.x.toFixed(1) + ' ' + (b.y + PIV).toFixed(1) + ') rotate(' + b.a.toFixed(1) + ') translate(0 ' + (-PIV) + ')';
+  var col = b.result === 'МИМО' ? '#8A8A93' : (b.result === 'НА КРЫШКУ!' ? '#FF4533' : '#F4F4F5');
+  return {
+    tf: tf, water: pathOf(w.poly), surf: w.surf.length === 2 ? 'M' + w.surf[0][0] + ' ' + w.surf[0][1] + 'L' + w.surf[1][0] + ' ' + w.surf[1][1] : '',
+    shX: b.x.toFixed(1), shR: Math.max(4, 16 - lift * 0.06).toFixed(1),
+    streak: b.streak, sub: 'СЕРИЯ ' + b.streak + ' · РЕКОРД ' + b.best,
+    result: b.result, resOp: Math.max(0, Math.min(1, b.resultT * 2)).toFixed(2), resColor: col
+  };
+}
+function circle(x, y, r) { return 'M' + (x - r).toFixed(1) + ' ' + y.toFixed(1) + 'a' + r + ' ' + r + ' 0 1 0 ' + (2 * r) + ' 0a' + r + ' ' + r + ' 0 1 0 ' + (-2 * r) + ' 0'; }
+function inside(poly, x, y) { var c = false; for (var i = 0, j = poly.length - 1; i < poly.length; j = i++) { var a = poly[i], b2 = poly[j]; if (((a[1] > y) !== (b2[1] > y)) && (x < (b2[0] - a[0]) * (y - a[1]) / (b2[1] - a[1]) + a[0])) c = !c; } return c; }
+function edgeDist(poly, x, y) { var best = 1e9; for (var i = 0; i < poly.length; i++) { var a = poly[i], b2 = poly[(i + 1) % poly.length]; var dx = b2[0] - a[0], dy = b2[1] - a[1]; var t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy))); var ex = a[0] + dx * t - x, ey = a[1] + dy * t - y; best = Math.min(best, Math.sqrt(ex * ex + ey * ey)); } return best; }
+function dots(b) {
+  // The same bottle on a dot grid: shell bright, water mid, cap red; dim dots elsewhere.
+  var P = 6, o = { dim: '', water: '', shell: '', cap: '', table: '' };
+  var w = clipWater(phiOf(b));
+  var ca = Math.cos(-b.a * Math.PI / 180), sa = Math.sin(-b.a * Math.PI / 180);
+  for (var gy = 3; gy < 260; gy += P) for (var gx = 3; gx < 260; gx += P) {
+    // Into the bottle's own frame.
+    var dx = gx - b.x, dy = gy - (b.y + PIV * 1.4);   // scaled about the pivot, the base still on the table
+    // Drawn 1.4 times bigger than the line bottles: a dot grid needs more room.
+    var lx = (dx * ca - dy * sa) / 1.4, ly = (dx * sa + dy * ca) / 1.4 - PIV;
+    if (Math.abs(gy - 208) < 3 && gx > 18 && gx < 242) { o.table += circle(gx, gy, 1.6); continue; }
+    if (lx > -8 && lx < 8 && ly > -66 && ly < -59) { o.cap += circle(gx, gy, 2.6); continue; }
+    var edge = edgeDist(BODY, lx, ly);
+    if (edge < 2.3) { o.shell += circle(gx, gy, 2.6); continue; }
+    if (inside(BODY, lx, ly)) {
+      if (inside(w.poly, lx, ly)) o.water += circle(gx, gy, 2.4);
+      else o.dim += circle(gx, gy, 1.2);
+    }
+  }
+  var v = view(b);
+  v.dim = o.dim; v.water = o.water; v.shell = o.shell; v.cap = o.cap; v.table = o.table;
+  return v;
+}
+// Meter for variant B: which power lands what, worked out once with the same physics.
+var METER = [];
+(function () { for (var i = 0; i < 24; i++) { var up = 30 + (i + 0.5) / 24 * 390; var b = makeBottle(); flick(b, up, 0); for (var k = 0; k < 900 && b.state === 'fly'; k++) stepBottle(b, 1 / 120); METER.push(b.result === 'СТОИТ!' ? 2 : (b.result === 'НА КРЫШКУ!' ? 3 : 1)); } })();
+class Component extends DCLogic {
+  boot() {
+    if (this.started) return;
+    this.started = true;
+    var self = this;
+    this.bA = makeBottle(); this.bB = makeBottle(); this.bC = makeBottle();
+    this.track = {};
+    this.mt = 0;
+    this.clock = Date.now();
+    this.timer = setInterval(function () {
+      var now = Date.now(), dt = Math.min(0.05, (now - self.clock) / 1000); self.clock = now;
+      var n = Math.max(1, Math.round(dt / (1 / 240)));
+      for (var i = 0; i < n; i++) { stepBottle(self.bA, dt / n); stepBottle(self.bB, dt / n); stepBottle(self.bC, dt / n); }
+      if (self.bB.state === 'rest') self.mt += dt;
+      self.setState({ tick: now });
+    }, 16);
+  }
+  componentWillUnmount() { if (this.timer) clearInterval(this.timer); }
+  down(k, e) { this.track[k] = [{ x: e.clientX, y: e.clientY, t: Date.now() }]; if (k === 'b') this.tapB(); }
+  move(k, e) { var tr = this.track[k]; if (!tr) return; tr.push({ x: e.clientX, y: e.clientY, t: Date.now() }); if (tr.length > 8) tr.shift(); }
+  up(k, e) {
+    var tr = this.track[k]; this.track[k] = null;
+    if (!tr || k === 'b' || tr.length < 2) return;
+    var a = tr[0], z = tr[tr.length - 1], dt = Math.max(0.016, (z.t - a.t) / 1000);
+    var vy = (z.y - a.y) / dt, vx = (z.x - a.x) / dt;
+    if (vy > -120) return;                       // not a flick upwards
+    var up = Math.min(420, (-vy) * 0.22);
+    flick(k === 'a' ? this.bA : this.bC, up, vx * 0.25);
+  }
+  tapB() {
+    if (this.bB.state !== 'rest') return;
+    var p = (Math.sin(this.mt * 2.4 - Math.PI / 2) + 1) / 2;
+    flick(this.bB, 30 + p * 390, 0);
+  }
+  meter() {
+    var o = { cellsDim: '', cellsGood: '', cellsCap: '', marker: '' };
+    var x0 = 34, w = 8, gap = 0;
+    for (var i = 0; i < 24; i++) {
+      var x = x0 + i * w, key = METER[i] === 2 ? 'cellsGood' : (METER[i] === 3 ? 'cellsCap' : 'cellsDim');
+      o[key] += 'M' + x + ' 214h6v6h-6z';
+    }
+    var p = (Math.sin(this.mt * 2.4 - Math.PI / 2) + 1) / 2;
+    var mx = x0 + p * 24 * w - 3;
+    o.marker = 'M' + mx.toFixed(1) + ' 211h6v12h-6z';
+    o.hintOp = this.bB.state === 'rest' ? 1 : 0.25;
+    return o;
+  }
+  renderVals() {
+    this.boot();
+    var self = this;
+    var b = view(this.bB), m = this.meter();
+    for (var key in m) b[key] = m[key];
+    return {
+      a: view(this.bA), b: b, c: dots(this.bC),
+      downA: function (e) { self.down('a', e); }, moveA: function (e) { self.move('a', e); }, upA: function (e) { self.up('a', e); },
+      downB: function (e) { self.down('b', e); }, moveB: function (e) { }, upB: function (e) { self.up('b', e); },
+      downC: function (e) { self.down('c', e); }, moveC: function (e) { self.move('c', e); }, upC: function (e) { self.up('c', e); }
+    };
+  }
+}
+</script>
+</body>
+</html>

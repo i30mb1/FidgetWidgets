@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- «Запотевшее стекло»: the free border round the document, in the colour of the fogged glass at its edge
+     (measured on the phone 30.11.2026 with GLASS 0.95), rounded like the widget, so the glass looks edge to edge. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#FF5C6166" />
+    <corners android:radius="28dp" />
+</shape>
