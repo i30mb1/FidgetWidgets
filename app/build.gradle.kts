@@ -2,6 +2,7 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
+    alias(libs.plugins.play.publisher)
 }
 
 // The upload key for Google Play lives outside the project, described in keystore.properties
@@ -9,6 +10,16 @@ plugins {
 // signed with the debug key: good for trying it on a phone, not for Play.
 val keystoreFile = rootProject.file("keystore.properties")
 val keystore = Properties().apply { if (keystoreFile.exists()) keystoreFile.inputStream().use { load(it) } }
+
+
+// Google Play: `./gradlew.bat :app:publishReleaseBundle` uploads the bundle with the release notes from src/main/play/
+// straight to production (the key is the developer account's, the same as glyph-pet's; never committed).
+play {
+    serviceAccountCredentials.set(rootProject.file("play-service-account.json"))
+    defaultToAppBundles.set(true)
+    track.set("production")
+    releaseStatus.set(com.github.triplet.gradle.androidpublisher.ReleaseStatus.COMPLETED)
+}
 
 android {
     namespace = "n7.fidgetwidgets"

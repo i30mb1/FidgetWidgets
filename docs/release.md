@@ -4,7 +4,10 @@
 
 - Пакет `n7.fidgetwidgets`, versionCode 2, versionName 1.0, minSdk 30, targetSdk 37.
 - **1.0 (versionCode 2) вышла в Google Play 30.11.2026** (рабочая версия, все страны).
-- **1.1 (versionCode 3)** собрана 01.12.2026, загружает владелец. Следующая сборка — versionCode 4.
+- **1.1 (versionCode 3)** отправлена 01.12.2026 командой ниже (рабочая версия, на проверке Google). Следующая сборка — versionCode 4.
+- **Выпуск одной командой:** поднять versionCode/versionName, обновить `app/src/main/play/release-notes/ru-RU/default.txt`,
+  затем `./gradlew.bat :app:publishReleaseBundle` — соберёт, подпишет и загрузит в рабочую версию (Gradle Play Publisher).
+  Ключ — `play-service-account.json` в корне (тот же, что у glyph-pet и KcalAI, ключ всего аккаунта разработчика; в git не попадает).
 - Релизная сборка с R8: `./gradlew.bat :app:bundleRelease` → `app/build/outputs/bundle/release/app-release.aab`.
 - Подпись: ключ загрузки описывается в `keystore.properties` в корне проекта (в git не попадает):
   ```
