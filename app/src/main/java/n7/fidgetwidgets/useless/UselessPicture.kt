@@ -29,7 +29,8 @@ object UselessPicture {
     private fun smooth(t: Float) = clamp01(t).let { it * it * (3f - 2f * it) }
     private fun fill(color: Int) = paint.apply { style = Paint.Style.FILL; this.color = color }
 
-    fun render(size: Int, m: UselessMotion.Model, t: Float): Bitmap {
+    /** [guest]: seconds into Glitch's visit ([UselessGuest]), or below 0 without him. */
+    fun render(size: Int, m: UselessMotion.Model, t: Float, guest: Float = -1f): Bitmap {
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val c = Canvas(bitmap)
         val s = size / SIZE
@@ -39,7 +40,8 @@ object UselessPicture {
 
         val et = t - m.eggAt
         val egg = et in 0f..EGG_LEN
-        val p = if (egg) floatArrayOf(0f, 152f, 156f, -90f, if (et < 0.2f) 1f else -1f, 0f, 0f) else UselessMotion.pose(m.routine, t - m.startAt)
+        val duel = guest in 0f..UselessGuest.LEN
+        val p = if (egg) floatArrayOf(0f, 152f, 156f, -90f, if (et < 0.2f) 1f else -1f, 0f, 0f) else if (duel) UselessGuest.machine(guest) else UselessMotion.pose(m.routine, t - m.startAt)
         val (lidOpen, wx, wy, angle, lever, eyes, shake0) = Seven(p)
         val bang = et >= 0.2f
         var squash = 1f
@@ -133,8 +135,8 @@ object UselessPicture {
         c.drawRoundRect(-2f, -10f, 5f, -5f, 2.4f, 2.4f, paint)
         c.drawOval(-5f, -5.5f, 0.5f, -2f, fill(0xCCFFFFFF.toInt()))
         c.restore()
-        if (egg) {
-            val rise = smooth((et - 0.35f) / 0.5f) * (1f - smooth((et - 2.6f) / 0.4f))
+        if (egg || duel) {
+            val rise = if (duel) UselessGuest.GHOST[UselessGuest.FLAG].at(guest) else smooth((et - 0.35f) / 0.5f) * (1f - smooth((et - 2.6f) / 0.4f))
             c.save()
             c.translate(C, 118f - rise * 80f)
             c.drawRect(-1.3f, 0f, 1.3f, 90f, fill(0xFFBDBDC4.toInt()))
@@ -168,6 +170,7 @@ object UselessPicture {
             for (pt in arrayOf(floatArrayOf(60f, 115f), floatArrayOf(200f, 115f), floatArrayOf(72f, 110f), floatArrayOf(188f, 110f))) c.drawCircle(pt[0], pt[1], puff, paint)
         }
         c.restore()
+        if (duel) UselessGuest.draw(c, guest, t, lidOpen)
 
         if (egg && bang) {
             val u = 1f - (1f - clamp01((et - 0.2f) / 1.1f)).pow(3)

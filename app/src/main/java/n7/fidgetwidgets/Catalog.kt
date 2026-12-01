@@ -175,7 +175,8 @@ object Catalog {
         ),
         CatalogEntry(
             id = "catch67", name = "Поймать 6-7", group = "Игры",
-            hint = "Шлёпни по табло, когда выпадет 67. Не попадись на 66, 76 и 77. Первые 8 дней каждый день на полке новый приз.",
+            hint = "Табло — два барабана. Первый тап останавливает левый, второй — правый. Собери 6 и 7! С каждым выигрышем подряд барабаны крутятся быстрее. Первые 8 дней каждый день на полке новый приз.",
+            visited = true,
             sizes = listOf(WidgetSize("2×2", n7.fidgetwidgets.catch67.Catch67SqWidget::class.java, 1f), WidgetSize("4×2", n7.fidgetwidgets.catch67.Catch67Widget::class.java, 2f)),
             picture = { context, size -> (if (size.aspect < 1.5f) n7.fidgetwidgets.catch67.Catch67SqDef else n7.fidgetwidgets.catch67.Catch67Def).preview(context) },
             document = { context, size, _ -> (if (size.aspect < 1.5f) n7.fidgetwidgets.catch67.Catch67SqDef else n7.fidgetwidgets.catch67.Catch67Def).document(context, WidgetEngine.profile(), homeScreen = false) },
@@ -336,7 +337,7 @@ object Catalog {
             catchTap = false,
             settings = { changed ->
                 add(Ds.label(context, "Стиль"))
-                add(Ds.segmented(context, listOf("Точки", "Пластилин", "Бумага"), n7.fidgetwidgets.fluff.Fluffs.style(context)) {
+                add(Ds.segmented(context, listOf("Точки", "Бумага"), n7.fidgetwidgets.fluff.Fluffs.style(context)) {
                     n7.fidgetwidgets.fluff.Fluffs.setStyle(context, it)
                     n7.fidgetwidgets.fluff.FluffDef.refresh(context)
                     changed()
@@ -355,7 +356,7 @@ object Catalog {
         ),
         CatalogEntry(
             id = "runner", name = "Бегун", group = "Игры",
-            hint = "Тап — прыжок, ещё тап в воздухе — двойной. Высокую стену бери двойным прыжком, под журавлём не прыгай, звёздочки дают +10. Каждые 300 очков день сменяется закатом и ночью.",
+            hint = "Тап — прыжок. Тап в воздухе — нырок вниз: так быстрее приземлиться, например перед журавлём (под ним нельзя быть в воздухе). Тап перед самым приземлением запомнится, и он прыгнет снова. Группу ящиков бери одним прыжком, звёздочки дают +10. Каждые 300 очков день сменяется закатом и ночью.",
             sizes = listOf(WidgetSize("4×2", n7.fidgetwidgets.runner.RunnerWidget::class.java, 2f)),
             picture = { context, _ -> n7.fidgetwidgets.runner.RunnerDef.preview(context) },
             document = { context, _, _ -> n7.fidgetwidgets.runner.RunnerDef.document(context, WidgetEngine.profile(), homeScreen = false) },
@@ -364,7 +365,7 @@ object Catalog {
             catchTap = false,
             settings = { changed ->
                 add(Ds.label(context, "Стиль"))
-                add(Ds.segmented(context, listOf("Бумага", "Точки", "Пластилин"), n7.fidgetwidgets.runner.Runs.style(context)) {
+                add(Ds.segmented(context, listOf("Бумага", "Точки"), n7.fidgetwidgets.runner.Runs.style(context)) {
                     n7.fidgetwidgets.runner.Runs.setStyle(context, it)
                     n7.fidgetwidgets.runner.RunnerDef.refresh(context)
                     changed()
@@ -448,6 +449,7 @@ object Catalog {
                     Real.setHaptics(context, "farm", it)
                     changed()
                 }, top = 12)
+                screenFxRows("Стадо на весь экран", "В конце животные сбегаются в загон со всего экрана", changed)
             },
         ),
         CatalogEntry(
@@ -510,6 +512,8 @@ object Catalog {
                 if (MatterSettings.isSand(context)) SandView(context, MatterStyle.load(context).columns(size.aspect), SandScene.Look.load(context))
                 else null
             },
+            // Glitch visits the sand (ghost/Visits.SAND): he digs for the odd grain
+            visited = true,
             // Which settings exist depends on the filling and on the style.
             layoutKey = { MatterSettings.isSand(it) to MatterStyle.load(it) },
             settings = { changed ->
@@ -648,6 +652,7 @@ object Catalog {
                     Seasick.setHaptics(context, it)
                     changed()
                 }, top = 12)
+                screenFxRows("На весь экран", "Тошнит прямо на стекло телефона", changed)
             },
         ),
         CatalogEntry(
@@ -795,6 +800,7 @@ object Catalog {
             document = { context, _, _ -> UselessScene.document(WidgetEngine.profile(), Useless.haptics(context)) },
             // The document takes the finger itself.
             catchTap = false,
+            visited = true,
             settings = { changed ->
                 add(Ds.switchRow(context, "Вибрация", "Щелчок тумблера, щелчок руки, хлопок крышки", Useless.haptics(context)) {
                     Useless.setHaptics(context, it)
@@ -835,4 +841,36 @@ object Catalog {
 
     /** Order of the groups on the gallery's filter. */
     val groups = (if (LabHook.entries.isNotEmpty()) listOf("Новые") else emptyList()) + listOf("Игры", "Живые", "Время", "Оракулы", "Антистресс")
+}
+
+/**
+ * The rows for a moment drawn over the whole screen (engine/ScreenFx.kt), the same in every widget that has one: the
+ * permission to draw over other apps, and where (only over the home screen, which needs usage access, or over any app).
+ */
+private fun LinearLayout.screenFxRows(title: String, subtitle: String, changed: () -> Unit) {
+    val fx = n7.fidgetwidgets.engine.ScreenFx
+    val permitted = fx.permitted(context)
+    add(Ds.switchRow(context, title, if (permitted) subtitle else "$subtitle. Нужно разрешение «Поверх других приложений»: включи Fidget Widgets и вернись", permitted) {
+        context.startActivity(fx.askIntent(context))
+    }, top = 12)
+    if (!permitted) return
+    add(Ds.label(context, "Где показывать"), top = 14)
+    add(Ds.segmented(context, listOf("Только на рабочем столе", "Поверх всех приложений"), if (fx.everywhere(context)) 1 else 0) {
+        fx.setEverywhere(context, it == 1)
+        changed()
+    }, top = 8)
+    if (!fx.everywhere(context) && !fx.usageAllowed(context)) {
+        add(Ds.link(context, "Чтобы знать, что открыт рабочий стол, нужен доступ к данным об использовании") {
+            // before the system's page: what is read and why, in plain words (Google Play asks for this for sensitive access)
+            android.app.AlertDialog.Builder(context, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Только на рабочем столе")
+                .setMessage("Чтобы показывать анимацию только поверх рабочего стола, приложению нужно знать, какое приложение сейчас открыто.\n\n" +
+                    "Для этого оно просит «Доступ к данным об использовании». Из этих данных оно смотрит только одно: открыт ли рабочий стол в момент анимации. " +
+                    "Ничего не сохраняется и никуда не отправляется.\n\n" +
+                    "Без доступа анимация на весь экран не показывается — виджет играет её внутри себя.")
+                .setPositiveButton("Понятно") { _, _ -> try { context.startActivity(fx.usageIntent()) } catch (t: Throwable) { android.util.Log.w("ScreenFx", "no usage access page", t) } }
+                .setNegativeButton("Не надо") { _, _ -> }
+                .show()
+        }, top = 4)
+    }
 }

@@ -325,7 +325,7 @@ open class WaterKind(key: String, wd: Float, provider: Class<*>, requestBase: In
             // he leaves the game for the water if he is there; else he looks in from home
             if (!Visits.summon(context)) Visits.peek(context)
             // he came to the water thirsty: a glass and he thanks you and goes home
-            if (Visits.at(context, Visits.WATER)) Visits.comeHomeLater(context, (LOOK * 1000).toLong())
+            if (Visits.at(context, Visits.WATER)) Visits.comeHomeLater(context, (LOOK * 1000).toLong(), Visits.WATER)
             if (n1 == Water.goal(context)) {
                 if (Water.haptics(context)) InkWidgets.buzz(context, listOf(Triple(0.55f, 60L, 200), Triple(1.9f, 120L, 255)))
                 // the days in a row are counted; the widget is sent again once the egg is over

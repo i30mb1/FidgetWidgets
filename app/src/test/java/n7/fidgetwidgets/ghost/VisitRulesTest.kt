@@ -44,9 +44,16 @@ class VisitRulesTest {
         assertFalse("the game is being played", Rules.goes(now, 14, now - 5 * min, now - 20_000L, 0L))
     }
 
-    @Test fun notTwiceInTenMinutes() {
-        assertFalse(Rules.goes(now, 14, now - 5 * min, now - 5 * min, since = now - 9 * min))
-        assertTrue(Rules.goes(now, 14, now - 5 * min, now - 5 * min, since = now - 11 * min))
+    @Test fun notTwiceInThreeMinutes() {
+        assertFalse(Rules.goes(now, 14, now - 5 * min, now - 5 * min, since = now - 2 * min))
+        assertTrue(Rules.goes(now, 14, now - 5 * min, now - 5 * min, since = now - 4 * min))
+    }
+
+    @Test fun goesWhereHeHasNotBeenTheLongest() {
+        assertEquals("useless", Rules.pick(listOf("tictac" to now - 4 * min, "useless" to now - 30 * min)))
+        assertEquals("tictac", Rules.pick(listOf("tictac" to 0L, "useless" to now - 30 * min)))      // never been there
+        assertEquals("tictac", Rules.pick(listOf("tictac" to 0L, "useless" to 0L)))                    // equals: the first
+        assertEquals(null, Rules.pick(emptyList()))
     }
 
     @Test fun sleepsAtNight() {

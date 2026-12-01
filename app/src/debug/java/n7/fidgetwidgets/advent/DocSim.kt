@@ -15,7 +15,7 @@ import n7.fidgetwidgets.ink.InkDoc
  * ParticlesLoop.paint), with a clock and a finger the test controls. Then the games are checked as a person plays them.
  *
  *   adb shell am broadcast -f 32 -n n7.fidgetwidgets/n7.fidgetwidgets.advent.AdventCheck --ez docsim true --es part tictac
- *   (parts: tictac, guest, ghost, mines; one per broadcast, each under the 60 s a broadcast may stay open)
+ *   (parts: tictac, guest, ghost, mines, route, island, water, catch67; one per broadcast, each under the 60 s a broadcast may stay open)
  *   adb logcat -s DocSim      (each check: PASS or FAIL with what was seen; the last line counts them)
  *
  * Written 30.11.2026 after two breakages in a row (the bot playing crosses, losses not counted): run it after every
@@ -55,6 +55,7 @@ class DocSim(private val cap: InkDoc.Captured, bytes: ByteArray) {
     private val touchX = Utils.idFromNan(Rc.Touch.POSITION_X)
     private val touchY = Utils.idFromNan(Rc.Touch.POSITION_Y)
     private val touchT = Utils.idFromNan(Rc.Touch.TOUCH_EVENT_TIME)
+    private val dayId = Utils.idFromNan(androidx.compose.remote.core.RemoteContext.FLOAT_DAY_OF_YEAR)
     var t = 5f; private set
     private val wall get() = 12 * 3600f + t
     private var cur = 0
@@ -72,6 +73,7 @@ class DocSim(private val cap: InkDoc.Captured, bytes: ByteArray) {
             unitId -> 1f        // the drawing is played at its own size: a finger in drawing units
             // the phone's time of day (a test day starting at noon) and its sensors (lying still)
             2 -> wall; 3 -> wall / 60f; 4 -> wall / 3600f
+            dayId -> 334f      // the day of the year: a fixed test day
             17, 18, 19 -> 0f
             oxId, oyId -> 0f
             in derived -> memo.getOrPut(id) { val e = derived.getValue(id); val sub = FloatArray(e.size) { resolve(e[it]) }; exp.eval(sub, sub.size) }
@@ -132,6 +134,7 @@ class DocSim(private val cap: InkDoc.Captured, bytes: ByteArray) {
                 if (part == null || part == "route") guard("route") { route(context, ::check) }
                 if (part == null || part == "island") guard("island") { island(context, ::check) }
                 if (part == null || part == "water") guard("water") { water(context, ::check) }
+                if (part == null || part == "catch67") guard("catch67") { catch67(context, ::check) }
             } finally { visits.pretend(context, was); visits.anywhere = false }
             Log.i(TAG, "done${if (part != null) " ($part)" else ""}: $pass passed, $fail failed")
             return pass to fail
@@ -342,6 +345,113 @@ class DocSim(private val cap: InkDoc.Captured, bytes: ByteArray) {
             val before = s[I.CARD]
             s.tap(2f, 2f); s.run(0.4f)
             check("island: a tap on the sea leaves the card", s[I.CARD] == before, "card ${s[I.CARD]} vs $before")
+        }
+
+        /**
+         * Catch 6-7, one digit at a time (01.12.2026): the first slap stops the left digit, the second the right one. Rounds
+         * slapped blindly must be judged by what was shown (6 then 7 wins, off 6 ends at once); aimed slaps must win; a catch
+         * never turns into a cross. With Glitch: a tap late for the 7 is rewound and counts while he has rewinds, then he
+         * goes; a catch of your own sends him home.
+         */
+        private fun catch67(context: Context, check: (String, Boolean, String) -> Unit) {
+            val C = n7.fidgetwidgets.catch67.Catch67Def
+            val V = n7.fidgetwidgets.ghost.Visits
+            fun waitFor(s: DocSim, cond: () -> Boolean): Boolean { var w = 0; while (!cond() && w < 900) { s.frame(); w++ }; return w < 900 }
+            fun slap(s: DocSim) { s.tap(470f, 230f); repeat(9) { s.frame() } }   // anywhere on the card: here its far corner
+            fun newRound(s: DocSim) = waitFor(s) { s[C.STAGE] == 0f }
+            V.pretend(context, "")
+            run {
+                val s = of { C.build(context, WidgetEngine.profile(), null, false) }
+                s.run(1f)
+                var wrong = 0; var rounds = 0; var wins = 0; var burnt = 0
+                val log = StringBuilder()
+                for (r in 0 until 40) {
+                    newRound(s); repeat(r % 13) { s.frame() }
+                    val before = s[C.STREAK]
+                    slap(s)
+                    val sl = s[C.SL]
+                    if (sl == 6f) {
+                        if (s[C.STAGE] != 1f) wrong++
+                        repeat((r * 7) % 11) { s.frame() }
+                        slap(s)
+                        val sr = s[C.SR]
+                        val won = s[C.STREAK] == before + 1f
+                        if (s[C.STAGE] != 2f || won != (sr == 7f)) wrong++
+                        if (won) { wins++; repeat(8) { s.frame() }; if (s[C.STREAK] == 0f) burnt++ }
+                        log.append("6${sr.toInt()}${if (won) "+" else "-"} ")
+                    } else {
+                        if (s[C.STAGE] != 2f || s[C.STREAK] != 0f) wrong++
+                        log.append("${sl.toInt()}x ")
+                    }
+                    rounds++
+                }
+                Log.i(TAG, "CATCH67 blind $log")
+                check("catch67: each slap is judged by the digit shown", wrong == 0, "$wrong wrong of $rounds: $log")
+                check("catch67: a catch never turns into a cross", burnt == 0, "$burnt burnt of $wins")
+                // aimed: slap as soon as the left shows 6, then as soon as the right shows 7
+                var aimedWins = 0
+                for (r in 0 until 8) {
+                    newRound(s)
+                    // (as soon as a digit comes up, not at the very end of one that has stood a while; and a human sees a digit
+                    // before tapping it: a tap within LAG of a flip counts the digit before)
+                    waitFor(s) { s[C.LV] != 6f }; waitFor(s) { s[C.LV] == 6f }; repeat(4) { s.frame() }; slap(s)
+                    if (s[C.STAGE] != 1f) continue
+                    val before = s[C.STREAK]
+                    waitFor(s) { s[C.RV] != 7f }; waitFor(s) { s[C.RV] == 7f }; repeat(4) { s.frame() }; slap(s)
+                    if (s[C.STREAK] == before + 1f) aimedWins++
+                }
+                check("catch67: slaps aimed at 6, then 7 win", aimedWins == 8, "$aimedWins of 8")
+                // a digit never comes up twice in a row (a flip always shows another one)
+                run {
+                    slap(s); var flips = 0; var same = 0
+                    var lv = s[C.LV]; var rv = s[C.RV]; var ld = 0f; var rd = 0f
+                    repeat(450) {
+                        s.frame()
+                        if (ld == 1f) { flips++; if (s[C.LV] == lv) same++ }
+                        if (rd == 1f) { flips++; if (s[C.RV] == rv) same++ }
+                        ld = s[C.LDUE]; rd = s[C.RDUE]; lv = s[C.LV]; rv = s[C.RV]
+                    }
+                    check("catch67: no digit twice in a row", flips > 40 && same == 0, "$same repeats of $flips flips")
+                }
+                // 20 s without a tap: paused, the digits stand; the first tap only wakes it, the next one plays
+                newRound(s); s.run(C.IDLE + 1.5f)
+                val lv0 = s[C.LV]; val rv0 = s[C.RV]; s.run(3f)
+                check("catch67: idle, it pauses and the digits stand", s[C.PAUSED] == 1f && s[C.LV] == lv0 && s[C.RV] == rv0, "paused ${s[C.PAUSED]}, ${lv0}/${s[C.LV]} ${rv0}/${s[C.RV]}")
+                slap(s)
+                check("catch67: the first tap only wakes it", s[C.PAUSED] == 0f && s[C.STAGE] == 0f, "paused ${s[C.PAUSED]}, stage ${s[C.STAGE]}")
+                slap(s)
+                check("catch67: then a tap plays", s[C.STAGE] != 0f, "stage ${s[C.STAGE]}")
+            }
+            // Glitch rewinds a missed 7
+            V.pretend(context, V.CATCH)
+            try {
+                val holds = C.holds(context)
+                val s = of { C.build(context, WidgetEngine.profile(), null, false) }
+                s.run(1f)
+                check("catch67 guest: he is here", s[C.HERE] == 1f, "here ${s[C.HERE]}")
+                val log = StringBuilder("rewinds $holds: ")
+                var rewound = 0
+                for (i in 0 until holds) {
+                    newRound(s); waitFor(s) { s[C.LV] == 6f }; slap(s)
+                    // late: the 7 has just flipped away
+                    waitFor(s) { s[C.RV] == 7f }; waitFor(s) { s[C.RV] != 7f }
+                    val before = s[C.STREAK]
+                    slap(s)
+                    log.append("streak ${before.toInt()}→${s[C.STREAK].toInt()} used${s[C.USED].toInt()} here${s[C.HERE].toInt()} ")
+                    if (s[C.STREAK] == before + 1f && s[C.USED] == i + 1f) rewound++
+                }
+                check("catch67 guest: a tap late for the 7 is rewound and counts, $holds times", rewound == holds, "$log")
+                check("catch67 guest: his rewinds spent, he goes", s[C.HERE] == 0f, "$log")
+                newRound(s); waitFor(s) { s[C.LV] == 6f }; slap(s)
+                waitFor(s) { s[C.RV] == 7f }; waitFor(s) { s[C.RV] != 7f }
+                val before = s[C.STREAK]; slap(s)
+                check("catch67 guest: then a late tap is a miss", s[C.STREAK] == 0f && before >= 0f, "streak ${s[C.STREAK]}")
+                val s2 = of { C.build(context, WidgetEngine.profile(), null, false) }
+                s2.run(1f)
+                newRound(s2); waitFor(s2) { s2[C.LV] == 6f }; slap(s2); waitFor(s2) { s2[C.RV] == 7f }; slap(s2)
+                check("catch67 guest: a catch of your own sends him home", s2[C.STREAK] == 1f && s2[C.HERE] == 0f, "streak ${s2[C.STREAK]}, here ${s2[C.HERE]}")
+                // a late tap with nobody to rewind it is a miss (the plain game)
+            } finally { V.pretend(context, "") }
         }
 
         /** Glitch flies where you tap, and is scared by a tap on him. */

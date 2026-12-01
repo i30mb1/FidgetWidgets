@@ -33,6 +33,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Calendar
 import n7.fidgetwidgets.engine.withEncodedImages
+import n7.fidgetwidgets.engine.ScreenFx
+import n7.fidgetwidgets.engine.WidgetSpot
 
 /**
  * The farm timer, 2×2 and 4×2: a papercraft meadow homestead (docs/mockups/paper-sunset). The minutes left
@@ -202,9 +204,8 @@ open class FarmArt(key: String, w: Float, h: Float, provider: Class<*>, private 
             gate(on * (1f - step(p - 0.999f)), w / 2f, h0) { shadow(px, py, if (kind == "cow") 9f else 7f); card("${kind}R", px, py + hop, pu / ref, sin(t * 11f) * 3f) }
         }
         // the finale's runners: the whole time's cows, then its sheep, one after another
-        val herd = (0 until minOf(total / 10, COW_SLOTS.size)).map { "cow" to COW_SLOTS[it] } +
-            (0 until minOf(total % 10, SHEEP_SLOTS.size)).map { "sheep" to SHEEP_SLOTS[it] }
-        val gap = minOf(0.34f, 2.2f / maxOf(1, herd.size))
+        val herd = herd(total)
+        val gap = gap(herd.size)
         fun startOf(j: Int) = j * gap
         fun landed(slot: Int): X = herd.indexOfFirst { it.second == slot }.let { j -> if (j < 0) k(0f) else step(fin - startOf(j) - RUN) }
         COW_SLOTS.forEachIndexed { i, slot ->
@@ -262,8 +263,8 @@ open class FarmArt(key: String, w: Float, h: Float, provider: Class<*>, private 
             val sl = a.slots[slot]
             val start = startOf(j)
             val big = if (kind == "cow") 8f else 7f
-            val qx = w * (0.18f + 0.64f * ((j * 0.618f) % 1f))
-            val qy = h0 * 2f + 34f
+            val qx = entryX(j)
+            val qy = entryY()
             val s0 = sl[2] / ref
             val hero = a.hero.getValue(kind)
             val hw = a.cards.getValue("${kind}R").w * 0.92f
@@ -404,6 +405,274 @@ open class FarmArt(key: String, w: Float, h: Float, provider: Class<*>, private 
     /** The finale: seconds one runner takes from the glass to its slot, and the whole show. */
     private val RUN = 1.3f
     private val FIN = 4.6f
+    /** Seconds the herd runs over the screen before it reaches the widget: it sets off this long before the end ([FarmRush]). */
+    val RUSH = 1.9f
+    /** The fewest that run in over the screen. */
+    private val CROWD = 10
+    /** Each of the finale's runners for a timer of [total] minutes: its kind and slot. */
+    private fun herd(total: Int) = (0 until minOf(total / 10, COW_SLOTS.size)).map { "cow" to COW_SLOTS[it] } +
+        (0 until minOf(total % 10, SHEEP_SLOTS.size)).map { "sheep" to SHEEP_SLOTS[it] }
+    private fun gap(n: Int) = minOf(0.34f, 2.2f / maxOf(1, n))
+    /** Where runner [j] comes in: right in front of the glass, feet below the bottom edge. */
+    private fun entryX(j: Int) = w * (0.18f + 0.64f * ((j * 0.618f) % 1f))
+    private fun entryY() = h0 * 2f + 34f
+
+    /**
+     * The herd running in from all over the screen to the widget at [spot] (screen pixels), [ScreenFx]: every one of the
+     * finale's runners starts off the screen's edge and gallops, huge, to the point under the widget where the widget's
+     * own finale takes it over ([entryX], [entryY], the same size), RUSH seconds after its turn.
+     */
+    fun rush(context: Context, spot: android.graphics.Rect): ScreenFx.Scene {
+        val a = art(context)
+        val herd = herd(Farm.minutes(context))
+        val gap = gap(herd.size)
+        val sc = maxOf(spot.width() / w, spot.height() / h)                // the document covers the widget
+        fun sx(u: Float) = spot.exactCenterX() + (u - w / 2f) * sc
+        fun sy(v: Float) = spot.exactCenterY() + (v - h0) * sc
+        val ref = a.cards.getValue("sheepR").unit
+        class Runner(val pic: Bitmap, val x0: Float, val y0: Float, val x1: Float, val y1: Float, val bend: Float, val pw: Float, val ph: Float, val go: Float) {
+            /** When a finger bumped it (a somersault), and where it was last drawn, to be found by the finger. */
+            var hit = -9f
+            val box = android.graphics.RectF()
+        }
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG)
+        val dst = android.graphics.RectF()
+        return object : ScreenFx.Scene {
+            val last = gap * maxOf(0, herd.size - 1)
+            /**
+             * Who runs: the finale's own runners at their turns, and as many extras as make a stampede of at least [CROWD]
+             * (a one-minute timer has a single sheep): they dive into the pen in between and are gone behind the fence.
+             */
+            val cast: List<Triple<String, Int, Float>> = herd.mapIndexed { j, (kind, slot) -> Triple(kind, slot, j * gap) } +
+                (0 until maxOf(0, CROWD - herd.size)).map { e ->
+                    val kind = if (e % 3 == 1) "cow" else "sheep"
+                    Triple(kind, if (kind == "cow") COW_SLOTS[e % COW_SLOTS.size] else SHEEP_SLOTS[e % SHEEP_SLOTS.size], ((e * 0.618f) % 1f) * maxOf(last, 1.1f))
+                }
+            /** When the last one dives in: then the shock wave round the widget and a burst of grass and petals. */
+            val finale = RUSH + maxOf(last, 1.1f)
+            override val duration = finale + 1.1f
+            var runners: List<Runner>? = null
+            fun runners(width: Int, height: Int) = runners ?: cast.mapIndexed { j, (kind, slot, go) ->
+                val pic = a.hero.getValue(kind).bmp
+                val s0 = a.slots[slot][2] / ref
+                val pw = a.cards.getValue("${kind}R").w * 0.92f * (if (kind == "cow") 8f else 7f) * s0 * sc
+                val ph = pw * pic.height / pic.width
+                val x1 = sx(entryX(j)); val y1 = sy(entryY())
+                // from every side of the screen in turn: a direction around the widget, out past the screen's edge
+                val ang = (j * 2.39996f + 0.6f) % 6.2832f
+                val dx = kotlin.math.cos(ang); val dy = kotlin.math.sin(ang)
+                val reach = listOf(if (dx > 0) (width - x1) / dx else if (dx < 0) -x1 / dx else 1e9f,
+                    if (dy > 0) (height - y1) / dy else if (dy < 0) -y1 / dy else 1e9f).min() + pw * 1.2f
+                Runner(pic, x1 + dx * reach, y1 + dy * reach, x1, y1, (if (j % 2 == 0) 1f else -1f) * 0.18f, pw, ph, go)
+            }.also { runners = it }
+
+            fun at(r: Runner, p: Float): FloatArray {
+                // a slight arc: the control point pushed off the straight line
+                val mx = (r.x0 + r.x1) / 2f - (r.y1 - r.y0) * r.bend
+                val my = (r.y0 + r.y1) / 2f + (r.x1 - r.x0) * r.bend
+                val u = 1f - p
+                return floatArrayOf(u * u * r.x0 + 2 * u * p * mx + p * p * r.x1, u * u * r.y0 + 2 * u * p * my + p * p * r.y1)
+            }
+            /** Along the path for time-share [p]: galloping in, easing a little at the end. */
+            fun ease(p: Float) = p * (1.35f - 0.35f * p)
+            /** Perspective: right at the glass far out (huge), the widget's own size when it dives in. */
+            fun grow(q: Float) = 1.9f - 0.9f * q
+
+            /** A glossy ball: a shadow off to the side, the body, a soft sheen and a sharp glint. */
+            fun gloss(x: Float, y: Float, r: Float, color: Int, alpha: Float) {
+                if (r < 0.5f || alpha <= 0.01f) return
+                fun a(c: Int, k: Float) = ((((c ushr 24) * alpha * k).toInt().coerceIn(0, 255)) shl 24) or (c and 0xFFFFFF)
+                paint.color = a(0x30503A2A, 1f); c?.drawCircle(x + r * 0.16f, y + r * 0.2f, r, paint)
+                paint.color = a(color, 1f); c?.drawCircle(x, y, r, paint)
+                paint.color = a(0x50FFF4DC, 1f); c?.drawCircle(x - r * 0.3f, y - r * 0.32f, r * 0.45f, paint)
+                paint.color = a(0xA0FFFFFF.toInt(), 1f); c?.drawCircle(x - r * 0.38f, y - r * 0.42f, r * 0.12f, paint)
+            }
+            var c: android.graphics.Canvas? = null
+
+            /** A cloven hoofprint of mud on the glass: two toes, wet and shiny, fading as it dries. */
+            fun print(x: Float, y: Float, s: Float, alpha: Float, flip: Float) {
+                val cv = c ?: return
+                if (alpha <= 0.01f) return
+                val al = (alpha * 255).toInt().coerceIn(0, 255)
+                for (toe in floatArrayOf(-1f, 1f)) {
+                    val tx = x + toe * s * 0.28f
+                    paint.color = (al * 0x50 / 255 shl 24) or 0x1E140C
+                    dst.set(tx - s * 0.24f + s * 0.05f, y - s * 0.42f + s * 0.07f, tx + s * 0.24f + s * 0.05f, y + s * 0.42f + s * 0.07f); cv.drawOval(dst, paint)
+                    paint.color = (al * 0xD8 / 255 shl 24) or 0x5A3B22
+                    dst.set(tx - s * 0.24f, y - s * 0.42f, tx + s * 0.24f, y + s * 0.42f); cv.drawOval(dst, paint)
+                    paint.color = (al * 0x60 / 255 shl 24) or 0xFFF0D8
+                    dst.set(tx - s * 0.16f * flip - s * 0.04f, y - s * 0.34f, tx - s * 0.02f, y - s * 0.12f); cv.drawOval(dst, paint)
+                }
+            }
+
+            /** A tap on a runner: it leaps and turns head over heels, with a puff where it was hit. */
+            override fun touch(x: Float, y: Float, action: Int, t: Float) {
+                if (action != android.view.MotionEvent.ACTION_DOWN) return
+                val r = runners?.filter { (t - it.go) / RUSH in 0f..0.97f && it.box.contains(x, y) && t - it.hit > 0.7f }?.minByOrNull { (t - it.go) } ?: return
+                r.hit = t
+            }
+
+            override fun draw(c: android.graphics.Canvas, t: Float, width: Int, height: Int) {
+                this.c = c
+                val all = runners(width, height)
+                // 1. hoofprints stamped on the glass along every path, drying off a second and a half later
+                for (r in all) {
+                    val p = (t - r.go) / RUSH
+                    if (p <= 0f) continue
+                    var i = 1
+                    while (true) {
+                        val pi = i * 0.085f
+                        if (pi >= minOf(p, 0.93f)) break
+                        val age = (p - pi) * RUSH
+                        val q = ease(pi)
+                        val pos = at(r, q)
+                        val ahead = at(r, (q + 0.02f).coerceAtMost(1f))
+                        val nx = ahead[1] - pos[1]; val ny = pos[0] - ahead[0]
+                        val nl = kotlin.math.hypot(nx, ny).coerceAtLeast(0.001f)
+                        val side = if (i % 2 == 0) 1f else -1f
+                        val s = r.pw * grow(q) * 0.12f
+                        val fade = (1f - (age - 1.1f) / 0.6f).coerceIn(0f, 1f) * (age / 0.08f).coerceIn(0f, 1f)
+                        print(pos[0] + nx / nl * s * 1.4f * side, pos[1] + ny / nl * s * 1.4f * side, s, fade, side)
+                        i++
+                    }
+                }
+                // 2. the dust they leave: clouds that hang in the air, swell and thin out
+                for (r in all) {
+                    val p = (t - r.go) / RUSH
+                    if (p <= 0f) continue
+                    for (k in 1..7) {
+                        val pk = minOf(p, 1f) - k * 0.055f
+                        if (pk <= 0f) continue
+                        val age = (p - pk) * RUSH
+                        val q = ease(pk)
+                        val back = at(r, q)
+                        val base = r.pw * grow(q)
+                        val rr = base * (0.06f + age * 0.16f)
+                        val fade = (1f - age / 1.1f).coerceIn(0f, 1f)
+                        for (side in floatArrayOf(-1f, 1f)) gloss(back[0] + rr * side * 0.9f, back[1] - rr * 0.3f - age * base * 0.12f, rr, 0x8CCDB892.toInt(), fade)
+                    }
+                }
+                // 3. the runners, the later ones (farther from the widget) first, with clods of earth and grass flying off their hooves
+                for (r in all.sortedBy { -it.go }) {
+                    val p = (t - r.go) / RUSH
+                    if (p < 0f || p >= 1f) continue
+                    val q = ease(p)
+                    val pos = at(r, q); val x = pos[0]; val y = pos[1]
+                    val ahead = at(r, (q + 0.02f).coerceAtMost(1f))
+                    val face = if (ahead[0] < x - 0.5f) -1f else 1f
+                    val g = grow(q)
+                    val pw = r.pw * g; val ph = r.ph * g
+                    for (b in 0 until 6) {
+                        // each clod thrown up and back from a past moment, falling in an arc, spinning
+                        val life = ((t * 2.6f + b / 6f + r.go) % 1f)
+                        val pb = (p - life * 0.12f).coerceAtLeast(0f)
+                        val from = at(r, ease(pb))
+                        val fl = life * 0.46f
+                        val bx = from[0] + face * -1f * (0.25f + (b % 3) * 0.12f) * pw * life + (b - 2.5f) * pw * 0.03f
+                        val by = from[1] - pw * (0.9f * fl - 2.6f * fl * fl) - ph * 0.05f
+                        val br = pw * (0.022f + (b % 2) * 0.012f)
+                        val fade = 1f - life
+                        if (b % 3 == 0) {
+                            // a blade of grass, spinning
+                            c.save(); c.translate(bx, by); c.rotate(t * 720f + b * 60f)
+                            paint.color = ((fade * 0xE0).toInt() shl 24) or 0x6FA83A
+                            dst.set(-br * 0.4f, -br * 1.6f, br * 0.4f, br * 1.6f); c.drawOval(dst, paint)
+                            c.restore()
+                        } else gloss(bx, by, br, 0xFF6B4A2E.toInt(), fade)
+                    }
+                    paint.color = 0x40281E24
+                    dst.set(x - pw * 0.42f, y - pw * 0.07f, x + pw * 0.42f, y + pw * 0.07f); c.drawOval(dst, paint)
+                    // a gallop: up and down, rocking, and squashing on landing, stretching in the air
+                    val ph0 = t * 15.7f + r.go * 3f
+                    val air = kotlin.math.abs(kotlin.math.sin(ph0))
+                    val hop = air * -0.11f * ph
+                    val squash = 1f + (0.35f - air) * 0.14f
+                    // bumped: a high leap and a whole turn in the air, the shadow staying on the ground
+                    val hk = ((t - r.hit) / 0.65f).coerceIn(0f, 1f)
+                    val bumped = hk > 0f && hk < 1f
+                    val leap = if (bumped) -kotlin.math.sin(hk * 3.1416f) * ph * 1.1f else 0f
+                    val turn = if (bumped) (1f - (1f - hk) * (1f - hk)) * 360f * face else 0f
+                    r.box.set(x - pw * 0.5f, y + hop + leap - ph, x + pw * 0.5f, y + hop + leap)
+                    c.save()
+                    c.translate(x, y + hop + leap - ph * 0.45f)
+                    c.rotate(turn)
+                    c.translate(0f, ph * 0.45f)
+                    c.rotate(kotlin.math.sin(t * 31.4f + r.go * 5f) * 6f)
+                    c.scale(face / squash, squash)
+                    dst.set(-pw / 2f, -ph * 0.97f, pw / 2f, ph * 0.03f)
+                    paint.color = 0xFFFFFFFF.toInt()
+                    c.drawBitmap(r.pic, null, dst, paint)
+                    c.restore()
+                }
+                // the bumps: a ring of glossy puffs and white sparks where the finger hit
+                for (r in all) {
+                    val d = t - r.hit
+                    if (d < 0f || d > 0.45f) continue
+                    val k = d / 0.45f
+                    val bx = r.box.centerX(); val by = r.box.bottom
+                    for (b in 0 until 9) {
+                        val ang = b * 0.698f
+                        val dist = r.pw * (0.12f + k * 0.4f)
+                        gloss(bx + kotlin.math.cos(ang) * dist, by + kotlin.math.sin(ang) * dist * 0.45f, r.pw * 0.055f * (1f - k * 0.6f), 0x8CCDB892.toInt(), 1f - k)
+                    }
+                    paint.color = (((1f - k) * 0xF0).toInt() shl 24) or 0xFFFFFF
+                    for (b in 0 until 5) {
+                        val ang = b * 1.2566f + 0.3f
+                        val dist = r.pw * (0.2f + k * 0.55f)
+                        c.drawCircle(bx + kotlin.math.cos(ang) * dist, by - r.ph * 0.5f + kotlin.math.sin(ang) * dist * 0.7f, r.pw * 0.018f * (1f - k), paint)
+                    }
+                }
+                // 4. diving in: a ring and a puff at the widget's edge for each one
+                for (r in all) {
+                    val d = t - r.go - RUSH
+                    if (d < 0f || d > 0.5f) continue
+                    val k = d / 0.5f
+                    paint.style = android.graphics.Paint.Style.STROKE
+                    paint.strokeWidth = r.pw * 0.03f * (1f - k)
+                    paint.color = (((1f - k) * 0xC0).toInt() shl 24) or 0xFFF4E6
+                    dst.set(r.x1 - r.pw * (0.2f + k * 0.5f), r.y1 - r.pw * (0.07f + k * 0.17f), r.x1 + r.pw * (0.2f + k * 0.5f), r.y1 + r.pw * (0.07f + k * 0.17f))
+                    c.drawOval(dst, paint)
+                    paint.style = android.graphics.Paint.Style.FILL
+                    for (b in 0 until 7) {
+                        val ang = b * 0.9f + r.go * 7f
+                        val dist = r.pw * (0.15f + k * 0.45f)
+                        gloss(r.x1 + kotlin.math.cos(ang) * dist, r.y1 + kotlin.math.sin(ang) * dist * 0.4f - k * r.pw * 0.15f, r.pw * 0.05f * (1f - k * 0.5f), 0x8CCDB892.toInt(), 1f - k)
+                    }
+                }
+                // 5. all in: a shock wave out from the widget, grass and petals bursting from its top
+                val f = t - finale
+                if (f > 0f) {
+                    val k = (f / 1.0f).coerceIn(0f, 1f)
+                    val grow = spot.width() * 0.35f * (1f - (1f - k) * (1f - k))
+                    paint.style = android.graphics.Paint.Style.STROKE
+                    for (ring in 0..1) {
+                        val g2 = grow * (1f - ring * 0.35f)
+                        paint.strokeWidth = spot.height() * 0.06f * (1f - k)
+                        paint.color = (((1f - k) * (if (ring == 0) 0xB0 else 0x70)).toInt() shl 24) or 0xFFF4DC
+                        dst.set(spot.left - g2, spot.top - g2 * 0.6f, spot.right + g2, spot.bottom + g2 * 0.6f)
+                        c.drawRoundRect(dst, spot.height() * 0.22f + g2 * 0.3f, spot.height() * 0.22f + g2 * 0.3f, paint)
+                    }
+                    paint.style = android.graphics.Paint.Style.FILL
+                    val colors = intArrayOf(0xFF6FA83A.toInt(), 0xFFF7F1E1.toInt(), 0xFFF2C94C.toInt(), 0xFFE88FB0.toInt(), 0xFF8BC34A.toInt())
+                    for (b in 0 until 26) {
+                        val vx = ((b * 0.618f) % 1f - 0.5f) * spot.width() * 1.3f
+                        val vy = -(0.6f + (b * 0.377f) % 0.6f) * spot.height() * 2.6f
+                        val bx = spot.exactCenterX() + (b - 12.5f) * spot.width() * 0.025f + vx * f
+                        val by = spot.top + spot.height() * 0.2f + vy * f + spot.height() * 4.5f * f * f
+                        val br = spot.height() * (0.045f + (b % 3) * 0.018f)
+                        val fade = (1f - f / 1.1f).coerceIn(0f, 1f)
+                        c.save(); c.translate(bx, by); c.rotate(f * (300f + b * 40f) + b * 30f)
+                        paint.color = (((fade * 0xF0).toInt()) shl 24) or (colors[b % colors.size] and 0xFFFFFF)
+                        dst.set(-br * 0.55f, -br * 1.3f, br * 0.55f, br * 1.3f); c.drawOval(dst, paint)
+                        paint.color = (((fade * 0x70).toInt()) shl 24) or 0xFFFFFF
+                        dst.set(-br * 0.35f, -br * 1.1f, br * 0.05f, -br * 0.3f); c.drawOval(dst, paint)
+                        c.restore()
+                    }
+                }
+                this.c = null
+            }
+        }
+    }
     private val SWIPE_JUMP = 120f
     // the document's memory (after InkDoc.FIRST): the swipe while stopped
     private val D = 0; private val DYF = 1; private val NN = 2; private val A5 = 3; private val B10 = 4; private val C60 = 5
@@ -443,6 +712,7 @@ open class FarmArt(key: String, w: Float, h: Float, provider: Class<*>, private 
 
 /** The farm timer's own time: how many minutes, and how much of it has run. */
 object Farm {
+
     private fun prefs(context: Context) = context.getSharedPreferences("farm", Context.MODE_PRIVATE)
     fun minutes(context: Context) = prefs(context).getInt("minutes", 25)
     fun setMinutes(context: Context, value: Int) { prefs(context).edit().putInt("minutes", value).apply(); reset(context) }
@@ -476,14 +746,44 @@ object Farm {
         context, 911, android.content.Intent(context, FarmAlarm::class.java),
         android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE,
     )
+    private fun rushIntent(context: Context) = android.app.PendingIntent.getBroadcast(
+        context, 912, android.content.Intent(context, FarmRush::class.java),
+        android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE,
+    )
 
-    /** Running: the alarm at the end (the widget counts down by itself, the app only buzzes). Stopped: none. */
+    /**
+     * Running: the alarm at the end (the widget counts down by itself, the app only buzzes), and, when exact alarms are
+     * allowed, one [FarmDef.RUSH] seconds before it: the herd sets off over the screen then and meets the widget's own
+     * finale (inexact, it could come minutes late). Stopped: none.
+     */
     private fun alarm(context: Context) {
         val alarms = context.getSystemService(android.app.AlarmManager::class.java) ?: return
         val left = minutes(context) * 60f - elapsed(context)
-        if (running(context) && left > 0f) alarms.setAndAllowWhileIdle(android.app.AlarmManager.ELAPSED_REALTIME_WAKEUP,
-            android.os.SystemClock.elapsedRealtime() + (left * 1000).toLong(), alarmIntent(context))
-        else alarms.cancel(alarmIntent(context))
+        val at = android.os.SystemClock.elapsedRealtime() + (left * 1000).toLong()
+        val exact = alarms.canScheduleExactAlarms()
+        if (running(context) && left > 0f) {
+            if (exact) alarms.setExactAndAllowWhileIdle(android.app.AlarmManager.ELAPSED_REALTIME_WAKEUP, at, alarmIntent(context))
+            else alarms.setAndAllowWhileIdle(android.app.AlarmManager.ELAPSED_REALTIME_WAKEUP, at, alarmIntent(context))
+        } else alarms.cancel(alarmIntent(context))
+        if (running(context) && exact && left > FarmDef.RUSH + 0.3f && ScreenFx.permitted(context))
+            alarms.setExact(android.app.AlarmManager.ELAPSED_REALTIME, at - (FarmDef.RUSH * 1000).toLong(), rushIntent(context))   // only wanted with the screen on: no waking, no idle quota
+        else alarms.cancel(rushIntent(context))
+    }
+}
+
+/**
+ * [FarmDef.RUSH] seconds before the farm's time is up: the herd sets off over the whole screen ([ScreenFx], if allowed
+ * now) and reaches the widget the moment its own finale begins. Too late to meet it: nothing, the widget plays alone.
+ */
+class FarmRush : android.content.BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: android.content.Intent) {
+        if (!Farm.running(context)) return
+        val late = Farm.elapsed(context) - (Farm.minutes(context) * 60f - FarmDef.RUSH)
+        android.util.Log.i("FarmRush", "the herd's turn, ${late}s late")
+        if (late < -1f || late > 0.3f) return
+        val (key, spot) = WidgetSpot.latest(context, "farm", "farm_wide") ?: return
+        val def = if (key == "farm") FarmDef else FarmWideDef
+        ScreenFx.show(context, startAt = late.coerceAtLeast(0f)) { def.rush(context, spot) }
     }
 }
 

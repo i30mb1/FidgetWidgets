@@ -21,10 +21,10 @@ object UselessMotion {
     }
 
     // Wrist positions; the finger points 15 units from the wrist along the glove's angle.
-    private val H = floatArrayOf(152f, 156f, -90f)    // hidden in the box, pointing up
-    private val U = floatArrayOf(168f, 80f, -140f)    // up out of the box
-    private val R = floatArrayOf(165f, 103f, 180f)    // touching the lever's ball from the right
-    private val L = floatArrayOf(139f, 103f, 180f)    // the lever pushed over
+    internal val H = floatArrayOf(152f, 156f, -90f)    // hidden in the box, pointing up
+    internal val U = floatArrayOf(168f, 80f, -140f)    // up out of the box
+    internal val R = floatArrayOf(165f, 103f, 180f)    // touching the lever's ball from the right
+    internal val L = floatArrayOf(139f, 103f, 180f)    // the lever pushed over
     private val HOVER = floatArrayOf(174f, 92f, 168f) // dithering
 
     private fun k(t: Float, lid: Float, p: FloatArray, lever: Float, eyes: Float = 0f, shake: Float = 0f) = Key(t, lid, p[0], p[1], p[2], lever, eyes, shake)

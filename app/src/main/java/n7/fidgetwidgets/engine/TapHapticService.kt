@@ -41,7 +41,9 @@ class TapHapticService : Service() {
         // and the service stops at once instead of lingering, so it does not crash for not going foreground in time.
         val foreground = goForeground()
         val metadata = intent?.getStringExtra(EXTRA_METADATA).orEmpty()
-        Log.i(TAG, "touch '$metadata'")
+        Log.i(TAG, "touch '$metadata' at ${intent?.sourceBounds}")
+        // where the widget sits on the screen, for moments drawn over the whole screen (ScreenFx)
+        if (intent?.action == ACTION_INK) WidgetSpot.remember(this, intent.data?.host.orEmpty(), intent.sourceBounds)
         val parts = metadata.split(';').mapNotNull { it.trim().replace(',', '.').toFloatOrNull() }
         when (intent?.action) {
             ACTION_BUBBLES -> if (parts.size >= 2) BubbleWidget.touched(this, parts[0], parts[1])

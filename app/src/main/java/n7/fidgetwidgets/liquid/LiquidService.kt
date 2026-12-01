@@ -47,7 +47,9 @@ class LiquidService : Service(), SensorEventListener {
     private var pushMs = 0f
 
     /** One heap of grains per sand copy; made anew when its shape or look changes. */
-    private class Sand(val key: String, val grid: SandGrid, var debt: Float = 0f, var shown: Boolean = false)
+    private class Sand(val key: String, val grid: SandGrid, var debt: Float = 0f, var shown: Boolean = false, var guest: n7.fidgetwidgets.sand.SandGuest? = null,
+                       /** When the treasure was taken (0: it is there); when its next check is due. */
+                       var goneAt: Long = 0L, var nextCall: Long = 0L)
     private val sands = HashMap<Int, Sand>()
     /** One seasick face per copy; made anew when the hero changes. */
     private class Sick(val sim: Seasick, var shown: Boolean = false)
@@ -79,7 +81,18 @@ class LiquidService : Service(), SensorEventListener {
     private val sickIds = Slow { SickWidget.ids(this) }
     private val hero = Slow { Seasick.hero(this) }
     private val sickHaptics = Slow { Seasick.haptics(this) }
-    private fun forgetSlow() = listOf(copies, sandLook, waterLook, tankSensors, sickIds, hero, sickHaptics).forEach { it.forget() }
+    /** The sand copy Glitch is visiting now (-1: none): asked of the visits once a second. */
+    private val sandHost = Slow {
+        val v = n7.fidgetwidgets.ghost.Visits
+        if (v.away(this) != v.SAND) -1
+        else LiquidWidget.copies(this).firstOrNull { it.sand && v.at(this, v.SAND, it.provider) }?.id ?: -1
+    }
+    /** The sand copy he would visit (the wide one when both stand): only it calls him. */
+    private val sandHome = Slow {
+        val host = n7.fidgetwidgets.ghost.Visits.host(this, n7.fidgetwidgets.ghost.Visits.SAND)
+        LiquidWidget.copies(this).firstOrNull { it.sand && it.provider == host }?.id ?: -1
+    }
+    private fun forgetSlow() = listOf(copies, sandLook, sandHost, sandHome, waterLook, tankSensors, sickIds, hero, sickHaptics).forEach { it.forget() }
 
     private val tick = object : Runnable {
         override fun run() {
@@ -105,10 +118,19 @@ class LiquidService : Service(), SensorEventListener {
                         sand.debt -= 1f
                     }
                     sand.debt = sand.debt.coerceAtMost(3f)
+                    // Glitch's visit (ghost/Visits.kt): he comes, digs for the odd grain, flies home when he has it
+                    val hosting = sandHost.get(now) == copy.id
+                    if (hosting && sand.guest == null) sand.guest = n7.fidgetwidgets.sand.SandGuest()
+                    if (!hosting && sand.guest != null) { sand.guest?.release(sand.grid, look.style.pitch); sand.guest = null; sand.shown = false }
+                    if (sand.guest == null) treasure(context, copy, sand, now, pull[0], pull[1])
+                    sand.guest?.let { guest ->
+                        guest.step(sand.grid, look.style.pitch, pull[0], pull[1], dt)
+                        if (guest.done) { sand.guest = null; sand.shown = false; n7.fidgetwidgets.ghost.Visits.comeHome(context); sandHost.forget() }
+                    }
                     // Sand at rest looks the same frame after frame: do not send it again.
-                    if (moved == 0 && sand.shown) continue
+                    if (moved == 0 && sand.shown && sand.guest == null) continue
                     sand.shown = true
-                    SandScene.render(copy.frameWidth, LiquidWidget.FRAME_HEIGHT, sand.grid, look, pull[0], pull[1])
+                    SandScene.render(copy.frameWidth, LiquidWidget.FRAME_HEIGHT, sand.grid, look, pull[0], pull[1], guest = sand.guest)
                 } else {
                     val look = waterLook.get(now)
                     val key = "${copy.cols}/${look.style}"
@@ -126,6 +148,16 @@ class LiquidService : Service(), SensorEventListener {
                 val sick = sickOf(id, hero)
                 sick.sim.step(shake.x, shake.y, dt)
                 if (buzz) SickHaptics.play(context, sick.sim)
+                // throwing up: over the whole screen too, when allowed and the home screen has told where the widget is
+                if (sick.sim.startedNow) {
+                    // not told where the widget is (no tap yet): from the middle of the screen
+                    val dm = resources.displayMetrics
+                    val spot = n7.fidgetwidgets.engine.WidgetSpot.of(context, "sick$id")
+                        ?: android.graphics.Rect(dm.widthPixels / 4, dm.heightPixels * 2 / 5, dm.widthPixels * 3 / 4, dm.heightPixels * 2 / 5 + dm.widthPixels / 2)
+                    val (mx, my) = sick.sim.mouth()
+                    val shown = n7.fidgetwidgets.engine.ScreenFx.show(context, kind = "sick", every = 90f) { n7.fidgetwidgets.sick.SickSplash(spot, mx, my, (now % 100000).toInt()) }
+                    Log.i(TAG, "sick $id throws up, over the screen: $shown at $spot")
+                }
                 // A calm face looks the same frame after frame: do not send it again.
                 val calm = sick.sim.sick <= 0f && !sick.sim.busy && kotlin.math.abs(sick.sim.x) + kotlin.math.abs(sick.sim.y) < 0.05f
                 if (calm && sick.shown) continue
@@ -183,6 +215,24 @@ class LiquidService : Service(), SensorEventListener {
         Log.i(TAG, "started")
     }
 
+    /**
+     * The ultraviolet grain (sand/SandGuest.kt, the owner 01.12.2026): taken by Glitch, a new one falls in from the top
+     * twenty seconds later; buried, it calls him, checked every three minutes.
+     */
+    private fun treasure(context: Context, copy: LiquidWidget.Copy, sand: Sand, now: Long, gx: Float, gy: Float) {
+        val tr = n7.fidgetwidgets.sand.SandTreasure
+        if (tr.find(sand.grid) < 0) {
+            if (sand.goneAt == 0L) sand.goneAt = now
+            else if (now - sand.goneAt > tr.AGAIN_MS && tr.drop(sand.grid)) { sand.goneAt = 0L; sand.shown = false }
+        }
+        if (copy.id != sandHome.get(now)) return
+        if (sand.nextCall == 0L) sand.nextCall = now + tr.CALL_MS
+        if (now < sand.nextCall) return
+        sand.nextCall = now + tr.CALL_MS
+        if (tr.buried(sand.grid, gx, gy)) n7.fidgetwidgets.ghost.Visits.call(context, n7.fidgetwidgets.ghost.Visits.SAND)
+        sandHost.forget()
+    }
+
     private fun sickOf(id: Int, hero: Int): Sick =
         sicks[id]?.takeIf { it.sim.hero == hero } ?: Sick(Seasick(hero)).also { sicks[id] = it }
 
@@ -192,6 +242,8 @@ class LiquidService : Service(), SensorEventListener {
         if (intent?.action == ACTION_POKE) {
             val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1)
             if (id >= 0) sickOf(id, Seasick.hero(this)).sim.poke()
+            n7.fidgetwidgets.engine.WidgetSpot.remember(this, "sick$id", intent.sourceBounds)
+            Log.i(TAG, "poke $id at ${intent.sourceBounds}")
             return START_NOT_STICKY
         }
         // A tap on a stopped widget creates the service. A tap on a running one does nothing: it used to stop it, which looked like

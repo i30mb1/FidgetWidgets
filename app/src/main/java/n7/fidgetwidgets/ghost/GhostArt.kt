@@ -46,6 +46,8 @@ object GhostArt {
     const val SLIME = 2
     const val STATIC = 3
     const val PAPER = 4
+    /** Not one of his own looks in the settings: the one he takes when he visits a widget drawn in 3D (the owner, 30.11.2026). */
+    const val GLOSS = 5
 
     private val cache = HashMap<Int, Look>()
 
@@ -61,6 +63,7 @@ object GhostArt {
         STATIC -> Look(List(3) { f -> slices(body { cv -> staticBody(cv, f) }) }, List(3) { f -> List(4) { k -> bar(k, 1f) { cv, w, h -> staticBar(cv, w, h, f * 7 + k) } } })
         SLIME -> Look(listOf(slices(body(::slimeBody))), listOf(List(4) { k -> bar(k, 1.25f) { cv, w, h -> slimeBar(cv, w, h) } }))
         PAPER -> Look(listOf(slices(body(::paperBody))), listOf(List(4) { k -> bar(k, 1f) { cv, w, h -> paperBar(cv, w, h, k) } }))
+        GLOSS -> Look(listOf(slices(body(::glossBody))), listOf(List(4) { k -> bar(k, 1.15f) { cv, w, h -> glossBar(cv, w, h) } }))
         else -> Look(listOf(slices(body(::linesBody))), listOf(List(4) { k -> bar(k, 1f) { cv, w, h -> linesBar(cv, w, h) } }))
     }
 
@@ -265,5 +268,37 @@ object GhostArt {
         val r = RectF(0f, 0f, w, h)
         cv.drawRect(r, paint().apply { color = if (k % 2 == 1) 0xFFEFE4CF.toInt() else 0xFFF6EDDC.toInt(); setShadowLayer(2.2f * SC, 1.6f * SC, 2.6f * SC, 0x59000000) })
         cv.save(); cv.clipRect(r); specks(cv, 30 + k, w, h); cv.restore()
+    }
+
+    // ---- 3D: a glossy cream figure lit from the upper left, like the 3D renders of the widgets he visits
+
+    private const val GLOSS_LIT = 0xFFFFFBF4.toInt()
+    private const val GLOSS_MID = 0xFFE9E2D8.toInt()
+    private const val GLOSS_DARK = 0xFF9C94A6.toInt()
+
+    private fun glossBody(cv: Canvas) {
+        val p = bodyPath()
+        // a soft drop shadow, then the body shaded round: lit upper left, falling off to the lower right
+        cv.drawPath(p, paint().apply { color = GLOSS_MID; setShadowLayer(4f * SC, 2.5f * SC, 4f * SC, 0x73000000) })
+        cv.save(); cv.clipPath(p)
+        cv.drawPath(p, paint().apply { shader = RadialGradient(PAD + U * 0.62f, PAD + U * 0.55f, U * 2.1f, intArrayOf(GLOSS_LIT, GLOSS_MID, GLOSS_DARK), floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP) })
+        // a cool bounce light along the right edge and some shade where it meets the tail
+        cv.drawRect(PAD + U * 1.55f, 0f, BODY_W, BODY_H, paint().apply { shader = LinearGradient(PAD + U * 1.55f, 0f, PAD + 2 * U, 0f, 0x00B8C8FF, 0x55B8C8FF, Shader.TileMode.CLAMP) })
+        cv.drawRect(0f, PAD + HB * U * 0.78f, BODY_W, BODY_H, paint().apply { shader = LinearGradient(0f, PAD + HB * U * 0.78f, 0f, PAD + HB * U, 0x00000000, 0x40302440, Shader.TileMode.CLAMP) })
+        // the gloss: a soft highlight on the dome and a sharp glint in it
+        cv.drawOval(RectF(PAD + U * 0.3f, PAD + U * 0.18f, PAD + U * 0.95f, PAD + U * 0.55f), paint().apply { shader = RadialGradient(PAD + U * 0.6f, PAD + U * 0.34f, U * 0.36f, 0xCCFFFFFF.toInt(), 0x00FFFFFF, Shader.TileMode.CLAMP) })
+        cv.drawOval(RectF(PAD + U * 0.46f, PAD + U * 0.27f, PAD + U * 0.62f, PAD + U * 0.36f), paint().apply { color = 0xF2FFFFFF.toInt() })
+        val cheek = paint().apply { color = 0x66F08C9A }
+        cv.drawOval(RectF(PAD + U * 0.27f, PAD + U * 1.34f, PAD + U * 0.49f, PAD + U * 1.46f), cheek)
+        cv.drawOval(RectF(PAD + U * 1.51f, PAD + U * 1.34f, PAD + U * 1.73f, PAD + U * 1.46f), cheek)
+        cv.restore()
+    }
+
+    /** A tail bar as a lit capsule. */
+    private fun glossBar(cv: Canvas, w: Float, h: Float) {
+        val r = RectF(0f, 0f, w, h)
+        cv.drawRoundRect(r, h / 2f, h / 2f, paint().apply { color = GLOSS_MID; setShadowLayer(2.5f * SC, 1.6f * SC, 2.8f * SC, 0x66000000) })
+        cv.drawRoundRect(r, h / 2f, h / 2f, paint().apply { shader = LinearGradient(0f, 0f, 0f, h, intArrayOf(GLOSS_LIT, GLOSS_MID, GLOSS_DARK), floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP) })
+        cv.drawRoundRect(RectF(h * 0.4f, h * 0.14f, w * 0.55f, h * 0.38f), h * 0.12f, h * 0.12f, paint().apply { color = 0x99FFFFFF.toInt() })
     }
 }

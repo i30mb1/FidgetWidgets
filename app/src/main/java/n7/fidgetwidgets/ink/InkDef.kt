@@ -157,8 +157,14 @@ open class InkProvider(private val def: InkDef) : AppWidgetProvider() {
 
     override fun onDisabled(context: Context) = def.stopAlarms(context)
 
+    /** Taken off the home screen: its place, for moments over the whole screen (engine/ScreenFx.kt), is forgotten. */
+    override fun onDeleted(context: Context, ids: IntArray) = n7.fidgetwidgets.engine.WidgetSpot.forget(context, def.key)
+
     /** A new size (or the phone turned, on a home screen that tells only one size): the tap zones move with the picture. */
-    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: android.os.Bundle) = def.resized(context)
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: android.os.Bundle) {
+        n7.fidgetwidgets.engine.WidgetSpot.forget(context, def.key)   // a new size, maybe a new place: learnt again from the next tap
+        def.resized(context)
+    }
 
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == InkWidgets.ACTION_MIDNIGHT || intent.action == InkWidgets.ACTION_MINUTE) {

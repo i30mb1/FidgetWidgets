@@ -16,6 +16,7 @@ import android.widget.RemoteViews
 import n7.fidgetwidgets.R
 import n7.fidgetwidgets.engine.TapHapticService
 import n7.fidgetwidgets.engine.WidgetEngine
+import n7.fidgetwidgets.ghost.Visits
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 
@@ -30,6 +31,8 @@ class UselessWidget : AppWidgetProvider() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != ACTION_TAP) return super.onReceive(context, intent)
         if (WidgetEngine.useRemoteCompose(context)) return
+        Visits.touch(context, Visits.USELESS)
+        if (guest(context) != null) return      // Glitch is playing with it
         val event = model.tap(now())
         if (Useless.haptics(context)) feel(context, event)
         val mine = generation.incrementAndGet()
@@ -60,10 +63,25 @@ class UselessWidget : AppWidgetProvider() {
         private fun now() = SystemClock.elapsedRealtime() / 1000f
         private fun component(context: Context) = ComponentName(context, UselessWidget::class.java)
 
+        /** Seconds into Glitch's visit, or null when he is not here ([UselessGuest]). */
+        private fun guest(context: Context): Float? {
+            if (!Visits.at(context, Visits.USELESS, UselessWidget::class.java)) return null
+            return ((System.currentTimeMillis() - Visits.sinceMs(context)) / 1000f).coerceAtLeast(0f)
+        }
+
+        /** He came: home once his pantomime is over (the classic variant also plays it frame by frame). */
+        private fun visit(context: Context, at: Float) {
+            val left = ((UselessGuest.LEN - at) * 1000).toLong()
+            if (left <= 0L) return Visits.comeHome(context)
+            Visits.comeHomeLater(context, left + 400L, Visits.USELESS)
+        }
+
         fun refresh(context: Context) {
+            val guest = guest(context)
+            guest?.let { visit(context, it) }
             if (WidgetEngine.useRemoteCompose(context) && Build.VERSION.SDK_INT >= 36) {
                 try {
-                    val bytes = UselessScene.document(WidgetEngine.profile(), Useless.haptics(context), homeScreen = true)
+                    val bytes = UselessScene.document(WidgetEngine.profile(), Useless.haptics(context), homeScreen = true, guest = guest)
                     val views = RemoteViews(context.packageName, R.layout.widget_gesture)
                     views.removeAllViews(R.id.gesture_content)
                     val document = RemoteViews(RemoteViews.DrawInstructions.Builder(listOf(bytes)).build())
@@ -82,7 +100,17 @@ class UselessWidget : AppWidgetProvider() {
                     Log.e(TAG, "remote compose variant failed, falling back to classic", t)
                 }
             }
-            push(context, UselessPicture.render(BITMAP, model, now()))
+            if (guest == null) return push(context, UselessPicture.render(BITMAP, model, now()))
+            val mine = generation.incrementAndGet()
+            val start = now() - guest
+            thread(name = "useless-guest") {
+                while (generation.get() == mine) {
+                    val t = now()
+                    push(context, UselessPicture.render(BITMAP, model, t, t - start))
+                    if (t - start > UselessGuest.LEN) break
+                    Thread.sleep(FRAME_MS)
+                }
+            }
         }
 
         private fun push(context: Context, bitmap: Bitmap) {
@@ -104,8 +132,10 @@ class UselessWidget : AppWidgetProvider() {
 
         /** The home-screen document says it was tapped; the app follows the same rules and plays the feel. */
         fun touched(context: Context) {
-            if (!Useless.haptics(context)) return
+            Visits.touch(context, Visits.USELESS)
+            if (guest(context) != null) return      // the document takes no taps while Glitch plays with it
             val event = model.tap(now())
+            if (!Useless.haptics(context)) return
             Log.i(TAG, "tap -> $event ${model.routine.name}")
             feel(context, event)
         }

@@ -19,6 +19,12 @@ import n7.fidgetwidgets.liquid.LiquidService
 class SickWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = refresh(context)
 
+    /** Taken off the home screen: its place, for throwing up over the whole screen, is forgotten. */
+    override fun onDeleted(context: Context, ids: IntArray) { for (id in ids) n7.fidgetwidgets.engine.WidgetSpot.forget(context, "sick$id") }
+
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: android.os.Bundle) =
+        n7.fidgetwidgets.engine.WidgetSpot.forget(context, "sick$id")
+
     override fun onDisabled(context: Context) {
         if (!LiquidService.needed(context)) context.stopService(Intent(context, LiquidService::class.java))
     }
@@ -55,7 +61,8 @@ class SickWidget : AppWidgetProvider() {
                     Intent(context, LiquidService::class.java)
                         .setAction(LiquidService.ACTION_POKE)
                         .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id),
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                    // mutable: only then does the home screen's fill-in reach us, with where the widget sits (ScreenFx); the intent is explicit
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
                 ),
             )
             AppWidgetManager.getInstance(context).updateAppWidget(id, views)

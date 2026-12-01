@@ -34,7 +34,7 @@ open class LiquidWidget : AppWidgetProvider() {
     }
 
     /** One copy on the home screen: its shape (width / height) and what it is filled with. */
-    class Copy(val id: Int, val aspect: Float, val sand: Boolean, val cols: Int) {
+    class Copy(val id: Int, val aspect: Float, val sand: Boolean, val cols: Int, val provider: Class<*> = LiquidWidget::class.java) {
         val frameWidth get() = (FRAME_HEIGHT * aspect).roundToInt()
     }
 
@@ -62,7 +62,7 @@ open class LiquidWidget : AppWidgetProvider() {
                     // Portrait size of the cell area the launcher gave this copy.
                     val w = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
                     val h = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
-                    (if (w > 0 && h > 0) w.toFloat() / h else kind.aspect).let { aspect -> Copy(id, aspect, sand, style.columns(aspect)) }
+                    (if (w > 0 && h > 0) w.toFloat() / h else kind.aspect).let { aspect -> Copy(id, aspect, sand, style.columns(aspect), kind.provider) }
                 }
             }
         }

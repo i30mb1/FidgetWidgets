@@ -68,7 +68,7 @@ object SandScene {
      * Draws the grains into [c], already scaled to design units with the origin at the card's
      * corner. [gx], [gy] is gravity on the screen: it tells which grains lie on top.
      */
-    fun draw(c: Canvas, grid: SandGrid, look: Look, gx: Float, gy: Float) {
+    fun draw(c: Canvas, grid: SandGrid, look: Look, gx: Float, gy: Float, guest: SandGuest? = null) {
         val style = look.style
         val pitch = style.pitch
         val w = grid.cols * pitch + 2 * MARGIN
@@ -81,8 +81,9 @@ object SandScene {
             if (value == 0) continue
             val x = col * pitch + pitch / 2f
             val y = row * pitch + pitch / 2f
-            if (value == SandGrid.MARK && style == MatterStyle.CLEAN) {
-                paint.color = style.accent
+            // the odd grain: ultraviolet in every style, Glitch's treasure (the owner, 01.12.2026; SandTreasure)
+            if (value == SandGrid.MARK) {
+                paint.color = n7.fidgetwidgets.ui.Ds.ACCENT
                 c.drawCircle(x, y, style.full, paint)
                 continue
             }
@@ -92,15 +93,22 @@ object SandScene {
             paint.color = palette[bucket]
             c.drawCircle(x, y, style.radius(bucket), paint)
         }
+        guest?.draw(c, grid, style) { value -> grainColor(look, value) }
         c.restore()
         check(w > 0f)
+    }
+
+    /** The colour of a grain of [value] lying loose (a thrown one). */
+    fun grainColor(look: Look, value: Int): Int {
+        val tone = (value - 1).coerceIn(0, SandGrid.TONES - 1)
+        return look.style.palette(look.base)[bucket(look.style, tone, true)]
     }
 
     /** The card size in design units for a grid of [cols] columns. */
     fun width(cols: Int, look: Look) = cols * look.style.pitch + 2 * MARGIN
 
     /** One frame as a bitmap, for the classic widget. */
-    fun render(width: Int, height: Int, grid: SandGrid, look: Look, gx: Float, gy: Float, label: String = ""): Bitmap {
+    fun render(width: Int, height: Int, grid: SandGrid, look: Look, gx: Float, gy: Float, label: String = "", guest: SandGuest? = null): Bitmap {
         val bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         val corner = minOf(width, height) * 0.17f
@@ -112,7 +120,7 @@ object SandScene {
         val s = minOf(width / w, height / H)
         c.translate((width - s * w) / 2f, (height - s * H) / 2f)
         c.scale(s, s)
-        draw(c, grid, look, gx, gy)
+        draw(c, grid, look, gx, gy, guest)
         if (label.isNotEmpty()) {
             paint.color = COLOR_LABEL
             paint.typeface = labelFace

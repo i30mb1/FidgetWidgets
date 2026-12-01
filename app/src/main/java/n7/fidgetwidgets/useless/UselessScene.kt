@@ -65,7 +65,7 @@ object UselessScene {
     private const val READY_B = 22   // the other half of READY: started up, and no egg playing
     private const val OFF_AT = 23    // when its lever is back off
     private const val SL_SUM = 24    // when, into it, its lid first slams
-    private const val SPARE = 25
+    private const val G0 = 25      // the clock on the first frame: Glitch's visit is timed from it
     private const val SLAM = 26      // 1 once its lid has slammed shut
     private const val WAS_SLAM = 27
     private const val FLICK = 28     // 1 once its lever is off
@@ -77,7 +77,8 @@ object UselessScene {
     // every stored moment moves back an hour (T0 and EGG_AT only once set: their 0 means "never").
     private const val CLK = OH + 6   // last frame's clock
     private const val WRAPH = OH + 7 // an hour's seconds on the frame the clock started again, else 0
-    private const val STATE = OH + 8
+    private const val FREE = OH + 8  // 1 when the machine takes taps: Glitch is not playing with it
+    private const val STATE = OH + 9
 
     // ---- colours
     private const val BG = 0xFF141416.toInt()
@@ -99,16 +100,17 @@ object UselessScene {
     private const val SHOULDER_X = 158f
     private const val SHOULDER_Y = 178f
 
-    fun document(profile: Profile, haptics: Boolean, homeScreen: Boolean = false): ByteArray {
+    /** [guest]: Glitch is visiting, this many seconds into his visit ([UselessGuest]) when the document is made. */
+    fun document(profile: Profile, haptics: Boolean, homeScreen: Boolean = false, guest: Float? = null): ByteArray {
         val ids = FloatArray(STATE)
-        build(profile, haptics, homeScreen, null, ids)
-        return build(profile, haptics, homeScreen, ids.copyOf(), ids)
+        build(profile, haptics, homeScreen, guest, null, ids)
+        return build(profile, haptics, homeScreen, guest, ids.copyOf(), ids)
     }
 
     private fun lidPath() = Path().apply { moveTo(66f, 100f); lineTo(194f, 100f); lineTo(201f, 116f); lineTo(59f, 116f); close() }
     private fun holePath() = lidPath()
 
-    private fun build(profile: Profile, haptics: Boolean, homeScreen: Boolean, known: FloatArray?, state: FloatArray): ByteArray {
+    private fun build(profile: Profile, haptics: Boolean, homeScreen: Boolean, guest: Float?, known: FloatArray?, state: FloatArray): ByteArray {
         val header = arrayOf(
             RemoteComposeWriter.hTag(Header.DOC_WIDTH, SIZE.toInt()),
             RemoteComposeWriter.hTag(Header.DOC_HEIGHT, SIZE.toInt()),
@@ -124,6 +126,8 @@ object UselessScene {
             val hole = mRemoteWriter.addPathData(holePath())
             val above = mRemoteWriter.addPathData(Path().apply { addRect(-60f, -400f, 320f, 116f, Path.Direction.CW) })
             val strip = mRemoteWriter.addPathData(Path().apply { moveTo(50f, 130f); lineTo(210f, 130f); lineTo(201f, 116f); lineTo(59f, 116f); close() })
+            val ghostBody = mRemoteWriter.addPathData(UselessGuest.bodyPath())
+            val ghostLit = mRemoteWriter.addPathData(UselessGuest.bodyPath(-1f, -1.2f))
             val wall = mRemoteWriter.addPathData(Path().apply { moveTo(66f, 100f); lineTo(194f, 100f); lineTo(192f, 105f); lineTo(68f, 105f); close() })
             val touchX = createTextFromFloat(Rc.Touch.POSITION_X, 5, 1, Rc.TextFromFloat.PAD_PRE_NONE)
             val touchY = createTextFromFloat(Rc.Touch.POSITION_Y, 5, 1, Rc.TextFromFloat.PAD_PRE_NONE)
@@ -133,7 +137,7 @@ object UselessScene {
                     RecordingModifier()
                         .fillMaxSize()
                         .clip(RoundedRectShape(44f, 44f, 44f, 44f))
-                        .let { if (haptics && homeScreen) it.onClick(HostAction(TOUCH_ACTION, where)) else it }
+                        .let { if (homeScreen) it.onClick(HostAction(TOUCH_ACTION, where)) else it }
                         .background(BG)
                 ) {
                     canvas(RecordingModifier().fillMaxSize()) {
@@ -144,7 +148,7 @@ object UselessScene {
                         val fingerX = rf(Rc.Touch.POSITION_X)
                         val fingerY = rf(Rc.Touch.POSITION_Y)
                         addTouch(0f, Float.NaN, 1f, Rc.Touch.STOP_INSTANTLY, 0f, Rc.Haptic.NO_HAPTICS, null, null, *fingerX.toArray())
-                        val formulas = formulas(state, clock, fingerX, fingerY)
+                        val formulas = formulas(state, clock, fingerX, fingerY, guest)
                         @Suppress("UNCHECKED_CAST")
                         particlesLoop(memory, null, formulas as Array<FloatArray>) {
                             if (haptics) {
@@ -163,7 +167,7 @@ object UselessScene {
                             }
                             translate(((w - s * SIZE) / 2f).toFloat(), ((h - s * SIZE) / 2f).toFloat())
                             scale(s.toFloat(), s.toFloat())
-                            draw(writer, state, clock, Ids(lid, hole, above, strip, wall))
+                            draw(writer, state, clock, Ids(lid, hole, above, strip, wall, ghostBody, ghostLit), guest)
                         }
                     }
                 }
@@ -172,10 +176,10 @@ object UselessScene {
         return doc.buffer().copyOf(doc.bufferSize())
     }
 
-    private class Ids(val lid: Int, val hole: Int, val above: Int, val strip: Int, val wall: Int)
+    private class Ids(val lid: Int, val hole: Int, val above: Int, val strip: Int, val wall: Int, val ghostBody: Int, val ghostLit: Int)
 
     /** Every number's formula for the next frame; each sees only last frame's numbers, at most 32 items long. */
-    private fun RemoteComposeContextAndroid.formulas(state: FloatArray, clock: RFloat, fingerX: RFloat, fingerY: RFloat): Array<FloatArray?> {
+    private fun RemoteComposeContextAndroid.formulas(state: FloatArray, clock: RFloat, fingerX: RFloat, fingerY: RFloat, guest: Float?): Array<FloatArray?> {
         fun v(i: Int) = rf(state[i])
         val f = arrayOfNulls<FloatArray>(STATE)
         for (i in 0 until STATE) f[i] = v(i).toArray()
@@ -202,7 +206,10 @@ object UselessScene {
         f[READY_B] = (
             clamp(0f, 1f, (v(WARM) - 6f) * 1000f) * (clamp(0f, 1f, abs(v(EGG_AT)) * 1000f) * clamp(0f, 1f, (v(EGG_AT) + EGG_LEN - clock) * 1000f) * -1f + 1f)
             ).toArray()
-        f[TAP] = (v(FRESH) * v(READY) * v(READY_B) * (v(TAP) * -1f + 1f)).toArray()
+        f[G0] = (v(G0) + (clamp(0f, 1f, v(WARM) * 1000f) * -1f + 1f) * (clock - v(G0)) - shift(G0)).toArray()
+        // while Glitch plays with it, the machine takes no taps
+        f[FREE] = (if (guest == null) rf(1f) else clamp(0f, 1f, (clock - v(G0) + back + (guest - UselessGuest.LEN)) * 1000f)).toArray()
+        f[TAP] = (v(FRESH) * v(READY) * v(READY_B) * (v(TAP) * -1f + 1f) * v(FREE)).toArray()
 
         // The tap: count it, chain it into a streak, pick the routine (or, the twentieth in a row, the egg).
         val tap = v(TAP)
@@ -296,11 +303,91 @@ object UselessScene {
         Pose(out[0], out[1], out[2], out[3], out[4], out[5], out[6])
     }
 
-    private fun draw(c: RemoteComposeContextAndroid, state: FloatArray, clock: RFloat, ids: Ids) = with(c) {
+    /** A [UselessGuest.Track] at time [t], as formulas. */
+    private fun track(c: RemoteComposeContextAndroid, t: RFloat, track: UselessGuest.Track): RFloat = with(c) {
+        val pts = track.pts
+        val terms = (1 until pts.size).filter { pts[it].second != pts[it - 1].second }.map { i ->
+            val (a, va) = pts[i - 1]; val (b, vb) = pts[i]
+            rf((smooth(c, clamp(0f, 1f, (t - a) / (b - a))) * (vb - va)).toFloat())
+        }
+        if (terms.isEmpty()) rf(pts[0].second) else sum(c, terms, pts[0].second)
+    }
+
+    /** Glitch in the machine's stuff (see [UselessGuest.draw], the same drawing for the classic picture). */
+    private fun ghost(c: RemoteComposeContextAndroid, t: RFloat, on: RFloat, clock: RFloat, lidOpen: RFloat, ids: Ids) = with(c) {
+        val G = UselessGuest
+        fun g(i: Int) = track(c, t, G.GHOST[i])
+        val a = rf((g(G.ALPHA) * on).toFloat())
+        val gx = g(G.GX)
+        val gy = rf((g(G.GY) - abs(sin(clock * 9f)) * 3f * g(G.JOY)).toFloat())
+        val glitch = g(G.GLITCH)
+        // his shadow on the box's top
+        val over = rf((clamp(0f, 1f, (gx - 56f) / 8f) * clamp(0f, 1f, (gx * -1f + 204f) / 8f) * a).toFloat())
+        save()
+        translate(gx.toFloat(), 123.2f)
+        scale((over * 13f).toFloat(), over.toFloat())
+        fill(c, 0x40000000); drawOval(-1f, -1.7f, 1f, 1.7f)
+        restore()
+        save()
+        translate(gx.toFloat(), gy.toFloat())
+        rotate((g(G.TILT) + sin(clock * 31f) * 7f * g(G.SHIVER)).toFloat(), 0f, 0f)
+        val sc = ((a * 0.4f + 0.6f) * clamp(0f, 1f, a * 1000f - 10f)).toFloat()
+        scale(sc, sc)
+        for (k in 3 downTo 0) {
+            val bx = rf((sin(clock * 3.2f - k * 0.9f) * (G.UNIT * 0.1f * (k + 1)) + G.TAIL_X[k] + sin(clock * 61f + k * 5.1f) * (G.UNIT * 0.7f) * glitch).toFloat())
+            val y = G.BOTTOM + 0.12f * G.UNIT + k * 0.3f * G.UNIT
+            val w = G.TAIL_W[k]
+            save()
+            translate(bx.toFloat(), 0f)
+            fill(c, G.SHADE); drawRoundRect(-w / 2f + 0.5f, y + 0.6f, w / 2f + 0.5f, y + 2.6f, 1f, 1f)
+            fill(c, G.WHITE); drawRoundRect(-w / 2f, y, w / 2f, y + 2f, 1f, 1f)
+            restore()
+        }
+        val warm = rf((lidOpen * clamp(0f, 1f, abs(gx - 130f) / -50f + 1f)).toFloat())
+        for (i in 0 until 4) {
+            save()
+            clipRect(-30f, G.BANDS[i], 30f, G.BANDS[i + 1])
+            translate((sin(clock * 61f + i * 7.3f) * (G.UNIT * 0.8f) * glitch).toFloat(), 0f)
+            addClipPath(ids.ghostBody)
+            fill(c, G.SHADE); drawRect(-20f, -20f, 20f, 20f)
+            fill(c, G.WHITE); drawPath(ids.ghostLit)
+            fill(c, G.GROOVE)
+            for (y in G.GROOVES) drawRect(-20f, y, 20f, y + 0.6f)
+            fill(c, 0xCCFFFFFF.toInt()); drawOval(-7.5f, -7.5f, -2.5f, -4.5f)
+            save(); scale(warm.toFloat(), warm.toFloat(), 0f, 10f); fill(c, 0x66FFD08A); drawOval(-14f, 4f, 14f, 16f); restore()
+            restore()
+        }
+        // eyes: dark capsules with a glint, a blink now and then; a small mouth
+        save()
+        translate((sin(clock * 61f + 2 * 7.3f) * (G.UNIT * 0.8f) * glitch).toFloat(), 0f)
+        val ey = G.TOP + G.UNIT * 1.05f; val ew = G.UNIT * 0.24f; val eh = G.UNIT * 0.42f
+        val open = rf((clamp(0f, 1f, ((clock + 1f) % 3.9f - 0.14f) * 1000f) * 0.85f + 0.15f).toFloat())
+        for (side in floatArrayOf(-1f, 1f)) {
+            val ex = side * G.UNIT * 0.38f
+            save()
+            scale(1f, open.toFloat(), ex, ey)
+            fill(c, G.EYE); drawRoundRect(ex - ew / 2f, ey - eh / 2f, ex + ew / 2f, ey + eh / 2f, ew / 2f, ew / 2f)
+            fill(c, G.WHITE); drawCircle(ex - ew * 0.15f, ey - eh * 0.2f, ew * 0.2f)
+            restore()
+        }
+        fill(c, G.EYE); drawRoundRect(-G.UNIT * 0.09f, G.TOP + G.UNIT * 1.4f, G.UNIT * 0.09f, G.TOP + G.UNIT * 1.45f, 0.6f, 0.6f)
+        restore()
+        restore()
+    }
+
+    private fun draw(c: RemoteComposeContextAndroid, state: FloatArray, clock: RFloat, ids: Ids, guest: Float?) = with(c) {
         // The clock has just started its hour again and the stored moments have not moved back yet
         // (the frame it happens on, and the one after): the hour to add to "how long ago".
         val back = rf((clamp(0f, 1f, (rf(state[CLK]) - clock - 1f) * 1000f) * DocClock.hour + rf(state[WRAPH])).toFloat())
-        val p = pose(c, state, clock, back)
+        val p0 = pose(c, state, clock, back)
+        // Glitch's visit: the machine plays his pantomime's keys instead of its routine
+        val gt = rf((clock - rf(state[G0]) + back + (guest ?: 0f)).toFloat())
+        val duelOn = if (guest == null) rf(0f) else rf((clamp(0f, 1f, gt * 1000f) * clamp(0f, 1f, (gt * -1f + UselessGuest.LEN) * 1000f) * clamp(0f, 1f, rf(state[WARM]) * 1000f)).toFloat())
+        val p = if (guest == null) p0 else {
+            val m = UselessGuest.MACHINE.map { track(c, gt, it) }
+            fun mix(a: RFloat, b: RFloat) = rf((a + (b - a) * duelOn).toFloat())
+            Pose(mix(p0.lid, m[0]), mix(p0.wx, m[1]), mix(p0.wy, m[2]), mix(p0.angle, m[3]), mix(p0.lever, m[4]), mix(p0.eyes, m[5]), mix(p0.shake, m[6]))
+        }
         val eggAt = rf(state[EGG_AT])
         val et = rf((clock - eggAt + back).toFloat())
         val eggOn = rf((clamp(0f, 1f, et * 1000f) * clamp(0f, 1f, (et * -1f + EGG_LEN) * 1000f) * clamp(0f, 1f, abs(eggAt) * 1000f)).toFloat())
@@ -415,7 +502,8 @@ object UselessScene {
         fill(c, 0xCCFFFFFF.toInt()); drawOval(-5f, -5.5f, 0.5f, -2f)
         restore()
         // The white flag of surrender: up, waving, and down again.
-        val rise = rf((smooth(c, clamp(0f, 1f, (et - 0.35f) / 0.5f)) * (smooth(c, clamp(0f, 1f, (et - 2.6f) / 0.4f)) * -1f + 1f) * eggOn).toFloat())
+        val rise0 = rf((smooth(c, clamp(0f, 1f, (et - 0.35f) / 0.5f)) * (smooth(c, clamp(0f, 1f, (et - 2.6f) / 0.4f)) * -1f + 1f) * eggOn).toFloat())
+        val rise = if (guest == null) rise0 else rf((rise0 + track(c, gt, UselessGuest.GHOST[UselessGuest.FLAG]) * duelOn).toFloat())
         save()
         translate(C, (rise * -80f + 118f).toFloat())
         fill(c, 0xFFBDBDC4.toInt()); drawRect(-1.3f, 0f, 1.3f, 90f)
@@ -458,6 +546,7 @@ object UselessScene {
             restore()
         }
         restore()
+        if (guest != null) ghost(c, gt, duelOn, clock, lidOpen, ids)
 
         // ---- the egg: the lid flies off at the viewer, confetti bursts out
         val u = rf((pow(clamp(0f, 1f, (et - 0.2f) / 1.1f) * -1f + 1f, 3f) * -1f + 1f).toFloat())

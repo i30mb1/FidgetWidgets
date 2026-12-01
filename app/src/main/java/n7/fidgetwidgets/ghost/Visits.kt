@@ -24,7 +24,8 @@ import n7.fidgetwidgets.ink.times
  *  - on his own, often (the owner: 20 minutes was far too long, nobody keeps the screen on that long): checked every
  *    ~3 minutes while the screen is on (the alarm does not wake the phone), in the daytime (8-23 h), if nobody has
  *    touched him for 3 minutes, the game has not been played for a minute (a fresh document starts a new board, so a
- *    game in progress is never cut), and his last visit began at least 10 minutes ago;
+ *    game in progress is never cut), and his last visit began at least 3 minutes ago; of the widgets that would have
+ *    him ([OWN]), he picks the one he has not been to the longest;
  *  - the condition (the owner's idea): three losses to the tic-tac-toe bot in a row, and Glitch comes to play instead
  *    of it and gives in.
  * When he comes back: you beat him (he is glad and flies home), a tap on the sign in his own widget, or after
@@ -41,6 +42,11 @@ object Visits {
     const val MINES = "mines"
     const val RUNNER = "runner"
     const val FLUFF = "fluff"
+    const val CATCH = "catch67"
+    /** The sand of the «Вода и песок» widget (only while it holds sand and the service draws it). */
+    const val SAND = "sand"
+    /** The useless machine: he comes to a bored one and plays with its lever (useless/UselessGuest.kt). */
+    const val USELESS = "useless"
 
     /** A widget he can visit: its key, the sign in his own widget meanwhile, its two sizes, how to send it again. */
     private class Spot(val key: String, val sign: String, val wide: Class<*>, val square: Class<*>, val send: (Context) -> Unit)
@@ -55,6 +61,12 @@ object Visits {
             n7.fidgetwidgets.mines.MinesDef.refresh(it); n7.fidgetwidgets.mines.MinesSqDef.refresh(it) },
         Spot(RUNNER, "ушёл на пробежку", n7.fidgetwidgets.runner.RunnerWidget::class.java, n7.fidgetwidgets.runner.RunnerWidget::class.java) {
             n7.fidgetwidgets.runner.RunnerDef.refresh(it) },
+        Spot(CATCH, "держит табло 6-7", n7.fidgetwidgets.catch67.Catch67Widget::class.java, n7.fidgetwidgets.catch67.Catch67SqWidget::class.java) {
+            n7.fidgetwidgets.catch67.Catch67Def.refresh(it); n7.fidgetwidgets.catch67.Catch67SqDef.refresh(it) },
+        Spot(SAND, "ищет клад в песке", n7.fidgetwidgets.liquid.LiquidWideWidget::class.java, n7.fidgetwidgets.liquid.LiquidWidget::class.java) {
+            n7.fidgetwidgets.liquid.LiquidWidget.refresh(it) },
+        Spot(USELESS, "играет с машиной", n7.fidgetwidgets.useless.UselessWidget::class.java, n7.fidgetwidgets.useless.UselessWidget::class.java) {
+            n7.fidgetwidgets.useless.UselessWidget.refresh(it) },
         Spot(FLUFF, "прячется в пуху", n7.fidgetwidgets.fluff.FluffWidget::class.java, n7.fidgetwidgets.fluff.FluffWidget::class.java) {
             n7.fidgetwidgets.fluff.FluffDef.refresh(it) },
     )
@@ -66,13 +78,14 @@ object Visits {
     private const val EVERY = 3 * 60_000L
     const val IDLE_GHOST = 3 * 60_000L
     const val IDLE_GAME = 60_000L
-    const val GAP = 10 * 60_000L
+    /** Between two visits of his own (the owner, 01.12.2026: «надо все в 3 минуты делать»; was 10). */
+    const val GAP = 3 * 60_000L
     const val STAY_IDLE = 12 * 60_000L
 
     private fun prefs(context: Context) = context.getSharedPreferences("ghost_visits", Context.MODE_PRIVATE)
 
     /** Where he is now: "" at home, or the game's key. */
-    fun away(context: Context): String = prefs(context).getString("away", "") ?: ""
+    fun away(context: Context): String = (prefs(context).getString("away", "") ?: "").takeIf { k -> k.isEmpty() || SPOTS.any { it.key == k } } ?: ""   // a game he no longer visits (6-7, 01.12.2026): home
     fun at(context: Context, game: String) = away(context) == game
 
     /** The game's score as last seen on a tap: you, bot. */
@@ -109,13 +122,24 @@ object Visits {
         if (Rules.goes(now, game, here, prefs(context).getLong("tap_$here", 0L)).isEmpty()) return
         if (here.isEmpty()) return goTo(context, game)
         if (!ghostPlaced(context) || !placed(context, game)) return
-        prefs(context).edit().putString("away", game).putLong("since", now).putLong("gameTap", now).apply()
+        prefs(context).edit().putString("away", game).putLong("since", now).putLong("gameTap", now).putLong("been_$game", now).apply()
         android.util.Log.i("Visits", "Glitch moves from $here to $game")
         sendAll(context)
     }
 
+    /** A game's own reason to call him (the sand: its treasure is buried), in the daytime only: he sleeps at night. */
+    fun call(context: Context, game: String) {
+        if (java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) in 8..22) want(context, game)
+    }
+
+    /** Where he goes on his own (the others he visits only when called: a lost game, a buried grain, thirst). */
+    private val OWN = listOf(TICTAC, USELESS)
+
     /** The rules alone, without the phone (tested in VisitRulesTest). */
     object Rules {
+        /** Of (game, when he was last there), the one he has not been to the longest; the first of equals. Null: none. */
+        fun pick(open: List<Pair<String, Long>>): String? = open.minByOrNull { it.second }?.first
+
         /**
          * One finished game [game] (counted once: a second tap on the same ended game changes nothing): [lost] adds a loss,
          * anything else ends the run. Returns (what to keep, the losses in a row now); three of them call Glitch and the
@@ -146,12 +170,16 @@ object Visits {
     }
 
     /** He came home a moment ago: his widget's new document flies him in from the edge instead of standing him there. */
+    /** When the visit now on began (ms); a game may pick its part from it. */
+    fun sinceMs(context: Context) = prefs(context).getLong("since", 0L)
+
     fun justHome(context: Context) = System.currentTimeMillis() - prefs(context).getLong("homeAt", 0L) < 15_000L
 
     /** Comes home after [delayMs]: the game's farewell (a wave, then off past the edge) plays before the documents change. */
-    fun comeHomeLater(context: Context, delayMs: Long) {
+    fun comeHomeLater(context: Context, delayMs: Long, from: String = away(context)) {
         val app = context.applicationContext
-        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ comeHome(app) }, delayMs)
+        // only if he is still there: meanwhile he may have gone to help in another game
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ if (away(app) == from) comeHome(app) }, delayMs)
     }
 
     fun ghostTouched(context: Context) = prefs(context).edit().putLong("ghostTap", System.currentTimeMillis()).apply()
@@ -167,7 +195,8 @@ object Visits {
         InkWidgets.placed(context, n7.fidgetwidgets.tictac.TicTacWidget::class.java) || InkWidgets.placed(context, n7.fidgetwidgets.tictac.TicTacSqWidget::class.java)
     private fun waterPlaced(context: Context) =
         InkWidgets.placed(context, n7.fidgetwidgets.water.WaterWidget::class.java) || InkWidgets.placed(context, n7.fidgetwidgets.water.WaterSqWidget::class.java)
-    private fun placed(context: Context, game: String) = spot(game).let { InkWidgets.placed(context, it.wide) || InkWidgets.placed(context, it.square) }
+    private fun placed(context: Context, game: String) = spot(game).let { InkWidgets.placed(context, it.wide) || InkWidgets.placed(context, it.square) } &&
+        (game != SAND || n7.fidgetwidgets.liquid.MatterSettings.isSand(context))
 
     // ---- one Glitch on the whole home screen (the owner, 30.11.2026: no copies anywhere). Where two sizes of a widget
     // stand, he lives in or visits only one of them: the wide one when it is there.
@@ -227,7 +256,8 @@ object Visits {
 
     fun goTo(context: Context, game: String) {
         if (!ghostPlaced(context) || !placed(context, game)) return
-        prefs(context).edit().putString("away", game).putLong("since", System.currentTimeMillis()).putLong("gameTap", System.currentTimeMillis()).apply()
+        val now = System.currentTimeMillis()
+        prefs(context).edit().putString("away", game).putLong("since", now).putLong("gameTap", now).putLong("been_$game", now).apply()
         android.util.Log.i("Visits", "Glitch goes to $game")
         sendAll(context)
     }
@@ -255,13 +285,19 @@ object Visits {
         if (away(context) == WATER) {
             // he waits at the water for a glass; not past bedtime, not for ever
             if (!waterPlaced(context) || hour !in 8..22 || water.count(context) >= water.goal(context) || now - p.getLong("since", 0L) > 2 * 3600_000L) comeHome(context)
+        } else if (away(context) == USELESS) {
+            // his pantomime is long over (the app was gone before it could send him home)
+            if (now - p.getLong("since", 0L) > (n7.fidgetwidgets.useless.UselessGuest.LEN * 1000).toLong() + 5_000L) comeHome(context)
         } else if (away(context).isNotEmpty()) {
             if (Rules.returns(now, p.getLong("gameTap", 0L), placed(context, away(context)))) comeHome(context)
         } else if (waterPlaced(context) && hour in 9..22 && water.count(context) < water.goal(context) &&
             now - maxOf(water.drankAt(context), p.getLong("since", 0L)) > THIRST) {
             goTo(context, WATER)
         } else if (Rules.goes(now, hour, p.getLong("ghostTap", 0L), p.getLong("gameTap", 0L), p.getLong("since", 0L))) {
-            goTo(context, TICTAC)
+            // on his own: of the widgets that would have him now, the one he has not been to the longest (the owner,
+            // 01.12.2026). Help where you lose is not here: the games call him themselves (want), at once.
+            val open = OWN.filter { placed(context, it) && (it != USELESS || now - p.getLong("tap_$USELESS", 0L) > n7.fidgetwidgets.useless.UselessGuest.BORED_MS) }
+            Rules.pick(open.map { it to p.getLong("been_$it", 0L) })?.let { goTo(context, it) }
         }
         schedule(context)
     }
@@ -280,10 +316,11 @@ object Visits {
 
 /**
  * Glitch small, for a visit: body slices, tail and eyes of his current look, at ([x], [y]) = the top of his head's
- * centre, [s] times his size. [glitch] 0..1 scatters his lines; [joy] makes him bounce.
+ * centre, [s] times his size. [glitch] 0..1 scatters his lines; [joy] makes him bounce. [look]: a look of the widget he
+ * visits (his paper one in a paper world, the 3D one in a 3D world, the owner 30.11.2026) instead of his own.
  */
-fun Ink.miniGhost(context: Context, x: X, y: X, s: Float, t: X, glitch: X, alpha: X? = null) {
-    val look = GhostArt.look(Ghosts.style(context))
+fun Ink.miniGhost(context: Context, x: X, y: X, s: Float, t: X, glitch: X, alpha: X? = null, look: Int? = null) {
+    val look = GhostArt.look(look ?: Ghosts.style(context))
     val tailX = floatArrayOf(0f, 0.14f, -0.06f, 0.22f)
     at(x, y, null, k(s), k(s)) {
         for (kk in 3 downTo 0) {

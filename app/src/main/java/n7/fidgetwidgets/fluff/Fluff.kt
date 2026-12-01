@@ -211,7 +211,7 @@ object FluffDef : InkDef("fluff", 520f, 260f, FluffWidget::class.java, 1220, 447
     private class Art(val bg: Pic, val ground: Pic, val heaps: List<Pic>, val tufts: List<Pic>, val puff: Pic, val body: Pic, val wheel: Pic, val fill: Pic, val shadow: Pic,
         val ink: Int, val dim: Int, val accent: Int)
     /** The looks, in the order of the settings: each a folder of assets/fluff. */
-    val STYLES = listOf("nothing", "clay", "paper")
+    val STYLES = listOf("nothing", "paper")   // clay dropped by the owner, 30.11.2026 (a stored 1 or 2 now means paper)
     private val arts = HashMap<String, Art?>()
 
     private fun art(context: Context): Art? {
@@ -241,6 +241,9 @@ object FluffDef : InkDef("fluff", 520f, 260f, FluffWidget::class.java, 1220, 447
     }
 
     private fun Ink.pic(p: Pic, x: Float, y: Float, alpha: X? = null) = image(p.bmp, p.enc, x, y, p.w, p.h, alpha)
+    /** Glitch visiting takes this world's look: paper in the paper style, 3D (glossy) in the 3D one (the owner, 30.11.2026). */
+    private fun Ink.ghostHere(context: Context, x: X, y: X, s: Float, t: X, glitch: X, alpha: X? = null) =
+        miniGhost(context, x, y, s, t, glitch, alpha, if (STYLES[Fluffs.style(context)] == "paper") n7.fidgetwidgets.ghost.GhostArt.PAPER else n7.fidgetwidgets.ghost.GhostArt.GLOSS)
     private fun eqX(a: X, b: X): X = clamp01(1f - abs(a - b) * 2f)
 
     /** [week]: the best day of the week so far (the shelf's record); [guest]: Glitch is visiting and hides in the find's drift. */
@@ -294,7 +297,7 @@ object FluffDef : InkDef("fluff", 520f, 260f, FluffWidget::class.java, 1220, 447
         // ---- the find's own drift: Glitch's eyes peek over it while he hides; its fluff stirs; a glint now and then
         val mound = max(fd * 1.1f, hidden * 30f) * (1f - popping)
         gate(hidden * (1f - popping), 0f, 0f) {
-            miniGhost(context, fx, k(GROUND - 46f) + sin(t * 1.4f) * 2f, 0.42f, t, k(0f))
+            ghostHere(context, fx, k(GROUND - 46f) + sin(t * 1.4f) * 2f, 0.42f, t, k(0f))
         }
         if (a != null) { val p = a.heaps[1]; at(fx, k(GROUND + 3f) - mound, null, k(0.62f)) { pic(p, -p["tx"], -p["ty"]) } }
         else circle(fx, k(GROUND + 24f) - mound, k(22f), WHITE)
@@ -386,7 +389,7 @@ object FluffDef : InkDef("fluff", 520f, 260f, FluffWidget::class.java, 1220, 447
             }
         }
         gate(bal * window(bt, 0.6f, 2.8f), w / 2f, 84f) {
-            at(k(w / 2f), k(84f), null, spring(bt - 0.6f, 10f, 3f) * 0.4f + 1f) { words("ЧИСТО!", 0f, 0f, 34f, a?.accent ?: RED, anchor = 0f, bold = true) }
+            at(k(w / 2f), k(84f), null, spring(bt - 0.6f, 10f, 3f) * 0.4f + 1f) { words("ЧИСТО!", 0f, 0f, 34f, RED, anchor = 0f, bold = true) }
         }
 
         // ---- the egg: the sneeze, fluff flying at you
@@ -403,7 +406,7 @@ object FluffDef : InkDef("fluff", 520f, 260f, FluffWidget::class.java, 1220, 447
                 if (a != null) at(x, y, since * (60f + i * 9f), grow * (2f / a.puff.w)) { pic(a.puff, -a.puff.w / 2f, -a.puff.h / 2f) }
                 else circle(x, y, grow, if (i % 4 == 0) SOFT else WHITE)
             }
-            at(k(w / 2f), k(84f), null, spring(since, 10f, 3f) * 0.4f + 1f) { words("АПЧХИ!", 0f, 0f, 34f, a?.accent ?: RED, anchor = 0f, bold = true) }
+            at(k(w / 2f), k(84f), null, spring(since, 10f, 3f) * 0.4f + 1f) { words("АПЧХИ!", 0f, 0f, 34f, RED, anchor = 0f, bold = true) }
         }
 
         // ---- Glitch dug out: up he jumps all fluffy, shakes it off in a fan of fluff and flies home
@@ -413,7 +416,7 @@ object FluffDef : InkDef("fluff", 520f, 260f, FluffWidget::class.java, 1220, 447
             val shake = sin(fa * 46f) * 5f * window(fa, 0.6f, 1.5f)
             val gx = fx + shake + away * 240f
             val gy = k(GROUND - 46f) - jump - away * 170f + sin(fa * 6f) * 2f
-            miniGhost(context, gx, gy, 0.42f, t, k(0f))
+            ghostHere(context, gx, gy, 0.42f, t, k(0f))
             // the fluff on him: a coat at first, flung off in a fan as he shakes
             val q = Random(9)
             for (i in 0 until 12) {
