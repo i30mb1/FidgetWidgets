@@ -52,7 +52,8 @@ class LiquidService : Service(), SensorEventListener {
                        var goneAt: Long = 0L, var nextCall: Long = 0L)
     private val sands = HashMap<Int, Sand>()
     /** One seasick face per copy; made anew when the hero changes. */
-    private class Sick(val sim: Seasick, var shown: Boolean = false)
+    /** [armed]: a tap woke it, so the phone's shaking makes it sick until it throws up once (see [Seasick.shakeAlways]). */
+    private class Sick(val sim: Seasick, var shown: Boolean = false, var armed: Boolean = false)
     private val sicks = HashMap<Int, Sick>()
     private val sickScene = SickScene()
     private val shake = Shake()
@@ -81,6 +82,7 @@ class LiquidService : Service(), SensorEventListener {
     private val sickIds = Slow { SickWidget.ids(this) }
     private val hero = Slow { Seasick.hero(this) }
     private val sickHaptics = Slow { Seasick.haptics(this) }
+    private val sickShakeAlways = Slow { Seasick.shakeAlways(this) }
     /** The sand copy Glitch is visiting now (-1: none): asked of the visits once a second. */
     private val sandHost = Slow {
         val v = n7.fidgetwidgets.ghost.Visits
@@ -92,7 +94,7 @@ class LiquidService : Service(), SensorEventListener {
         val host = n7.fidgetwidgets.ghost.Visits.host(this, n7.fidgetwidgets.ghost.Visits.SAND)
         LiquidWidget.copies(this).firstOrNull { it.sand && it.provider == host }?.id ?: -1
     }
-    private fun forgetSlow() = listOf(copies, sandLook, sandHost, sandHome, waterLook, tankSensors, sickIds, hero, sickHaptics).forEach { it.forget() }
+    private fun forgetSlow() = listOf(copies, sandLook, sandHost, sandHome, waterLook, tankSensors, sickIds, hero, sickHaptics, sickShakeAlways).forEach { it.forget() }
 
     private val tick = object : Runnable {
         override fun run() {
@@ -144,9 +146,15 @@ class LiquidService : Service(), SensorEventListener {
             if (tankSensors.get(now)) n7.fidgetwidgets.aquarium.AquariumDef.sensed(context, ax, dt, frames)
             val hero = hero.get(now)
             val buzz = sickHaptics.get(now)
+            val shakeAlways = sickShakeAlways.get(now)
             for (id in sickIds.get(now)) {
                 val sick = sickOf(id, hero)
-                sick.sim.step(shake.x, shake.y, dt)
+                // the phone's shaking makes it sick always, or (the default) only after a tap on it, until it throws up once: a copy
+                // forgotten on another home screen page kept throwing up and buzzing in a pocket (the owner, 01.12.2026: the launcher
+                // had put extra copies on pages out of sight); the owner chooses in the settings
+                val shaken = shakeAlways || sick.armed
+                sick.sim.step(if (shaken) shake.x else 0f, if (shaken) shake.y else 0f, dt)
+                if (sick.sim.startedNow) sick.armed = false
                 if (buzz) SickHaptics.play(context, sick.sim)
                 // throwing up: over the whole screen too, when allowed and the home screen has told where the widget is
                 if (sick.sim.startedNow) {
@@ -155,7 +163,8 @@ class LiquidService : Service(), SensorEventListener {
                     val spot = n7.fidgetwidgets.engine.WidgetSpot.of(context, "sick$id")
                         ?: android.graphics.Rect(dm.widthPixels / 4, dm.heightPixels * 2 / 5, dm.widthPixels * 3 / 4, dm.heightPixels * 2 / 5 + dm.widthPixels / 2)
                     val (mx, my) = sick.sim.mouth()
-                    val shown = n7.fidgetwidgets.engine.ScreenFx.show(context, kind = "sick", every = 90f) { n7.fidgetwidgets.sick.SickSplash(spot, mx, my, (now % 100000).toInt()) }
+                    // over the screen every time (the owner, 01.12.2026: it was once in 90 s, then 30; "there is a switch to turn it off")
+                    val shown = n7.fidgetwidgets.engine.ScreenFx.show(context, kind = "sick") { n7.fidgetwidgets.sick.SickSplash(spot, mx, my, (now % 100000).toInt()) }
                     Log.i(TAG, "sick $id throws up, over the screen: $shown at $spot")
                 }
                 // A calm face looks the same frame after frame: do not send it again.
@@ -241,7 +250,7 @@ class LiquidService : Service(), SensorEventListener {
         forgetSlow()      // a tap or a change in the app: read the widgets and settings anew at once
         if (intent?.action == ACTION_POKE) {
             val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1)
-            if (id >= 0) sickOf(id, Seasick.hero(this)).sim.poke()
+            if (id >= 0) sickOf(id, Seasick.hero(this)).apply { sim.poke(); armed = true }
             n7.fidgetwidgets.engine.WidgetSpot.remember(this, "sick$id", intent.sourceBounds)
             Log.i(TAG, "poke $id at ${intent.sourceBounds}")
             return START_NOT_STICKY

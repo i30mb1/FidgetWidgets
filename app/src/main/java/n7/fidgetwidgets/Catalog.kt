@@ -645,7 +645,7 @@ object Catalog {
             sizes = listOf(WidgetSize("2×2", SickWidget::class.java, 1f)),
             picture = { context, _ -> SickScene().render(480, Seasick(Seasick.hero(context))) },
             liveView = { context, _ -> SickView(context, Seasick.hero(context), Seasick.haptics(context)) },
-            layoutKey = { Seasick.hero(it) to Seasick.haptics(it) },
+            layoutKey = { Triple(Seasick.hero(it), Seasick.haptics(it), Seasick.shakeAlways(it)) },
             // The live view takes the finger itself.
             catchTap = false,
             settings = { changed ->
@@ -658,6 +658,13 @@ object Catalog {
                 add(Ds.divider(context), top = 14, height = 1)
                 add(Ds.switchRow(context, "Вибрация", "Икает, когда мутит; рывки и шлепки, когда тошнит", Seasick.haptics(context)) {
                     Seasick.setHaptics(context, it)
+                    changed()
+                }, top = 12)
+                add(Ds.switchRow(context, "Мутит от тряски всегда",
+                    if (Seasick.shakeAlways(context)) "Трясёшь телефон — мутит, даже в кармане. Выключи, и тряска будет действовать только после тапа"
+                    else "Тряска действует только после тапа по лицу: один раз стошнит — и снова не замечает тряски до следующего тапа",
+                    Seasick.shakeAlways(context)) {
+                    Seasick.setShakeAlways(context, it)
                     changed()
                 }, top = 12)
                 screenFxRows("На весь экран", "Тошнит прямо на стекло телефона", changed)
@@ -916,8 +923,11 @@ private fun LinearLayout.screenFxFill(title: String, subtitle: String, exact: Bo
     if (exact) need("Будильники и напоминания", "чтобы стадо прибежало точно к концу таймера", fx.exactAllowed(context)) {
         try { context.startActivity(fx.exactIntent(context)) } catch (t: Throwable) { android.util.Log.w("ScreenFx", "no exact alarm page", t) }
     }
-    if (home) {
-        need("Данные об использовании", "чтобы знать, что открыт рабочий стол", fx.usageAllowed(context)) {
+    // over every app it shows without it, but only on the home screen does the finger play with the scene (wipe the sick,
+    // toss an animal): without usage access it cannot tell the home screen, and touches go through (the owner, 01.12.2026:
+    // "раньше можно было разводить жижу руками")
+    run {
+        need("Данные об использовании", if (home) "чтобы знать, что открыт рабочий стол" else "чтобы на рабочем столе можно было трогать пальцем", fx.usageAllowed(context)) {
             // before the system's page: what is read and why, in plain words (Google Play asks for this for sensitive access)
             android.app.AlertDialog.Builder(context, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle("Только на рабочем столе")

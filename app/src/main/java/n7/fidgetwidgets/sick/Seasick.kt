@@ -382,6 +382,9 @@ class Seasick(val hero: Int) {
         fun setHero(context: Context, value: Int) = prefs(context).edit().putInt("hero", value).apply()
         fun haptics(context: Context) = prefs(context).getBoolean("haptics", true)
         fun setHaptics(context: Context, value: Boolean) = prefs(context).edit().putBoolean("haptics", value).apply()
+        /** Shaking the phone makes the widget sick always; off (the default): only after a tap, until it throws up once. */
+        fun shakeAlways(context: Context) = prefs(context).getBoolean("shake_always", false)
+        fun setShakeAlways(context: Context, value: Boolean) = prefs(context).edit().putBoolean("shake_always", value).apply()
 
     }
 }
