@@ -449,7 +449,8 @@ object Catalog {
                     Real.setHaptics(context, "farm", it)
                     changed()
                 }, top = 12)
-                screenFxRows("Стадо на весь экран", "В конце животные сбегаются в загон со всего экрана", changed)
+                screenFxRows("Стадо на весь экран", "В конце животные сбегаются в загон со всего экрана", changed, exact = true)
+                n7.fidgetwidgets.real.Farm.restoreAlarm(context)   // back from the system's settings with a permission: the herd's alarm for a running timer
             },
         ),
         CatalogEntry(
@@ -847,13 +848,33 @@ object Catalog {
  * The rows for a moment drawn over the whole screen (engine/ScreenFx.kt), the same in every widget that has one: the
  * permission to draw over other apps, and where (only over the home screen, which needs usage access, or over any app).
  */
-private fun LinearLayout.screenFxRows(title: String, subtitle: String, changed: () -> Unit) {
+private fun LinearLayout.screenFxRows(title: String, subtitle: String, changed: () -> Unit, exact: Boolean = false) {
+    // the rows show and hide one another; they live in their own box and are laid out anew in it on every change
+    val box = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+    add(box, top = 0)
+    fun fill() {
+        box.removeAllViews()
+        box.screenFxFill(title, subtitle, exact) { fill(); changed() }
+    }
+    fill()
+}
+
+private fun LinearLayout.screenFxFill(title: String, subtitle: String, exact: Boolean, changed: () -> Unit) {
     val fx = n7.fidgetwidgets.engine.ScreenFx
     val permitted = fx.permitted(context)
-    add(Ds.switchRow(context, title, if (permitted) subtitle else "$subtitle. Нужно разрешение «Поверх других приложений»: включи Fidget Widgets и вернись", permitted) {
-        context.startActivity(fx.askIntent(context))
+    val on = permitted && fx.enabled(context)
+    val note = if (fx.enabled(context) && !permitted) "$subtitle. Нужно разрешение «Поверх других приложений»: включи Fidget Widgets и вернись" else subtitle
+    // off: just our own switch, no trip to the system's settings; on: the system's page only when the permission is missing
+    add(Ds.switchRow(context, title, note, on) { want ->
+        fx.setEnabled(context, want)
+        if (want && !permitted) try { context.startActivity(fx.askIntent(context)) } catch (t: Throwable) { android.util.Log.w("ScreenFx", "no overlay settings page", t) }
+        changed()
     }, top = 12)
-    if (!permitted) return
+    if (!on) return
+    // a moment at an exact time (the farm's herd): without exact alarms (off by default on Android 14+) it would never come
+    if (exact && !fx.exactAllowed(context)) add(Ds.link(context, "Чтобы стадо прибежало точно к концу таймера, нужно разрешение «Будильники и напоминания»") {
+        try { context.startActivity(fx.exactIntent(context)) } catch (t: Throwable) { android.util.Log.w("ScreenFx", "no exact alarm page", t) }
+    }, top = 4)
     add(Ds.label(context, "Где показывать"), top = 14)
     add(Ds.segmented(context, listOf("Только на рабочем столе", "Поверх всех приложений"), if (fx.everywhere(context)) 1 else 0) {
         fx.setEverywhere(context, it == 1)

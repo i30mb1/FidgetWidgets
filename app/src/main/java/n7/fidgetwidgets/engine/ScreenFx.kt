@@ -50,6 +50,21 @@ object ScreenFx {
     fun everywhere(context: Context) = prefs(context).getBoolean("everywhere", false)
     fun setEverywhere(context: Context, value: Boolean) = prefs(context).edit().putBoolean("everywhere", value).apply()
 
+    /** The person's own switch (the widgets' settings): turning it off needs no trip to the system's settings. */
+    fun enabled(context: Context) = prefs(context).getBoolean("enabled", true)
+    fun setEnabled(context: Context, value: Boolean) = prefs(context).edit().putBoolean("enabled", value).apply()
+
+    /** All that decides how the settings rows look: the page is laid out again when it changes (back from the system's settings). */
+    fun settingsKey(context: Context) = listOf(permitted(context), enabled(context), everywhere(context), usageAllowed(context), exactAllowed(context))
+
+    /** Exact alarms (Android 14+ has them off until the person turns them on): a moment at an exact time (the farm's herd) needs them. */
+    fun exactAllowed(context: Context): Boolean = try {
+        context.getSystemService(android.app.AlarmManager::class.java)?.canScheduleExactAlarms() == true
+    } catch (t: Throwable) { false }
+
+    fun exactIntent(context: Context) = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}"))
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
     /** The system lets this app read which app is open (usage access), which "only over the home screen" needs. */
     fun usageAllowed(context: Context): Boolean = try {
         val ops = context.getSystemService(android.app.AppOpsManager::class.java)
@@ -93,7 +108,7 @@ object ScreenFx {
      * another app ("everywhere"), letting every touch through to it.
      */
     fun allowed(context: Context): Boolean? {
-        if (!permitted(context)) return null
+        if (!enabled(context) || !permitted(context)) return null
         val power = context.getSystemService(PowerManager::class.java)
         val lock = context.getSystemService(KeyguardManager::class.java)
         if (power?.isInteractive != true || lock?.isKeyguardLocked == true || inCall(context)) return null

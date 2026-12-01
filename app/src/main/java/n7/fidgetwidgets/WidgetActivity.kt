@@ -185,7 +185,8 @@ open class WidgetActivity : Activity() {
      * out again only when that changed: building it anew every time shook the whole page (the owner, 30.11.2026).
      */
     private var placedKey: List<Boolean>? = null
-    private fun placedNow() = entry.sizes.map { n7.fidgetwidgets.ink.InkWidgets.placed(this, it.provider) }
+    private fun placedNow() = entry.sizes.map { n7.fidgetwidgets.ink.InkWidgets.placed(this, it.provider) } +
+        n7.fidgetwidgets.engine.ScreenFx.settingsKey(this)
     override fun onResume() {
         super.onResume()
         if (!::entry.isInitialized) return
