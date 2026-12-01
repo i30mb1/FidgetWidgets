@@ -38,6 +38,15 @@ class MainActivity : Activity() {
         publishPickerPictures()
         // votes that could not go out offline; and whether the feedback form is still open
         Feedback.sync(this)
+        // what was bought is checked against Play on every return (a purchase on another phone, a refund)
+        billing = Supporter.Billing(this) {}.also { it.connect() }
+    }
+
+    private var billing: Supporter.Billing? = null
+
+    override fun onPause() {
+        billing?.end(); billing = null
+        super.onPause()
     }
 
     private var tabPicked = false
@@ -47,7 +56,18 @@ class MainActivity : Activity() {
         val groups = listOf("Все") + Catalog.groups
         val fromTop = tabPicked; tabPicked = false
         Ds.screen(this, maxWidthDp = GALLERY_WIDTH, keepScroll = !fromTop) {
-            add(Ds.title(context, "Виджеты", "${Catalog.entries.size}"))
+            // the title, and at its end the coffee cup: the one purchase (Supporter.kt, the owner 01.12.2026)
+            add(LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                addView(Ds.title(context, "Виджеты", "${Catalog.entries.size}"), LinearLayout.LayoutParams(0, -2, 1f))
+                addView(Supporter.CupIcon(context).apply {
+                    contentDescription = "Угостить кофе"
+                    background = Ds.shape(Ds.PANEL, dp(Ds.CONTROL / 2f), Ds.STROKE, dp(1))
+                    setPadding(dp(10), dp(10), dp(10), dp(10))
+                    setOnClickListener { Supporter.showSheet(this@MainActivity) }
+                }, LinearLayout.LayoutParams(dp(Ds.CONTROL), dp(Ds.CONTROL)))
+            })
             add(
                 Ds.text(
                     context,

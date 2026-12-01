@@ -95,6 +95,9 @@ class CatalogEntry(
 }
 
 object Catalog {
+    /** Bumped when a paid choice for Glitch was tapped without the coffee: his page is laid out again, the choice goes back. */
+    var ghostLocked = 0
+
     /**
      * Built but not shown: the quick batch of 26.11 looked cheap next to the rest; each comes back
      * after its own redo (paper, fire, voxels…). Their receivers are switched off in the manifest too.
@@ -680,23 +683,30 @@ object Catalog {
             retired = listOf(WidgetSize("2×2", n7.fidgetwidgets.ghost.GhostWidget::class.java, 1f)),
             picture = { context, size -> (if (size.aspect < 1.5f) n7.fidgetwidgets.ghost.GhostDef else n7.fidgetwidgets.ghost.GhostWideDef).preview(context) },
             document = { context, size, _ -> (if (size.aspect < 1.5f) n7.fidgetwidgets.ghost.GhostDef else n7.fidgetwidgets.ghost.GhostWideDef).document(context, WidgetEngine.profile(), homeScreen = false) },
-            layoutKey = { n7.fidgetwidgets.ghost.Ghosts.style(it) },
+            layoutKey = { listOf(n7.fidgetwidgets.ghost.Ghosts.style(it), n7.fidgetwidgets.ghost.Ghosts.clock(it), Supporter.has(it), ghostLocked) },
             catchTap = false,
             settings = { changed ->
+                val G = n7.fidgetwidgets.ghost.Ghosts
+                val paid = Supporter.has(context)
                 // every look and clock is drawn ahead in the background, so switching does not stall the page
-                n7.fidgetwidgets.ghost.Ghosts.prewarm()
+                G.prewarm(context)
+                // a paid choice without the coffee opens the coffee sheet; the page is laid out again, so the choice goes back
+                fun locked() { (context as? android.app.Activity)?.let { a -> Supporter.showSheet(a) { ghostLocked++; changed() } } }
+                fun pickStyle(id: Int) { G.setStyle(context, id); G.resend(context); changed() }
+                fun pickClock(id: Int) { G.setClock(context, id); G.resend(context); changed() }
+                val style = G.style(context)
+                val clock = G.clock(context)
                 add(Ds.label(context, "Тема"))
-                add(Ds.segmented(context, n7.fidgetwidgets.ghost.Ghosts.STYLES, n7.fidgetwidgets.ghost.Ghosts.style(context)) {
-                    n7.fidgetwidgets.ghost.Ghosts.setStyle(context, it)
-                    n7.fidgetwidgets.ghost.Ghosts.resend(context)
-                    changed()
-                }, top = 8)
+                add(Ds.segmented(context, G.STYLES, G.STYLE_IDS.indexOf(style)) { pickStyle(G.STYLE_IDS[it]) }, top = 8)
+                add(Ds.segmented(context, G.PAID_STYLES, G.PAID_STYLE_IDS.indexOf(style)) { if (paid) pickStyle(G.PAID_STYLE_IDS[it]) else locked() }, top = 6)
                 add(Ds.label(context, "Часы за спиной"), top = 14)
-                add(Ds.segmented(context, n7.fidgetwidgets.ghost.Ghosts.CLOCKS, n7.fidgetwidgets.ghost.Ghosts.clock(context)) {
-                    n7.fidgetwidgets.ghost.Ghosts.setClock(context, it)
-                    n7.fidgetwidgets.ghost.Ghosts.resend(context)
-                    changed()
-                }, top = 8)
+                add(Ds.segmented(context, G.CLOCKS, if (clock < G.CLOCKS.size) clock else -1) { pickClock(it) }, top = 8)
+                add(Ds.segmented(context, G.PAID_CLOCKS, G.PAID_CLOCK_IDS.indexOf(clock)) { if (paid) pickClock(G.PAID_CLOCK_IDS[it]) else locked() }, top = 6)
+                add(Ds.text(context, if (paid) "Второй ряд тем и часов — спасибо за кофе." else "Второй ряд тем и часов и сценки — за кофе (чашка в галерее).", 12f, Ds.MUTED), top = 8)
+                add(Ds.divider(context), top = 14, height = 1)
+                add(Ds.switchRow(context, "Сценки", "Ловит минуту, ку-ку, жонглёр, прятки, сон на часах, пузырь", G.scenes(context)) {
+                    if (!paid) locked() else { G.setScenes(context, it); G.resend(context); changed() }
+                }, top = 14)
                 add(Ds.divider(context), top = 14, height = 1)
                 add(Ds.switchRow(context, "Вибрация", "Щелчок на тап и испуг", n7.fidgetwidgets.ghost.Ghosts.haptics(context)) {
                     n7.fidgetwidgets.ghost.Ghosts.setHaptics(context, it)

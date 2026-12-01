@@ -71,6 +71,8 @@ object GhostDef : GhostKind("ghost", 260f, GhostWidget::class.java, 1500, 4610)
 object GhostWideDef : GhostKind("ghostwide", 520f, GhostWideWidget::class.java, 1520, 4620)
 
 const val SCARE_LEN = 0.9f
+/** The looks cut into strips: they scatter into lines on a scare. */
+private val STRIPS = setOf(GhostArt.LINES, GhostArt.STATIC, GhostArt.GOLD, GhostArt.HOLO, GhostArt.NEG, GhostArt.NEON)
 const val EGG_LEN = 3.4f
 private const val NEED = 7
 private const val GAP = 0.8f
@@ -81,7 +83,6 @@ private const val GHOST_H = HB * U + 0.12f * U + 3 * 0.3f * U + BAR_H
 private val TAILX = floatArrayOf(0f, 0.14f, -0.06f, 0.22f)
 /** No card: the widget is see-through, Glitch hangs right on the wallpaper (the owner, 30.11.2026: no frame to be seen). */
 private const val BG = 0x00000000
-private val EYE = intArrayOf(0xFF0B1B2C.toInt(), 0xFF10131C.toInt(), 0xFF2A1240.toInt(), 0xFF05070C.toInt(), 0xFF2B2420.toInt())
 
 // ---- the drawing's numbers
 private object E {
@@ -138,12 +139,15 @@ open class GhostKind(key: String, wd: Float, provider: Class<*>, requestBase: In
     private fun draw(context: Context): Ink = Ink().apply {
         val style = Ghosts.style(context)
         val look = GhostArt.look(style)
-        val eye = EYE[style.coerceIn(0, EYE.size - 1)]
+        val eye = Ghosts.eye(style)
+        val glint = Ghosts.glint(style)
 
         val night = clamp01(step(k(25200f) - sec) + step(sec - 82800f))
         val sleep = if (still) k(0f) else night * step(ta - 30f)
         val bob = sin(t * 1.7f) * (k(4f) - sleep * 2.5f)
-        val g = 1f - smooth(sa / SCARE_LEN)
+        val clockLook = Ghosts.clock(context)
+        val sc = scenes(context, clockLook, sleep)
+        val g = clamp01(1f - smooth(sa / SCARE_LEN) + sc.fright)
         val g2 = g * g
         val scared = step(g - 0.1f)
         val lead = bx(0) - gx
@@ -166,36 +170,41 @@ open class GhostKind(key: String, wd: Float, provider: Class<*>, requestBase: In
         // leans into a flight, head first
         val lean = clamp(lead * -0.32f, -12f, 12f)
 
-        // ---- the clock behind him (off, scanlines, neon, dots); a still picture leaves it out, its time would go stale
-        val clockLook = Ghosts.clock(context)
-        if (clockLook != GhostClock.OFF && !still) clock(clockLook, lead)
+        // ---- the clock behind him; a still picture leaves it out, its time would go stale
+        if (clockLook == GhostClock.HANDS && !still) hands(1f - sc.onClock * 0.5f)
+        else if (clockLook != GhostClock.OFF && !still) clock(clockLook, lead, 1f - sc.onClock * 0.5f, sc.kick)
+        val px = sc.x
+        val py = sc.y
 
         // (a still picture, the app's tile or the launcher's list, always shows him: it is not a place he can be in)
         if (!still && !Visits.inside(context, provider)) { away(context); return@apply }
 
         // the floor shadow shrinks as the ghost rises
         gate(1f - hidden, restX, FLOOR) {
-            at(gx, k(FLOOR), null, (k(0.6f) + gy * 0.006f) * grow, k(0.16f) * grow) { circle(0f, 0f, 46f, 0x66000000) }
+            at(px, k(FLOOR), null, (k(0.6f) + py * 0.006f) * grow * (1f - sc.noShadow), k(0.16f) * grow * (1f - sc.noShadow)) { circle(0f, 0f, 46f, 0x66000000) }
         }
+
+        // the neon tube blinks now and then, like an old sign
+        val neonA: X? = if (style == GhostArt.NEON && !still) k(1f) - step(sin(t * 0.9f) - 0.97f) * 0.55f else null
 
         fun Ink.face(dx: X, dy: X) {
             // eyes follow the flight, and glance aside now and then on their own
             val glance = (step(sin(t * 0.55f) - 0.7f) - step(sin(t * 0.55f) * -1f - 0.7f)) * 4f * awake
-            val lookX = clamp(-lead * 0.15f + glance, -5f, 5f)
+            val lookX = clamp(-lead * 0.15f + glance + sc.lookX, -5f, 5f)
             val blink = window((t + 2f) % 4.3f, 0f, 0.14f)   // +2 s: a picture drawn at time 0 has its eyes open
-            val shut = (1f - blink * 0.85f) * (1f - sleep * 0.88f) * (1f - yawn * 0.6f)
+            val shut = (1f - blink * 0.85f) * (1f - sleep * 0.88f) * (1f - yawn * 0.6f) * (1f - sc.happy * 0.7f)
             val ew = U * 0.24f
             val eh = shut * (U * 0.42f) * (k(1f) + scared * 0.2f)
             for (s in listOf(-1f, 1f)) {
                 val ex = dx + lookX + s * U * 0.38f
-                val ey = dy + U * 1.05f
+                val ey = dy + U * 1.05f + sc.lookY - sc.happy * 3f
                 if (style == GhostArt.STATIC) box(ex - (ew / 2f + 2.5f), ey - eh / 2f - 2.5f, k(ew + 5f), eh + 5f, 8f, 0xFFF4F6F8.toInt())   // eyes need a clear patch on the noise
                 box(ex - ew / 2f, ey - eh / 2f, k(ew), eh, 6f, eye)
-                circle(ex - ew * 0.15f, ey - eh * 0.2f, (1f - blink) * (1f - sleep) * (ew * 0.2f), 0xFFFFFFFF.toInt())
+                circle(ex - ew * 0.15f, ey - eh * 0.2f, (1f - blink) * (1f - sleep) * (1f - sc.happy) * (ew * 0.2f), glint)
             }
-            val o = clamp01(scared + step(yawn - 0.05f))
+            val o = clamp01(scared + step(yawn - 0.05f) + sc.mouth)
             box(dx - U * 0.09f * (1f - o), dy + U * 1.4f, (1f - o) * (U * 0.18f), k(U * 0.05f), 1.3f, eye)
-            circle(dx, dy + U * 1.43f, scared * (U * 0.09f) + yawn * (U * 0.13f), eye)
+            circle(dx, dy + U * 1.43f, scared * (U * 0.09f) + yawn * (U * 0.13f) + sc.mouth * (U * 0.08f), eye)
         }
 
         fun Ink.tail(set: List<Sprite>, ox: X, oy: X, alpha: X?, scramble: Boolean) {
@@ -206,7 +215,7 @@ open class GhostKind(key: String, wd: Float, provider: Class<*>, requestBase: In
                 val y = by(kk) - gy + oy + (HB * U + 0.12f * U + kk * 0.3f * U)
                 val deg = if (style == GhostArt.PAPER) sin(t * 2.6f - kk.toFloat()) * 4f else null
                 val sx = if (style == GhostArt.SLIME) k(1f) + sin(t * 14f + kk.toFloat()) * (g * 0.18f) else k(1f)
-                at(x, y, deg, sx, k(1f)) { sprite(s, -s.w / 2f, -GhostArt.PAD, alpha) }
+                at(x, y, deg, sx, k(1f)) { sprite(s, -s.w / 2f, -GhostArt.PAD, alpha ?: neonA) }
             }
         }
 
@@ -215,17 +224,18 @@ open class GhostKind(key: String, wd: Float, provider: Class<*>, requestBase: In
                 val s = set[i]
                 val f = (i + 0.5f) / SLICES
                 var ox = lead * (f * f * 0.8f)
-                if (style == GhostArt.LINES || style == GhostArt.STATIC) ox = ox + sin(t * 61f + i * 7.3f) * (U * 0.55f) * g2
+                if (style in STRIPS) ox = ox + sin(t * 61f + i * 7.3f) * (U * 0.55f) * g2
+                if (style == GhostArt.HOLO) ox = ox + sin(t * 2f + i * 0.8f) * 1.6f
                 if (style == GhostArt.SLIME) ox = ox + sin(t * 16f - i * 0.9f) * 9f * g + sin(t * 3f - i * 0.6f) * 1f
                 if (i == 2) ox = ox + hic * 9f
                 if (i == 5) ox = ox - hic * 12f
-                at(ox, k(0f)) { sprite(s, -BODY_W / 2f, s.y0) }
+                at(ox, k(0f)) { sprite(s, -BODY_W / 2f, s.y0, neonA) }
             }
         }
 
         // ---- the ghost, scaled about its foot (it pops up from the floor after the egg; paper folds down to it)
         gate(1f - hidden, restX, FLOOR) {
-            at(gx, gy + bob + GHOST_H, lean * (1f - hidden), grow, grow * fold) { at(0f, -GHOST_H) {
+            at(px, py + bob + GHOST_H, lean * (1f - hidden) + sc.tilt, grow * sc.sx, grow * fold * sc.sy) { at(0f, -GHOST_H) {
                 if (style == GhostArt.RGB) {
                     val rb = look.rgbBodies!!
                     val rbars = look.rgbBars!!
@@ -249,8 +259,11 @@ open class GhostKind(key: String, wd: Float, provider: Class<*>, requestBase: In
                     }
                     face(k(0f), k(0f))
                 }
+                if (style == GhostArt.GOLD && !still) sparkles()
+                if (sc.on) bubble(sc)
             } }
         }
+        if (sc.on) { juggle(sc, px, py + bob); cuckooRings(sc, px, py + bob) }
 
         // ---- just home: "я дома!" over his head while he flies in and settles (only in a document made on coming home)
         if (startX > w) gate(window(V(E.ST), 0.6f, 3.2f), restX, REST_Y) {
@@ -264,7 +277,7 @@ open class GhostKind(key: String, wd: Float, provider: Class<*>, requestBase: In
         gate(sleep, restX, REST_Y) {
             for (i in 0 until 3) {
                 val p = (t * 0.35f + i / 3f) % 1f
-                at(gx + U * 0.7f + p * 26f + sin(p * 6f) * 4f, gy + bob - p * 40f, null, k(0.6f) + p * 0.6f) { words("z", 0f, 0f, 18f, 0xCCFFFFFF.toInt(), anchor = 0f, bold = true) }
+                at(px + U * 0.7f + p * 26f + sin(p * 6f) * 4f, py + bob + sc.onClock * 60f - p * 40f, null, k(0.6f) + p * 0.6f) { words("z", 0f, 0f, 18f, 0xCCFFFFFF.toInt(), anchor = 0f, bold = true) }
             }
         }
 
@@ -380,28 +393,51 @@ open class GhostKind(key: String, wd: Float, provider: Class<*>, requestBase: In
         return out
     }
 
-    /** hh:mm in one line on the wide card, hours over minutes on the square one. */
-    private fun Ink.clock(look: Int, lead: X) {
-        val wide = w > h * 1.5f
-        val face = GhostClock.face(look, if (wide) 150f else 112f)
-        val hh = floor(sec / 3600f)
-        val mm = floor((sec % 3600f) / 60f)
-        val ss = sec % 60f
-        val digits = listOf(floor(hh / 10f), hh % 10f, floor(mm / 10f), mm % 10f)
-        // where each digit's cell starts, and its row's top
+    /** Where each digit's cell starts and its row's top: hh:mm in one line on the wide card, hours over minutes on the square one. */
+    private fun cells(face: GhostClock.Face): Pair<FloatArray, FloatArray> {
         val xs = FloatArray(4); val ys = FloatArray(4)
-        if (wide) {
+        if (w > h * 1.5f) {
             val left = (w - (4 * face.adv + face.colonW)) / 2f
             for (p in 0 until 4) { xs[p] = left + p * face.adv + (if (p >= 2) face.colonW else 0f); ys[p] = 120f - face.h / 2f }
         } else {
             val left = (w - 2 * face.adv) / 2f
             for (p in 0 until 4) { xs[p] = left + (p % 2) * face.adv; ys[p] = (if (p < 2) 70f else 190f) - face.h / 2f }
         }
+        return xs to ys
+    }
+
+    private fun faceOf(look: Int) = GhostClock.face(look, if (w > h * 1.5f) 150f else 112f)
+
+    private fun digitsOf(s: X): List<X> {
+        val hh = floor(s / 3600f)
+        val mm = floor((s % 3600f) / 60f)
+        return listOf(floor(hh / 10f), hh % 10f, floor(mm / 10f), mm % 10f)
+    }
+
+    /**
+     * The clock behind him. [dim] dims it while he sleeps on it; [kick] (0..1, the coffee scene "catching the minute"):
+     * at the end of a minute the last digit is knocked away and the new one drops into its place.
+     */
+    private fun Ink.clock(look: Int, lead: X, dim: X, kick: X?) {
+        val wide = w > h * 1.5f
+        val face = faceOf(look)
+        val ss = sec % 60f
+        val digits = digitsOf(sec)
+        val (xs, ys) = cells(face)
         val fly = clamp01(abs(lead) / 12f)
         val tick = 1f - step((floor(ss) % 2f) - 0.5f)          // on for even seconds
         val flicker = 1f - window(ss, 0f, 0.5f) * step(sin(t * 55f)) * 0.7f
         val fall = smooth((ss - 58.8f) / 1.2f) * step(ss - 58.8f)
-        val alpha: X = when (look) { GhostClock.NEON -> flicker * 0.95f; GhostClock.DOTS -> (1f - fall) * 0.42f; else -> k(0.24f) }
+        // the glitch clock breaks up at the turn of a minute, and hiccups now and then on its own
+        val gk = if (look == GhostClock.GLITCH) n7.fidgetwidgets.ink.max(window(ss, 0f, 0.6f) * (1f - ss / 0.6f), window(t % 11.3f, 0f, 0.18f) * 0.6f) else k(0f)
+        val alpha: X = when (look) {
+            GhostClock.NEON -> flicker * 0.95f; GhostClock.DOTS -> (1f - fall) * 0.42f
+            GhostClock.SEGMENTS -> k(0.85f); GhostClock.FLIP -> k(0.62f); GhostClock.GLITCH -> gk * 0.3f + 0.3f
+            else -> k(0.24f)
+        } * dim
+        // a flip card turns over in the first 0.4 s of a minute, where its digit changed
+        val prev = if (look == GhostClock.FLIP) digitsOf((sec + 86399f) % 86400f) else null
+        val turn = clamp01(ss / 0.4f)
         for (p in 0 until 4) {
             val cx = xs[p] + face.adv / 2f
             var ox: X = k(0f)
@@ -413,19 +449,190 @@ open class GhostKind(key: String, wd: Float, provider: Class<*>, requestBase: In
                 ox = sin(gx * 0.06f + p * 1.7f) * 7f * near
             }
             if (look == GhostClock.DOTS) oy = fall * fall * (90f + p * 30f)
-            for (n in 0..9) pick(digits[p], n) { val g = face.glyphs[n]; at(ox, oy) { image(g.bmp, g.enc, xs[p] - face.pad, ys[p] - face.pad, g.w, g.h, alpha) } }
+            if (look == GhostClock.GLITCH) ox = sin(t * 61f + p * 2.1f) * gk * 18f
+            if (kick != null && p == 3) {
+                // knocked off to the right and up, then the new digit drops in from above with a little bounce
+                val out = clamp01((ss - 59.6f) / 0.4f) * step(ss - 59.6f)
+                val fallIn = clamp01(ss / 0.35f)
+                val drop = (1f - step(ss - 0.35f)) * (1f - fallIn * fallIn) * -(ys[p] + face.h + 10f) -
+                    window(ss, 0.35f, 0.47f) * sin(clamp01((ss - 0.35f) / 0.12f) * kotlin.math.PI.toFloat()) * 9f
+                ox = ox + out * kick * 190f
+                oy = oy + (out * -70f + drop) * kick
+            }
+            fun Ink.digit(d: X, a: X, set: List<Sprite>) { for (n in 0..9) pick(d, n) { val g = set[n]; image(g.bmp, g.enc, xs[p] - face.pad, ys[p] - face.pad, g.w, g.h, a) } }
+            if (prev != null) {
+                val flips = step(abs(digits[p] - prev[p]) - 0.5f) * (1f - step(ss - 0.4f))
+                only(1f - flips) { digit(digits[p], alpha, face.glyphs) }
+                only(flips) {
+                    // squashed about the hinge: the old card folds away, the new one unfolds
+                    val mid = ys[p] + face.h / 2f
+                    at(k(0f), k(mid), null, k(1f), abs(cos(turn * kotlin.math.PI.toFloat()))) { at(0f, -mid) {
+                        only(1f - step(turn - 0.5f)) { digit(prev[p], alpha, face.glyphs) }
+                        only(step(turn - 0.5f)) { digit(digits[p], alpha, face.glyphs) }
+                    } }
+                }
+            } else at(ox, oy) {
+                face.cyan?.let { c -> only(step(gk - 0.02f)) { at(gk * -6f, k(0f)) { digit(digits[p], gk * 0.7f, c) } } }
+                face.magenta?.let { m -> only(step(gk - 0.02f)) { at(gk * 6f, k(0f)) { digit(digits[p], gk * 0.7f, m) } } }
+                digit(digits[p], alpha, face.glyphs)
+            }
         }
         if (wide) {
             val g = face.glyphs[10]
-            val ca: X = if (look == GhostClock.LINES) tick * 0.24f else alpha
+            val ca: X = if (look == GhostClock.LINES || look == GhostClock.SEGMENTS) tick * alpha else alpha
             image(g.bmp, g.enc, xs[1] + face.adv - face.pad, ys[0] - face.pad, g.w, g.h, ca)
         }
         if (look == GhostClock.DOTS) {
             // one ultraviolet dot runs under the digits as the second hand
             val x0 = xs[0]; val x1 = xs[3] + face.adv
             val y = (if (wide) ys[0] + face.h else ys[2] + face.h) + 8f
-            circle(k(x0) + ss / 60f * (x1 - x0), k(y), k(3.4f) * (1f - fall), 0xFFC46BFF.toInt())
-            circle(k(x0) + ss / 60f * (x1 - x0), k(y), k(9f) * (1f - fall), 0x33B03DFF)
+            circle(k(x0) + ss / 60f * (x1 - x0), k(y), k(3.4f) * (1f - fall) * dim, 0xFFC46BFF.toInt())
+            circle(k(x0) + ss / 60f * (x1 - x0), k(y), k(9f) * (1f - fall) * dim, 0x33B03DFF)
+        }
+    }
+
+    /** The coffee clock with hands: a dial of the ghost's lines, hands as stacks of short bars, an ultraviolet dot for seconds. */
+    private fun Ink.hands(dim: X) {
+        val d = if (w > h * 1.5f) 236f else 220f
+        val dial = GhostClock.dial(d)
+        val cx = w / 2f; val cy = h / 2f
+        image(dial.bmp, dial.enc, cx - d / 2f, cy - d / 2f, d, d, dim)
+        val r = d / 2f - 2f
+        fun hand(deg: X, len: Float, n: Int, color: Int) = at(k(cx), k(cy), deg) {
+            for (j in 1..n) { val rr = len * j / n; val wd = 5f * (1f - j / n.toFloat() * 0.6f); box(-wd, -rr - len / n * 0.3f, wd * 2f, len / n * 0.6f, 1.5f, color) }
+        }
+        hand(sec / 43200f * 360f, r * 0.5f, 6, 0x80DCEBFF.toInt())
+        hand((sec % 3600f) / 3600f * 360f, r * 0.75f, 9, 0x61DCEBFF)
+        val a = (sec % 60f) / 60f * (2f * kotlin.math.PI.toFloat())
+        circle(k(cx) + sin(a) * (r * 0.96f), k(cy) - cos(a) * (r * 0.96f), dim * 10f, 0x33B03DFF)
+        circle(k(cx) + sin(a) * (r * 0.96f), k(cy) - cos(a) * (r * 0.96f), dim * 4f, 0xFFC46BFF.toInt())
+    }
+
+    // ---- the coffee scenes (Supporter, the owner 01.12.2026): all from the time and what the document already knows, no
+    // memory of their own (the ghost has 28 slots of 64, and slots cost the launcher as their square)
+
+    private class Scene(
+        val on: Boolean, val x: X, val y: X, val sx: X, val sy: X, val tilt: X, val lookX: X, val lookY: X, val happy: X, val mouth: X,
+        val fright: X, val noShadow: X, val onClock: X, val kick: X?, val juggle: X, val bubbleR: X, val pop: X, val popP: X,
+        val cuckoo: X, val hs: X, val hours: X,
+    )
+
+    private fun scenes(context: Context, clockLook: Int, sleep: X): Scene {
+        val zero = k(0f); val one = k(1f)
+        if (still || !Ghosts.scenes(context)) return Scene(false, gx, gy, one, one, zero, zero, zero, zero, zero, zero, zero, zero, null, zero, zero, zero, zero, zero, zero, zero)
+        val wide = w > h * 1.5f
+        val pi = kotlin.math.PI.toFloat()
+        val awake = 1f - sleep
+        val calm = 1f - window(et, 0f, EGG_LEN)          // not during the egg
+        val sm = sec % 60f
+        val hs = sec % 3600f
+        var x: X = gx; var y: X = gy
+        var sx = one; var sy = one; var tilt = zero; var lookX = zero; var lookY = zero; var happy = zero; var mouth = zero; var fright = zero; var noShadow = zero
+
+        // 1. catching the minute: at :57 he comes beside the last digit, at :59.6 knocks it away, the new one drops in, he is glad
+        val digital = clockLook != GhostClock.OFF && clockLook != GhostClock.HANDS && clockLook != GhostClock.FLIP
+        val kick = if (digital) awake * calm else null
+        if (kick != null) {
+            val face = faceOf(clockLook)
+            val (xs, _) = cells(face)
+            val cm = (step(sm - 57.5f) * smooth((sm - 57.5f) / 1.2f) + (1f - step(sm - 2f)) * (1f - smooth((sm - 0.6f) / 0.8f))) * kick
+            val dash = step(sm - 59.4f) * smooth((sm - 59.4f) / 0.2f) + (1f - step(sm - 0.6f)) * (1f - smooth(sm / 0.6f))
+            x = x + cm * (k(xs[3] + face.adv / 2f - 82f) + dash * 46f - x)
+            y = y + cm * (k(if (wide) REST_Y else 108f) - y)
+            sx = sx - window(sm, 59.58f, 59.75f) * cm * 0.16f
+            happy = happy + window(sm, 0.4f, 1.8f) * cm
+            lookX = lookX + cm * 4f
+        }
+
+        // 2. on their own every other minute at :20, while nobody touches him: juggling, hide and seek, the bubble
+        val q = sm - 20f
+        val turn = floor(sec / 60f) % 2f
+        val which = floor(sec / 120f) % 3f
+        val idle = step(ta - 20f) * awake * calm * (1f - turn) * window(q, 0f, 7f)
+        val s0 = idle * window(which, -0.5f, 0.5f)
+        val s1 = idle * window(which, 0.5f, 1.5f)
+        val s2 = idle * window(which, 1.5f, 2.5f)
+        val juggle = s0 * smooth(q / 0.5f) * (1f - smooth((q - 6.5f) / 0.5f))
+        lookY = lookY - juggle * 6f
+        val em = s1 * smooth(q / 0.4f) * (1f - smooth((q - 6.6f) / 0.4f))
+        val half = step(q - 3.5f)
+        val qq = q - half * 3.5f
+        val pk = smooth((qq - 0.4f) / 0.5f) * (1f - smooth((qq - 2.6f) / 0.5f))
+        val side = 1f - half * 2f
+        val hideX = (1f - half) * (k(w + 24f) - pk * 66f) + half * (k(-24f) + pk * 66f)
+        x = x + em * (hideX - x); y = y + em * (k(REST_Y + 10f) - y)
+        tilt = tilt - side * pk * em * 10f
+        lookX = lookX + em * (side * -3f + sin(qq * 9f) * 3f)
+        noShadow = noShadow + em
+        val grow = s2 * smooth(q / 3.2f) * (1f - step(q - 3.2f))
+        mouth = mouth + s2 * (1f - step(q - 3.9f))
+        fright = fright + s2 * window(q, 3.2f, 4.1f) * (1f - clamp01((q - 3.2f) / 0.9f))
+
+        // 3. cuckoo, at the top of each hour (after the minute was caught): he rises over the middle, one hop and ring per hour
+        val ce = window(hs, 3f, 9f) * smooth((hs - 3f) / 0.5f) * (1f - smooth((hs - 8.5f) / 0.5f)) * awake * calm
+        val hr = floor(sec / 3600f) % 12f
+        val hours = hr + (1f - step(hr - 0.5f)) * 12f
+        val beat = step(hs - 3.8f) * step(hours * 0.4f + 3.8f - hs)
+        val hop = abs(sin((hs - 3.8f) * (pi / 0.4f))) * beat
+        x = x + ce * (k(restX) - x); y = y + ce * (k(REST_Y - 22f) - y) - hop * ce * 7f
+        happy = happy + ce * beat
+        mouth = mouth + ce * beat
+
+        // 4. asleep on the clock: he lies down on the digits, flattened, breathing; the clock dims
+        val onClock = if (clockLook != GhostClock.OFF) sleep * smooth((ta - 30f) / 2f) else zero
+        y = y + onClock * (k((if (wide) 120f else 130f) - GHOST_H) - y)
+        sy = sy - onClock * (sin(t * 1.4f) * 0.03f + 0.45f)
+        sx = sx + onClock * 0.22f
+
+        return Scene(true, x, y, sx, sy, tilt, lookX, lookY, clamp01(happy), clamp01(mouth), fright, clamp01(noShadow), onClock, kick,
+            juggle, grow * (U * 0.85f), s2 * window(q, 3.2f, 3.8f), clamp01((q - 3.2f) / 0.6f), ce, hs, hours)
+    }
+
+    /** Gold: four glints that come and go on him (in his own frame, top centre at 0, 0). */
+    private fun Ink.sparkles() {
+        val spots = listOf(-30f to 18f, 28f to 40f, -18f to 72f, 34f to 98f)
+        spots.forEachIndexed { i, (sx, sy) ->
+            val r = clamp01(sin(t * 1.9f + i * 1.6f) * 3f - 2f) * 5.5f
+            box(k(sx) - r, k(sy - 0.7f), r * 2f, k(1.4f), 0.7f, 0xFFFFF8DC.toInt())
+            box(k(sx - 0.7f), k(sy) - r, k(1.4f), r * 2f, 0.7f, 0xFFFFF8DC.toInt())
+        }
+    }
+
+    /** The bubble of gum from his mouth, and its pop into flying lines (his frame). */
+    private fun Ink.bubble(sc: Scene) {
+        val r = sc.bubbleR
+        circle(k(0f), r * 0.92f + U * 1.43f, r, 0xD8B66BFF.toInt())
+        circle(r * -0.4f, r * 0.5f + U * 1.43f, r * 0.2f, 0xCCFFFFFF.toInt())
+        only(sc.pop) {
+            for (i in 0 until 12) {
+                val a = i * 0.52f + 0.3f
+                val d = sc.popP * (U * 3f)
+                val len = (1f - sc.popP) * 22f
+                box(d * kotlin.math.cos(a) - len * 0.5f, d * (kotlin.math.sin(a) * 0.7f) + U * 1.9f, len, k(3f), 1.5f, 0xFFCE78FF.toInt())
+            }
+        }
+    }
+
+    /** Three dots tossed over his head, one of them ultraviolet. */
+    private fun Ink.juggle(sc: Scene, x: X, y: X) {
+        only(step(sc.juggle - 0.01f)) {
+            for (i in 0 until 3) {
+                val ph = (t * 1.1f + i / 3f) % 1f
+                val side = 1f - (floor(t * 1.1f + i / 3f) % 2f) * 2f
+                // low arcs: above his head there is only some 60 units of card
+                val jx = x + side * (1f - ph * 2f) * (U * 0.75f)
+                val jy = y - sin(ph * kotlin.math.PI.toFloat()) * (U * 0.8f) - U * 0.1f
+                if (i == 0) circle(jx, jy, sc.juggle * 14f, 0x33B03DFF)
+                circle(jx, jy, sc.juggle * 6f, if (i == 0) 0xFFC46BFF.toInt() else 0xFFE8EEF5.toInt())
+            }
+        }
+    }
+
+    /** Cuckoo: a ring spreads from him at every hop, as many as the hour. */
+    private fun Ink.cuckooRings(sc: Scene, x: X, y: X) {
+        for (i in 0 until 12) {
+            val rp = (sc.hs - (3.8f + i * 0.4f)) / 0.9f
+            only(sc.cuckoo * window(rp, 0f, 1f) * step(sc.hours - (i + 0.5f))) { ring(x, y + 70f, rp * 110f + 36f, 2.5f, 0xB3C98BFF.toInt()) }
         }
     }
 
@@ -591,24 +798,61 @@ open class GhostKind(key: String, wd: Float, provider: Class<*>, requestBase: In
         for (x in listOf(0.3f, 1.0f, 1.4f)) out += "уходит $x" to e(c, 62f).also { it[E.ST] = x }
         out += "конец минуты" to e(c + 50f, 50f, -10f).also { it[E.SEC] = 10f * 3600f + 9f * 60f + 59.4f }
         for (x in listOf(0.3f, 0.7f, 0.95f, 1.3f, 1.8f, 2.15f, 2.6f)) out += "яйцо $x" to e(c, 62f, et = x)
+        // the coffee scenes (drawn only when bought): the time of day picks the scene, as in the document
+        if (Ghosts.scenes(context)) {
+            fun at(s: Float) = e(c, 62f).also { it[E.SEC] = s }
+            for (s in listOf(57.8f, 59.2f, 59.7f, 60.15f, 60.4f, 61f)) out += "минута $s" to at(36000f + s)
+            for (s in listOf(4.0f, 4.2f, 5.5f)) out += "ку-ку $s" to at(36000f + s)
+            for (s in listOf(21f, 23.3f)) out += "жонглёр $s" to at(36000f + s)
+            for (s in listOf(21.2f, 22.5f, 25.6f)) out += "прятки $s" to at(36120f + s)
+            for (s in listOf(22f, 23.1f, 23.4f, 23.7f)) out += "пузырь $s" to at(36240f + s)
+        }
         return out
     }
 }
 
 object Ghosts {
     private fun prefs(context: Context) = context.getSharedPreferences("ghost", Context.MODE_PRIVATE)
+    /** His looks in the settings, by name and GhostArt id; the paid ones are for whoever bought the coffee (Supporter). */
     val STYLES = listOf("Строки", "RGB", "Слайм", "Шум", "Бумага")
-    fun style(context: Context) = prefs(context).getInt("style", 0).coerceIn(0, STYLES.size - 1)
-    fun setStyle(context: Context, value: Int) = prefs(context).edit().putInt("style", value).apply()
+    val STYLE_IDS = listOf(GhostArt.LINES, GhostArt.RGB, GhostArt.SLIME, GhostArt.STATIC, GhostArt.PAPER)
+    val PAID_STYLES = listOf("Золото", "Голо", "Неон", "Негатив")
+    val PAID_STYLE_IDS = listOf(GhostArt.GOLD, GhostArt.HOLO, GhostArt.NEON, GhostArt.NEG)
+    /** The GhostArt id of his look; a paid one only while it is bought (a refund takes it back to the lines). */
+    fun style(context: Context): Int {
+        val s = prefs(context).getInt("style", 0)
+        return if (s in STYLE_IDS || (s in PAID_STYLE_IDS && n7.fidgetwidgets.Supporter.has(context))) s else GhostArt.LINES
+    }
+    fun setStyle(context: Context, id: Int) = prefs(context).edit().putInt("style", id).apply()
     fun haptics(context: Context) = prefs(context).getBoolean("haptics", true)
     fun setHaptics(context: Context, value: Boolean) = prefs(context).edit().putBoolean("haptics", value).apply()
     val CLOCKS = listOf("Выкл", "Строки", "Неон", "Точки")
+    val PAID_CLOCKS = listOf("Сегменты", "Табло", "Стрелки", "Сбой")
+    val PAID_CLOCK_IDS = listOf(GhostClock.SEGMENTS, GhostClock.FLIP, GhostClock.HANDS, GhostClock.GLITCH)
+    fun clock(context: Context): Int {
+        val c = prefs(context).getInt("clock", GhostClock.LINES)
+        return if (c in CLOCKS.indices || (c in PAID_CLOCK_IDS && n7.fidgetwidgets.Supporter.has(context))) c else GhostClock.LINES
+    }
+    fun setClock(context: Context, value: Int) = prefs(context).edit().putInt("clock", value).apply()
+    /** The coffee scenes (catching the minute, cuckoo, juggling, hide and seek, asleep on the clock, the bubble). */
+    fun scenes(context: Context) = n7.fidgetwidgets.Supporter.has(context) && prefs(context).getBoolean("scenes", true)
+    fun setScenes(context: Context, value: Boolean) = prefs(context).edit().putBoolean("scenes", value).apply()
+
+    /** His eyes and the glint in them, per look: dark on the light looks, light on the dark ones. */
+    fun eye(style: Int): Int = when (style) {
+        GhostArt.RGB -> 0xFF10131C.toInt(); GhostArt.SLIME -> 0xFF2A1240.toInt(); GhostArt.STATIC -> 0xFF05070C.toInt()
+        GhostArt.PAPER, GhostArt.GLOSS -> 0xFF2B2420.toInt(); GhostArt.GOLD -> 0xFF3A2405.toInt(); GhostArt.HOLO -> 0xFF1A1035.toInt()
+        GhostArt.NEON -> 0xFFF0DCFF.toInt(); GhostArt.NEG -> 0xFFF4F1FF.toInt(); else -> 0xFF0B1B2C.toInt()
+    }
+    fun glint(style: Int): Int = when (style) { GhostArt.NEON -> 0xFFB03DFF.toInt(); GhostArt.NEG -> 0xFF0E0C16.toInt(); else -> 0xFFFFFFFF.toInt() }
 
     /** Draws every look's sprites and every clock face in the background (each is drawn once, then kept). */
-    fun prewarm() {
+    fun prewarm(context: Context) {
+        val paid = n7.fidgetwidgets.Supporter.has(context)
         kotlin.concurrent.thread(name = "ghost-prewarm", priority = Thread.MIN_PRIORITY) {
-            for (s in STYLES.indices) GhostArt.look(s)
+            for (s in STYLE_IDS + (if (paid) PAID_STYLE_IDS else emptyList())) GhostArt.look(s)
             for (c in 1 until CLOCKS.size) for (h in listOf(150f, 112f)) GhostClock.face(c, h)
+            if (paid) for (c in PAID_CLOCK_IDS) if (c != GhostClock.HANDS) for (h in listOf(150f, 112f)) GhostClock.face(c, h)
         }
     }
 
@@ -617,6 +861,4 @@ object Ghosts {
         val app = context.applicationContext
         kotlin.concurrent.thread(name = "ghost-resend") { GhostDef.refresh(app); GhostWideDef.refresh(app) }
     }
-    fun clock(context: Context) = prefs(context).getInt("clock", GhostClock.LINES).coerceIn(0, CLOCKS.size - 1)
-    fun setClock(context: Context, value: Int) = prefs(context).edit().putInt("clock", value).apply()
 }

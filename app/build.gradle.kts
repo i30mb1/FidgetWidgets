@@ -31,8 +31,8 @@ android {
         applicationId = "n7.fidgetwidgets"
         minSdk = 30
         targetSdk = 37
-        versionCode = 4
-        versionName = "1.1"
+        versionCode = 5
+        versionName = "1.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -89,6 +89,8 @@ dependencies {
     implementation(libs.remote.creation)
     implementation(libs.remote.player.core)
     implementation(libs.remote.player.view)
+    // the one purchase, "Supporter" (Supporter.kt), the same as in the other n7 apps
+    implementation("com.android.billingclient:billing:9.1.0")
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)

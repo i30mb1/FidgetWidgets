@@ -48,6 +48,11 @@ object GhostArt {
     const val PAPER = 4
     /** Not one of his own looks in the settings: the one he takes when he visits a widget drawn in 3D (the owner, 30.11.2026). */
     const val GLOSS = 5
+    /** For whoever bought the coffee (Supporter, the owner 01.12.2026): gold, hologram, neon tube, negative. */
+    const val GOLD = 6
+    const val HOLO = 7
+    const val NEON = 8
+    const val NEG = 9
 
     private val cache = HashMap<Int, Look>()
 
@@ -63,6 +68,10 @@ object GhostArt {
         STATIC -> Look(List(3) { f -> slices(body { cv -> staticBody(cv, f) }) }, List(3) { f -> List(4) { k -> bar(k, 1f) { cv, w, h -> staticBar(cv, w, h, f * 7 + k) } } })
         SLIME -> Look(listOf(slices(body(::slimeBody))), listOf(List(4) { k -> bar(k, 1.25f) { cv, w, h -> slimeBar(cv, w, h) } }))
         PAPER -> Look(listOf(slices(body(::paperBody))), listOf(List(4) { k -> bar(k, 1f) { cv, w, h -> paperBar(cv, w, h, k) } }))
+        GOLD -> Look(listOf(slices(body(::goldBody))), listOf(List(4) { k -> bar(k, 1f) { cv, w, h -> goldBar(cv, w, h) } }))
+        HOLO -> Look(listOf(slices(body(::holoBody))), listOf(List(4) { k -> bar(k, 1f) { cv, w, h -> holoBar(cv, w, h, k) } }))
+        NEON -> Look(listOf(slices(body(::neonBody))), listOf(List(4) { k -> bar(k, 1f) { cv, w, h -> neonBar(cv, w, h) } }))
+        NEG -> Look(listOf(slices(body(::negBody))), listOf(List(4) { k -> bar(k, 1f) { cv, w, h -> negBar(cv, w, h) } }))
         GLOSS -> Look(listOf(slices(body(::glossBody))), listOf(List(4) { k -> bar(k, 1.15f) { cv, w, h -> glossBar(cv, w, h) } }))
         else -> Look(listOf(slices(body(::linesBody))), listOf(List(4) { k -> bar(k, 1f) { cv, w, h -> linesBar(cv, w, h) } }))
     }
@@ -301,4 +310,91 @@ object GhostArt {
         cv.drawRoundRect(r, h / 2f, h / 2f, paint().apply { shader = LinearGradient(0f, 0f, 0f, h, intArrayOf(GLOSS_LIT, GLOSS_MID, GLOSS_DARK), floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP) })
         cv.drawRoundRect(RectF(h * 0.4f, h * 0.14f, w * 0.55f, h * 0.38f), h * 0.12f, h * 0.12f, paint().apply { color = 0x99FFFFFF.toInt() })
     }
+
+    // ---- gold: polished metal, lit from the upper left (the glints that come and go are drawn live by the widget)
+
+    private val GOLD_RAMP = intArrayOf(0xFFFFF7D6.toInt(), 0xFFFFD45A.toInt(), 0xFFD99A1E.toInt(), 0xFF8A5A0C.toInt())
+
+    private fun goldFill(cv: Canvas, p: Path, x0: Float, y0: Float, w: Float, h: Float) {
+        glow(cv, p, 0xA0FFBE3C.toInt(), 8f)
+        cv.drawPath(p, paint().apply { shader = LinearGradient(x0, y0, x0 + w * 0.9f, y0 + h * 1.5f, GOLD_RAMP, floatArrayOf(0f, 0.35f, 0.7f, 1f), Shader.TileMode.CLAMP) })
+    }
+
+    private fun goldBody(cv: Canvas) {
+        val p = stripsPath()
+        goldFill(cv, p, PAD, PAD, 2 * U, HB * U)
+        cv.save(); cv.clipPath(p)
+        cv.drawCircle(PAD + U * 0.6f, PAD + U * 0.55f, U * 0.75f, paint().apply { shader = RadialGradient(PAD + U * 0.6f, PAD + U * 0.55f, U * 0.75f, 0xEEFFFFFF.toInt(), 0x00FFFFFF, Shader.TileMode.CLAMP) })
+        // a diagonal sheen across the strips and a warm shade on the right
+        val sheen = Path().apply { moveTo(PAD + U * 1.05f, PAD); lineTo(PAD + U * 1.35f, PAD); lineTo(PAD + U * 0.75f, PAD + HB * U); lineTo(PAD + U * 0.45f, PAD + HB * U); close() }
+        cv.drawPath(sheen, paint().apply { color = 0x66FFFFFF })
+        cv.drawOval(RectF(PAD + U * 1.45f, PAD + U * 0.1f, PAD + U * 2.45f, PAD + U * 2.7f), paint().apply { color = 0x406A3A00 })
+        cv.restore()
+    }
+
+    private fun goldBar(cv: Canvas, w: Float, h: Float) = goldFill(cv, Path().apply { addRoundRect(RectF(0f, 0f, w, h * 0.8f), 1.5f, 1.5f, Path.Direction.CW) }, 0f, 0f, w, h)
+
+    // ---- hologram: every strip its own colour, a rainbow running down him
+
+    private fun hue(hDeg: Float, s: Float, v: Float) = Color.HSVToColor(floatArrayOf(((hDeg % 360f) + 360f) % 360f, s, v))
+
+    private fun holoStrip(cv: Canvas, l: Float, t: Float, r: Float, b: Float, hDeg: Float) {
+        cv.drawRect(l, t, r, b, paint().apply { shader = LinearGradient(l, 0f, r, 0f, intArrayOf(hue(hDeg, 0.55f, 1f), hue(hDeg + 60f, 0.25f, 1f), hue(hDeg + 130f, 0.55f, 1f)), null, Shader.TileMode.CLAMP) })
+    }
+
+    private fun holoBody(cv: Canvas) {
+        glow(cv, stripsPath(), 0x80A0C8FF.toInt(), 8f)
+        val su = U / 8.5f
+        var y = 0f; var i = 0
+        while (y < HB * U - 0.5f) {
+            val w = hw(y + su / 2f)
+            holoStrip(cv, PAD + U - w, PAD + y, PAD + U + w, PAD + y + su * 0.66f, 200f + i * 16f)
+            y += su; i++
+        }
+        val p = stripsPath()
+        cv.save(); cv.clipPath(p)
+        cv.drawCircle(PAD + U * 0.6f, PAD + U * 0.6f, U * 0.7f, paint().apply { shader = RadialGradient(PAD + U * 0.6f, PAD + U * 0.6f, U * 0.7f, 0xB3FFFFFF.toInt(), 0x00FFFFFF, Shader.TileMode.CLAMP) })
+        cv.restore()
+    }
+
+    private fun holoBar(cv: Canvas, w: Float, h: Float, k: Int) {
+        glow(cv, Path().apply { addRect(0f, 0f, w, h * 0.8f, Path.Direction.CW) }, 0x80A0C8FF.toInt(), 6f)
+        holoStrip(cv, 0f, 0f, w, h * 0.8f, 200f + (13 + k * 2) * 16f)
+    }
+
+    // ---- neon: only the outline, a bent glass tube glowing ultraviolet
+
+    private fun tube(cv: Canvas, p: Path) {
+        cv.drawPath(p, paint().apply { color = 0x1AB03DFF })
+        val pen = paint().apply { style = Paint.Style.STROKE; strokeJoin = Paint.Join.ROUND; strokeCap = Paint.Cap.ROUND }
+        pen.strokeWidth = 7f; pen.color = 0xFFB03DFF.toInt(); pen.maskFilter = BlurMaskFilter(7f, BlurMaskFilter.Blur.NORMAL); cv.drawPath(p, pen)
+        pen.strokeWidth = 4f; pen.maskFilter = BlurMaskFilter(2.5f, BlurMaskFilter.Blur.NORMAL); cv.drawPath(p, pen)
+        pen.maskFilter = null; pen.strokeWidth = 2.6f; pen.color = 0xFFE3B8FF.toInt(); cv.drawPath(p, pen)
+        pen.strokeWidth = 1f; pen.color = 0xCCFFFFFF.toInt(); cv.drawPath(p, pen)
+    }
+
+    private fun neonBody(cv: Canvas) = tube(cv, bodyPath())
+
+    private fun neonBar(cv: Canvas, w: Float, h: Float) = tube(cv, Path().apply { addRoundRect(RectF(1.5f, 1.5f, w - 1.5f, h - 1.5f), h / 2f, h / 2f, Path.Direction.CW) })
+
+    // ---- negative: a dark Glitch for light wallpapers, where the white looks hardly show
+
+    private fun negFill(cv: Canvas, p: Path, x0: Float, y0: Float, w: Float, h: Float) {
+        cv.save(); cv.translate(-1.8f, 0f); cv.drawPath(p, paint().apply { color = 0x8C0096D2.toInt() }); cv.restore()
+        cv.save(); cv.translate(1.8f, 0f); cv.drawPath(p, paint().apply { color = 0x80DC1E8C.toInt() }); cv.restore()
+        cv.drawPath(p, paint().apply {
+            shader = LinearGradient(x0, y0, x0 + w, y0 + h * 1.4f, 0xFF3A3550.toInt(), 0xFF0E0C16.toInt(), Shader.TileMode.CLAMP)
+            setShadowLayer(2.5f * SC, 0f, 1.5f * SC, 0x59140A28)
+        })
+    }
+
+    private fun negBody(cv: Canvas) {
+        val p = stripsPath()
+        negFill(cv, p, PAD, PAD, 2 * U, HB * U)
+        cv.save(); cv.clipPath(p)
+        cv.drawCircle(PAD + U * 0.6f, PAD + U * 0.6f, U * 0.7f, paint().apply { shader = RadialGradient(PAD + U * 0.6f, PAD + U * 0.6f, U * 0.7f, 0x40FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP) })
+        cv.restore()
+    }
+
+    private fun negBar(cv: Canvas, w: Float, h: Float) = negFill(cv, Path().apply { addRoundRect(RectF(0f, 0f, w, h * 0.8f), 1.5f, 1.5f, Path.Direction.CW) }, 0f, 0f, w, h)
 }
