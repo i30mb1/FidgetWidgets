@@ -25,11 +25,12 @@ import n7.fidgetwidgets.ink.times
  *    ~3 minutes while the screen is on (the alarm does not wake the phone), in the daytime (8-23 h), if nobody has
  *    touched him for 3 minutes, the game has not been played for a minute (a fresh document starts a new board, so a
  *    game in progress is never cut), and his last visit began at least 3 minutes ago; of the widgets that would have
- *    him ([OWN]), he picks the one he has not been to the longest;
+ *    him ([Come.OWN], [Come.BORED]), he picks the one he has not been to the longest;
  *  - the condition (the owner's idea): three losses to the tic-tac-toe bot in a row, and Glitch comes to play instead
  *    of it and gives in.
  * When he comes back: you beat him (he is glad and flies home), a tap on the sign in his own widget, or after
- * 12 minutes without a move in the game.
+ * [STAY_IDLE] without a touch in the widget he visits: he stays as long as you play with him, not a minute longer
+ * (the owner, 01.12.2026: «чтобы было много интерактива»; it was 12 minutes, and nothing else happened meanwhile).
  *
  * While away, his own widget shows an empty room with a sign; the game draws him instead of its bot. Both are new
  * documents sent by the app (what is in a document's memory cannot be changed from outside); the score of the game
@@ -47,27 +48,52 @@ object Visits {
     const val SAND = "sand"
     /** The useless machine: he comes to a bored one and plays with its lever (useless/UselessGuest.kt). */
     const val USELESS = "useless"
+    /** «Маршрут»: after two mistakes in a row he shows the path first (help). */
+    const val ROUTE = "route"
+    /** «Флип ботл»: after three throws that did not stand he sits inside as the water and stands the next one (help). */
+    const val BOTTLE = "bottle"
+    /** «Лопай пузырьки»: a bored one; he hides in a bubble until it is popped. */
+    const val BUBBLES = "bubbles"
+    /** «Спиннер»: a bored one; he rides a blade until a fast spin blows him off. */
+    const val SPINNER = "spinner"
+    /** «Трещины»: a bored one; he peeks through a crack, squeezes out and sews it up. */
+    const val CRACK = "crack"
 
-    /** A widget he can visit: its key, the sign in his own widget meanwhile, its two sizes, how to send it again. */
-    private class Spot(val key: String, val sign: String, val wide: Class<*>, val square: Class<*>, val send: (Context) -> Unit)
+    /**
+     * Every widget he visits, in one place: to connect a new one, add its line here (see [Place]) and, in the widget
+     * itself, draw him only while [at] (game, provider) holds, call [touch] on taps, [want] when the player needs help,
+     * and [comeHomeLater] when his part is over.
+     */
     private val SPOTS = listOf(
-        Spot(TICTAC, "ушёл в крестики-нолики", n7.fidgetwidgets.tictac.TicTacWidget::class.java, n7.fidgetwidgets.tictac.TicTacSqWidget::class.java) {
+        Place(TICTAC, "ушёл в крестики-нолики", n7.fidgetwidgets.tictac.TicTacWidget::class.java, n7.fidgetwidgets.tictac.TicTacSqWidget::class.java, Come.OWN) {
             n7.fidgetwidgets.tictac.TicTacDef.refresh(it); n7.fidgetwidgets.tictac.TicTacSqDef.refresh(it) },
-        Spot(WATER, "ушёл к воде", n7.fidgetwidgets.water.WaterWidget::class.java, n7.fidgetwidgets.water.WaterSqWidget::class.java) {
+        Place(WATER, "ушёл к воде", n7.fidgetwidgets.water.WaterWidget::class.java, n7.fidgetwidgets.water.WaterSqWidget::class.java, Come.HELP) {
             n7.fidgetwidgets.water.WaterDef.refresh(it); n7.fidgetwidgets.water.WaterSqDef.refresh(it) },
-        Spot(TOWER, "ушёл строить башню", n7.fidgetwidgets.tower.TowerWidget::class.java, n7.fidgetwidgets.tower.TowerSqWidget::class.java) {
+        Place(TOWER, "ушёл строить башню", n7.fidgetwidgets.tower.TowerWidget::class.java, n7.fidgetwidgets.tower.TowerSqWidget::class.java, Come.HELP) {
             n7.fidgetwidgets.tower.TowerDef.refresh(it); n7.fidgetwidgets.tower.TowerSqDef.refresh(it) },
-        Spot(MINES, "ушёл к сапёру", n7.fidgetwidgets.mines.MinesWidget::class.java, n7.fidgetwidgets.mines.MinesSqWidget::class.java) {
+        Place(MINES, "ушёл к сапёру", n7.fidgetwidgets.mines.MinesWidget::class.java, n7.fidgetwidgets.mines.MinesSqWidget::class.java, Come.HELP) {
             n7.fidgetwidgets.mines.MinesDef.refresh(it); n7.fidgetwidgets.mines.MinesSqDef.refresh(it) },
-        Spot(RUNNER, "ушёл на пробежку", n7.fidgetwidgets.runner.RunnerWidget::class.java, n7.fidgetwidgets.runner.RunnerWidget::class.java) {
+        Place(RUNNER, "ушёл на пробежку", n7.fidgetwidgets.runner.RunnerWidget::class.java, n7.fidgetwidgets.runner.RunnerWidget::class.java, Come.HELP) {
             n7.fidgetwidgets.runner.RunnerDef.refresh(it) },
-        Spot(CATCH, "держит табло 6-7", n7.fidgetwidgets.catch67.Catch67Widget::class.java, n7.fidgetwidgets.catch67.Catch67SqWidget::class.java) {
+        Place(CATCH, "держит табло 6-7", n7.fidgetwidgets.catch67.Catch67Widget::class.java, n7.fidgetwidgets.catch67.Catch67SqWidget::class.java, Come.HELP) {
             n7.fidgetwidgets.catch67.Catch67Def.refresh(it); n7.fidgetwidgets.catch67.Catch67SqDef.refresh(it) },
-        Spot(SAND, "ищет клад в песке", n7.fidgetwidgets.liquid.LiquidWideWidget::class.java, n7.fidgetwidgets.liquid.LiquidWidget::class.java) {
+        Place(SAND, "ищет клад в песке", n7.fidgetwidgets.liquid.LiquidWideWidget::class.java, n7.fidgetwidgets.liquid.LiquidWidget::class.java, Come.HELP,
+            open = { n7.fidgetwidgets.liquid.MatterSettings.isSand(it) }) {
             n7.fidgetwidgets.liquid.LiquidWidget.refresh(it) },
-        Spot(USELESS, "играет с машиной", n7.fidgetwidgets.useless.UselessWidget::class.java, n7.fidgetwidgets.useless.UselessWidget::class.java) {
+        Place(USELESS, "играет с машиной", n7.fidgetwidgets.useless.UselessWidget::class.java, n7.fidgetwidgets.useless.UselessWidget::class.java, Come.BORED,
+            stay = (n7.fidgetwidgets.useless.UselessGuest.LEN * 1000).toLong() + 5_000L) {
             n7.fidgetwidgets.useless.UselessWidget.refresh(it) },
-        Spot(FLUFF, "прячется в пуху", n7.fidgetwidgets.fluff.FluffWidget::class.java, n7.fidgetwidgets.fluff.FluffWidget::class.java) {
+        Place(ROUTE, "показывает маршрут", n7.fidgetwidgets.route.RouteWidget::class.java, n7.fidgetwidgets.route.RouteSqWidget::class.java, Come.HELP, stay = 3 * 60_000L) {
+            n7.fidgetwidgets.route.RouteDef.refresh(it); n7.fidgetwidgets.route.RouteSqDef.refresh(it) },
+        Place(BOTTLE, "сидит в бутылке", n7.fidgetwidgets.bottle.BottleWidget::class.java, n7.fidgetwidgets.bottle.BottleWidget::class.java, Come.HELP, stay = 3 * 60_000L) {
+            n7.fidgetwidgets.bottle.BottleWidget.refresh(it) },
+        Place(BUBBLES, "прячется в пузырьке", n7.fidgetwidgets.bubbles.BubbleWidget::class.java, n7.fidgetwidgets.bubbles.BubbleWidget::class.java, Come.BORED, stay = 80_000L) {
+            n7.fidgetwidgets.bubbles.BubbleWidget.refresh(it) },
+        Place(SPINNER, "катается на спиннере", n7.fidgetwidgets.spinner.SpinnerWidget::class.java, n7.fidgetwidgets.spinner.SpinnerWidget::class.java, Come.BORED, stay = 80_000L) {
+            n7.fidgetwidgets.spinner.SpinnerWidget.refresh(it) },
+        Place(CRACK, "зашивает трещины", n7.fidgetwidgets.crack.CrackWidget::class.java, n7.fidgetwidgets.crack.CrackWidget::class.java, Come.BORED, stay = 80_000L) {
+            n7.fidgetwidgets.crack.CrackWidget.refresh(it) },
+        Place(FLUFF, "прячется в пуху", n7.fidgetwidgets.fluff.FluffWidget::class.java, n7.fidgetwidgets.fluff.FluffWidget::class.java, Come.HELP) {
             n7.fidgetwidgets.fluff.FluffDef.refresh(it) },
     )
     private fun spot(game: String) = SPOTS.first { it.key == game }
@@ -75,12 +101,18 @@ object Visits {
     const val THIRST = 3 * 3600_000L
     const val ACTION_TICK = "n7.fidgetwidgets.ghost.VISIT_TICK"
     private const val REQUEST = 1540
-    private const val EVERY = 3 * 60_000L
-    const val IDLE_GHOST = 3 * 60_000L
+    /** How often the alarm looks (the owner, 01.12.2026: «раз в 2 минуты, если есть куда»). */
+    private const val EVERY = 2 * 60_000L
+    const val IDLE_GHOST = 2 * 60_000L
     const val IDLE_GAME = 60_000L
-    /** Between two visits of his own (the owner, 01.12.2026: «надо все в 3 минуты делать»; was 10). */
-    const val GAP = 3 * 60_000L
-    const val STAY_IDLE = 12 * 60_000L
+    /** Between two visits of his own (the owner, 01.12.2026: first «все в 3 минуты», then «раз в 2 минуты»; was 10). */
+    const val GAP = 2 * 60_000L
+    /** A [Come.BORED] widget left untouched this long would have him (the board of 01.12.2026: «не трогали 3 минуты»). */
+    const val BORED_MS = 3 * 60_000L
+    /** Untouched this long, a visit is over: he goes home and is free for the next one (was 12 minutes). */
+    const val STAY_IDLE = 90_000L
+    /** At home at least this long between two visits of his own: his own widget gets him too. */
+    const val HOME_REST = 45_000L
 
     private fun prefs(context: Context) = context.getSharedPreferences("ghost_visits", Context.MODE_PRIVATE)
 
@@ -119,7 +151,7 @@ object Visits {
     fun want(context: Context, game: String) {
         val here = away(context)
         val now = System.currentTimeMillis()
-        if (Rules.goes(now, game, here, prefs(context).getLong("tap_$here", 0L)).isEmpty()) return
+        if (Rules.goes(now, game, here, prefs(context).getLong("tap_$here", 0L), prefs(context).getLong("since", 0L)).isEmpty()) return
         if (here.isEmpty()) return goTo(context, game)
         if (!ghostPlaced(context) || !placed(context, game)) return
         prefs(context).edit().putString("away", game).putLong("since", now).putLong("gameTap", now).putLong("been_$game", now).apply()
@@ -132,8 +164,6 @@ object Visits {
         if (java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) in 8..22) want(context, game)
     }
 
-    /** Where he goes on his own (the others he visits only when called: a lost game, a buried grain, thirst). */
-    private val OWN = listOf(TICTAC, USELESS)
 
     /** The rules alone, without the phone (tested in VisitRulesTest). */
     object Rules {
@@ -152,15 +182,19 @@ object Visits {
         }
         const val LOSSES = 3
 
-        /** Time to go on his own. All times in ms; [hour] of the day. */
-        fun goes(now: Long, hour: Int, ghostTap: Long, gameTap: Long, since: Long) =
-            hour in 8..22 && now - ghostTap > IDLE_GHOST && now - gameTap > IDLE_GAME && now - since > GAP
+        /** Time to go on his own. All times in ms; [hour] of the day; [homeAt]: when he last came home. */
+        fun goes(now: Long, hour: Int, ghostTap: Long, gameTap: Long, since: Long, homeAt: Long = 0L) =
+            hour in 8..22 && now - ghostTap > IDLE_GHOST && now - gameTap > IDLE_GAME && now - since > GAP && now - homeAt > HOME_REST
 
-        /** Where he goes when [game] calls ([here]: where he is, "" at home; [hereTap]: the last tap there). "" = he stays put. */
-        fun goes(now: Long, game: String, here: String, hereTap: Long): String = when {
+        /**
+         * Where he goes when [game] calls ([here]: where he is, "" at home; [hereTap]: the last tap there; [since]: when he
+         * got there). "" = he stays put.
+         */
+        fun goes(now: Long, game: String, here: String, hereTap: Long, since: Long = 0L): String = when {
             here == game -> ""
             here.isEmpty() -> game
             here == WATER -> ""                       // he waits at the water for a glass
+            hereTap < since -> game                   // nobody has touched him there yet: help matters more, he goes at once
             now - hereTap < MOVE_IDLE -> ""           // the game he is in is being played
             else -> game                              // he goes where you play
         }
@@ -195,8 +229,7 @@ object Visits {
         InkWidgets.placed(context, n7.fidgetwidgets.tictac.TicTacWidget::class.java) || InkWidgets.placed(context, n7.fidgetwidgets.tictac.TicTacSqWidget::class.java)
     private fun waterPlaced(context: Context) =
         InkWidgets.placed(context, n7.fidgetwidgets.water.WaterWidget::class.java) || InkWidgets.placed(context, n7.fidgetwidgets.water.WaterSqWidget::class.java)
-    private fun placed(context: Context, game: String) = spot(game).let { InkWidgets.placed(context, it.wide) || InkWidgets.placed(context, it.square) } &&
-        (game != SAND || n7.fidgetwidgets.liquid.MatterSettings.isSand(context))
+    private fun placed(context: Context, game: String) = spot(game).let { (InkWidgets.placed(context, it.wide) || InkWidgets.placed(context, it.square)) && it.open(context) }
 
     // ---- one Glitch on the whole home screen (the owner, 30.11.2026: no copies anywhere). Where two sizes of a widget
     // stand, he lives in or visits only one of them: the wide one when it is there.
@@ -285,22 +318,28 @@ object Visits {
         if (away(context) == WATER) {
             // he waits at the water for a glass; not past bedtime, not for ever
             if (!waterPlaced(context) || hour !in 8..22 || water.count(context) >= water.goal(context) || now - p.getLong("since", 0L) > 2 * 3600_000L) comeHome(context)
-        } else if (away(context) == USELESS) {
-            // his pantomime is long over (the app was gone before it could send him home)
-            if (now - p.getLong("since", 0L) > (n7.fidgetwidgets.useless.UselessGuest.LEN * 1000).toLong() + 5_000L) comeHome(context)
+        } else if (away(context).isNotEmpty() && spot(away(context)).stay != null) {
+            // his visit is long over (the app was gone before it could send him home)
+            if (!placed(context, away(context)) || now - p.getLong("since", 0L) > spot(away(context)).stay!!) comeHome(context)
         } else if (away(context).isNotEmpty()) {
             if (Rules.returns(now, p.getLong("gameTap", 0L), placed(context, away(context)))) comeHome(context)
         } else if (waterPlaced(context) && hour in 9..22 && water.count(context) < water.goal(context) &&
             now - maxOf(water.drankAt(context), p.getLong("since", 0L)) > THIRST) {
             goTo(context, WATER)
-        } else if (Rules.goes(now, hour, p.getLong("ghostTap", 0L), p.getLong("gameTap", 0L), p.getLong("since", 0L))) {
+        } else if (Rules.goes(now, hour, p.getLong("ghostTap", 0L), p.getLong("gameTap", 0L), p.getLong("since", 0L), p.getLong("homeAt", 0L)) && seen(context)) {
             // on his own: of the widgets that would have him now, the one he has not been to the longest (the owner,
             // 01.12.2026). Help where you lose is not here: the games call him themselves (want), at once.
-            val open = OWN.filter { placed(context, it) && (it != USELESS || now - p.getLong("tap_$USELESS", 0L) > n7.fidgetwidgets.useless.UselessGuest.BORED_MS) }
-            Rules.pick(open.map { it to p.getLong("been_$it", 0L) })?.let { goTo(context, it) }
+            val open = SPOTS.filter { it.come != Come.HELP && placed(context, it.key) && (it.come != Come.BORED || now - p.getLong("tap_${it.key}", 0L) > BORED_MS) }
+            Rules.pick(open.map { it.key to p.getLong("been_${it.key}", 0L) })?.let { goTo(context, it) }
         }
         schedule(context)
     }
+
+    /**
+     * Someone would see him go: the home screen is in front. Known only with usage access (the full-screen moments ask for
+     * it); without it every check counts as seen, as before. A visit nobody sees only uses up his turn.
+     */
+    private fun seen(context: Context) = !n7.fidgetwidgets.engine.ScreenFx.usageAllowed(context) || n7.fidgetwidgets.engine.ScreenFx.onHome(context)
 
     fun schedule(context: Context) {
         if (!ghostPlaced(context)) return
@@ -308,9 +347,10 @@ object Visits {
         val intent = android.app.PendingIntent.getBroadcast(context, REQUEST, Intent(context, GhostWidget::class.java).setAction(ACTION_TICK),
             android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE)
         // a short wait while he is away (to come back in time), the usual pause at home
-        val wait = if (away(context).isNotEmpty()) 4 * 60_000L else EVERY
+        // away: every minute, so he leaves soon after [STAY_IDLE] (the water waits for a glass, no hurry there)
+        val wait = if (away(context) == WATER) 4 * 60_000L else if (away(context).isNotEmpty()) 60_000L else EVERY
         // RTC, not RTC_WAKEUP: a sleeping phone is not woken, the check simply runs when the screen comes on
-        try { alarms.setWindow(android.app.AlarmManager.RTC, System.currentTimeMillis() + wait, 60_000L, intent) } catch (t: Throwable) { android.util.Log.w("Visits", "no alarm", t) }
+        try { alarms.setWindow(android.app.AlarmManager.RTC, System.currentTimeMillis() + wait, 20_000L, intent) } catch (t: Throwable) { android.util.Log.w("Visits", "no alarm", t) }
     }
 }
 

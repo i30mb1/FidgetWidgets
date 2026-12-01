@@ -44,9 +44,9 @@ class VisitRulesTest {
         assertFalse("the game is being played", Rules.goes(now, 14, now - 5 * min, now - 20_000L, 0L))
     }
 
-    @Test fun notTwiceInThreeMinutes() {
-        assertFalse(Rules.goes(now, 14, now - 5 * min, now - 5 * min, since = now - 2 * min))
-        assertTrue(Rules.goes(now, 14, now - 5 * min, now - 5 * min, since = now - 4 * min))
+    @Test fun everyTwoMinutes() {
+        assertFalse(Rules.goes(now, 14, now - 5 * min, now - 5 * min, since = now - 90_000L))
+        assertTrue(Rules.goes(now, 14, now - 5 * min, now - 5 * min, since = now - 2 * min - 10_000L))
     }
 
     @Test fun goesWhereHeHasNotBeenTheLongest() {
@@ -74,9 +74,21 @@ class VisitRulesTest {
         assertEquals("", Rules.goes(now, "tower", "tower", 0L))
     }
 
+    @Test fun restsAtHomeBetweenVisits() {
+        assertFalse(Rules.goes(now, 14, now - 5 * min, now - 5 * min, since = now - 3 * min, homeAt = now - 20_000L))
+        assertTrue(Rules.goes(now, 14, now - 5 * min, now - 5 * min, since = now - 3 * min, homeAt = now - 60_000L))
+    }
+
+    @Test fun helpTakesHimFromAVisitNobodyTouched() {
+        // on his own in the bubbles a minute ago, nobody has touched him there: a lost tower game takes him at once
+        assertEquals("tower", Rules.goes(now, "tower", "bubbles", hereTap = now - 10 * min, since = now - min))
+        // but not from a game you are playing with him
+        assertEquals("", Rules.goes(now, "tower", "tictac", hereTap = now - 20_000L, since = now - min))
+    }
+
     @Test fun comesBackWhenTheGameIsLeftOrRemoved() {
-        assertFalse(Rules.returns(now, gameTap = now - 5 * min, gamePlaced = true))
-        assertTrue(Rules.returns(now, gameTap = now - 13 * min, gamePlaced = true))
+        assertFalse(Rules.returns(now, gameTap = now - 60_000L, gamePlaced = true))
+        assertTrue(Rules.returns(now, gameTap = now - 2 * min, gamePlaced = true))
         assertTrue(Rules.returns(now, gameTap = now, gamePlaced = false))
     }
 }

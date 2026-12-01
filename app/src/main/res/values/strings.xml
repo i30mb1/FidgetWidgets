@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Fidget Widgets</string>
+    <string name="app_name">Fidget</string>
     <string name="widget_liquid">Вода и песок</string>
     <string name="widget_excuse">Генератор оправданий</string>
     <string name="widget_liquid_wide">Вода и песок, широкий</string>

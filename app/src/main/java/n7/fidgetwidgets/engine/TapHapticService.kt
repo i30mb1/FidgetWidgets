@@ -48,7 +48,7 @@ class TapHapticService : Service() {
         when (intent?.action) {
             ACTION_BUBBLES -> if (parts.size >= 2) BubbleWidget.touched(this, parts[0], parts[1])
             ACTION_SPINNER -> SpinnerWidget.grab(this)
-            ACTION_SPINNER_RELEASE -> if (parts.size >= 2) SpinnerWidget.released(this, parts[0], parts[1])
+            ACTION_SPINNER_RELEASE -> if (parts.size >= 2) SpinnerWidget.released(this, parts[0], parts[1], parts.getOrElse(2) { 0f })
             ACTION_BOTTLE -> if (parts.size >= 3) BottleWidget.thrown(this, parts[0], parts[1], parts[2])
             ACTION_CRACK -> if (parts.size >= 2) CrackWidget.touched(this, parts[0], parts[1])
             ACTION_USELESS -> UselessWidget.touched(this)

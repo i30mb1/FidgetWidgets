@@ -135,6 +135,11 @@ class DocSim(private val cap: InkDoc.Captured, bytes: ByteArray) {
                 if (part == null || part == "island") guard("island") { island(context, ::check) }
                 if (part == null || part == "water") guard("water") { water(context, ::check) }
                 if (part == null || part == "catch67") guard("catch67") { catch67(context, ::check) }
+                if (part == null || part == "bubbles") guard("bubbles") { BubblesDocSim.run(::check) }
+                if (part == null || part == "bottle") guard("bottle") { BottleGuestCheck.sim(::check) }
+                if (part == null || part == "routeguest") guard("route guest") { RouteGuestSim.run(context, ::check) }
+                if (part == null || part == "spinner") guard("spinner") { SpinnerGuestSim.run(context, ::check) }
+                if (part == null || part == "crack") guard("crack guest") { CrackDocSim.run(context, ::check) }
             } finally { visits.pretend(context, was); visits.anywhere = false }
             Log.i(TAG, "done${if (part != null) " ($part)" else ""}: $pass passed, $fail failed")
             return pass to fail

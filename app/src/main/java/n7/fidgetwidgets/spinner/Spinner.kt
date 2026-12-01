@@ -54,15 +54,44 @@ object Spinner {
     fun kick(context: Context): Motion {
         val old = motion(context)
         val age = old.age()
-        val next = Motion(
-            old.angleAt(age) % 360f,
-            (old.speedAt(age) + KICK).coerceAtMost(MAX_SPEED),
-            SystemClock.elapsedRealtime(),
-        )
+        return kickFrom(context, old.angleAt(age), old.speedAt(age))
+    }
+
+    /** A tap while the spinner stands at [angle] turning at [speed] (Glitch's ride turns it by itself). */
+    fun kickFrom(context: Context, angle: Float, speed: Float): Motion = spin(context, angle, (speed + KICK).coerceAtMost(MAX_SPEED))
+
+    /** The spin from now on: from [angle] at [speed] (0: standing there). */
+    fun spin(context: Context, angle: Float, speed: Float): Motion {
+        val next = Motion(angle % 360f, speed, SystemClock.elapsedRealtime())
         prefs(context).edit()
             .putFloat("angle", next.startAngle).putFloat("speed", next.startSpeed).putLong("startedAt", next.startedAt)
             .apply()
         return next
+    }
+
+    /** Where the home-screen document's spinner comes to rest, degrees: the next document starts there. */
+    fun rest(context: Context) = prefs(context).getFloat("rest", 0f)
+    fun setRest(context: Context, angle: Float) = prefs(context).edit().putFloat("rest", ((angle % 360f) + 360f) % 360f).apply()
+
+    /** The angle the document now on the home screen started from (its reported angles are counted from it). */
+    fun docOffset(context: Context) = prefs(context).getFloat("docOffset", 0f)
+    fun setDocOffset(context: Context, angle: Float) = prefs(context).edit().putFloat("docOffset", angle).apply()
+
+    // ---- Glitch's ride: what the app knows of the visit now on (it starts afresh with every visit, by its start)
+
+    private fun ride(context: Context, since: Long) = prefs(context).also {
+        if (it.getLong("rideSince", -1L) != since) it.edit().putLong("rideSince", since).putFloat("rideTouch", 0f)
+            .putFloat("rideFlung", 0f).putFloat("rideSeat", 0f).putFloat("rideDir", 1f).commit()
+    }
+    /** The visit's second of the last touch while he rode (0: none). */
+    fun touchedAt(context: Context, since: Long) = ride(context, since).getFloat("rideTouch", 0f)
+    fun setTouchedAt(context: Context, since: Long, at: Float) = ride(context, since).edit().putFloat("rideTouch", at).apply()
+    /** The visit's second he was blown off (0: not), his blade's angle then and the spin's way (+1 / -1). */
+    fun flungAt(context: Context, since: Long) = ride(context, since).getFloat("rideFlung", 0f)
+    fun flingSeat(context: Context, since: Long) = ride(context, since).getFloat("rideSeat", 0f)
+    fun flingDir(context: Context, since: Long) = ride(context, since).getFloat("rideDir", 1f)
+    fun setFlung(context: Context, since: Long, at: Float, seat: Float = 0f, dir: Float = 1f) {
+        ride(context, since).edit().putFloat("rideFlung", at.coerceAtLeast(0.01f)).putFloat("rideSeat", seat).putFloat("rideDir", dir).commit()
     }
 
     /**

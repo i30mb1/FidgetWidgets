@@ -156,19 +156,7 @@ open class WidgetActivity : Activity() {
                 val otherHere = entry.sizes.filter { it.provider != size.provider && n7.fidgetwidgets.ink.InkWidgets.placed(context, it.provider) }
                 if (!placed && !here && otherHere.isNotEmpty())
                     add(Ds.text(context, "На экране уже стоит ${otherHere.joinToString { it.label }}. Этот размер встанет рядом, старый убери долгим нажатием на нём.", 12f, Ds.MUTED), top = 14)
-                fun pin() {
-                    // The launcher's "add" sheet shows this picture of the widget as it is now.
-                    // Kept small: the picture travels to the launcher in one parcel, and a big one sometimes did not show (30.11.2026).
-                    val full = entry.picture(context, size)
-                    val k = minOf(1f, 640f / maxOf(full.width, full.height))
-                    val small = if (k < 1f) android.graphics.Bitmap.createScaledBitmap(full, (full.width * k).toInt(), (full.height * k).toInt(), true) else full
-                    val picture = RemoteViews(packageName, R.layout.widget_classic).apply {
-                        setImageViewBitmap(R.id.image, small)
-                    }
-                    val extras = Bundle().apply { putParcelable(AppWidgetManager.EXTRA_APPWIDGET_PREVIEW, picture) }
-                    getSystemService(AppWidgetManager::class.java)
-                        .requestPinAppWidget(ComponentName(context, size.provider), extras, null)
-                }
+                fun pin() = PickerPictures.whenQuiet { if (!isFinishing && !isDestroyed) PickerPictures.pin(context, entry, size) }
                 val action = if (placed) Ds.pill(context, "Готово", filled = true) { finish() }
                 else if (here) Ds.pill(context, "Уже на экране", filled = false)
                 else Ds.pill(context, "Добавить на экран", filled = true) { pin() }

@@ -1,16 +1,10 @@
 package n7.fidgetwidgets
 
 import android.app.Activity
-import android.appwidget.AppWidgetManager
-import android.appwidget.AppWidgetProviderInfo
-import android.content.ComponentName
 import android.content.Intent
-import android.os.Build
 import android.os.Bundle
-import android.util.Log
 import android.view.View
 import android.widget.LinearLayout
-import android.widget.RemoteViews
 import n7.fidgetwidgets.engine.WidgetEngine
 import n7.fidgetwidgets.ui.Ds
 import n7.fidgetwidgets.ui.Ds.add
@@ -35,7 +29,7 @@ class MainActivity : Activity() {
         super.onResume()
         // Rebuilt on every return so the tiles show the widgets as they are now.
         build()
-        publishPickerPictures()
+        PickerPictures.publish(this)
         // votes that could not go out offline; and whether the feedback form is still open
         Feedback.sync(this)
         // what was bought is checked against Play on every return (a purchase on another phone, a refund)
@@ -135,40 +129,5 @@ class MainActivity : Activity() {
         const val STATE_GROUP = "group"
         /** The gallery may be wider than other pages: more tiles in a line on a tablet. */
         const val GALLERY_WIDTH = 880
-        /** The launcher's pictures are being drawn now (see [publishPickerPictures]). */
-        @Volatile var publishing = false
-    }
-
-    /** What the launcher's "add widget" sheet shows; without this it is an empty card (API 35+). */
-    /**
-     * The pictures in the launcher's widget list. They hardly change, and drawing some forty of them took the main thread
-     * on every return to the app (and Android 15+ limits how often they may be set): now once a day and after an update,
-     * on a thread of their own.
-     */
-    private fun publishPickerPictures() {
-        if (Build.VERSION.SDK_INT < 35) return
-        val prefs = getSharedPreferences("gallery", MODE_PRIVATE)
-        val stamp = "${packageManager.getPackageInfo(packageName, 0).lastUpdateTime}:${System.currentTimeMillis() / 86_400_000L}"
-        if (prefs.getString("pictures", null) == stamp || publishing) return
-        publishing = true
-        val app = applicationContext
-        Thread {
-            try { publishPictures(app) ; prefs.edit().putString("pictures", stamp).apply() } finally { publishing = false }
-        }.apply { name = "picker-pictures"; priority = Thread.MIN_PRIORITY }.start()
-    }
-
-    private fun publishPictures(context: android.content.Context) {
-        val manager = context.getSystemService(AppWidgetManager::class.java)
-        for (entry in Catalog.entries) for (size in entry.sizes) {
-            val views = RemoteViews(context.packageName, R.layout.widget_classic)
-            try {
-                views.setImageViewBitmap(R.id.image, entry.picture(context, size))
-                manager.setWidgetPreview(
-                    ComponentName(context, size.provider), AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN, views,
-                )
-            } catch (t: Throwable) {
-                Log.w("MainActivity", "widget picture not set for ${entry.id} ${size.label}", t)
-            }
-        }
     }
 }

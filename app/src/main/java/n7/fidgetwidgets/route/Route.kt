@@ -8,6 +8,7 @@ import n7.fidgetwidgets.ink.InkDef
 import n7.fidgetwidgets.ink.InkDoc
 import n7.fidgetwidgets.ink.InkDoc.BACK
 import n7.fidgetwidgets.ink.InkDoc.FIRST
+import n7.fidgetwidgets.ink.InkDoc.LAST_TAP_AT
 import n7.fidgetwidgets.ink.InkDoc.SHIFT
 import n7.fidgetwidgets.ink.InkDoc.T1
 import n7.fidgetwidgets.ink.InkDoc.WARM
@@ -28,6 +29,9 @@ import n7.fidgetwidgets.ink.spring
 import n7.fidgetwidgets.ink.step
 import n7.fidgetwidgets.ink.times
 import n7.fidgetwidgets.ink.window
+import n7.fidgetwidgets.engine.withEncodedImages
+import n7.fidgetwidgets.ghost.Visits
+import n7.fidgetwidgets.route.RouteGuest.guest
 import kotlin.random.Random
 
 /**
@@ -39,6 +43,8 @@ import kotlin.random.Random
  *
  * The whole game is in the document's memory: the way (each cell from the one before it and a dice
  * seeded by the game), how long it is, how far it has been repeated.
+ *
+ * Glitch comes to help after two short games lost in a row (RouteGuest.kt): he walks the next way ahead of the light.
  */
 class RouteWidget : InkProvider(RouteDef)
 class RouteSqWidget : InkProvider(RouteSqDef)
@@ -46,11 +52,11 @@ class RouteSqWidget : InkProvider(RouteSqDef)
 /** The same game on a 2×2 square. It shares the app's copy of the game. */
 object RouteSqDef : InkDef("routesq", 260f, 260f, RouteSqWidget::class.java, 1400, 4560) {
     override fun document(context: Context, profile: Profile, homeScreen: Boolean) = RouteDef.build(context, profile, if (homeScreen) touchActionId() else null, RouteDef.SQUARE)
-    override fun ink(context: Context) = RouteDef.inkFor(RouteDef.SQUARE)
+    override fun ink(context: Context) = RouteDef.inkFor(context, RouteDef.SQUARE)
     override fun env(context: Context, t: Float) = RouteDef.env(context, t)
     override fun moving(t: Float) = RouteDef.moving(t)
     override fun tap(context: Context, x: Float, y: Float) = RouteDef.tapAt(context, x, y, RouteDef.SQUARE)
-    override fun tapWith(context: Context, x: Float, y: Float, extra: FloatArray) = RouteDef.tapWith(context, x, y, extra)
+    override fun tapWith(context: Context, x: Float, y: Float, extra: FloatArray) = RouteDef.tapWith(context, x, y, extra, RouteDef.SQUARE)
     override fun samples(context: Context) = RouteDef.samples(context)
     override fun tapZones(context: Context) = RouteDef.zonesFor(RouteDef.SQUARE)
 }
@@ -100,7 +106,7 @@ object RouteDef : InkDef("route", 520f, 260f, RouteWidget::class.java, 1380, 455
         "00010 00110 01010 10010 11111 00010 00010", "11111 10000 11110 00001 00001 10001 01110", "01110 10000 11110 10001 10001 10001 01110", "11111 00001 00010 00100 01000 01000 01000",
         "01110 10001 10001 01110 10001 10001 01110", "01110 10001 10001 01111 00001 00001 01110")
 
-    private object E {
+    internal object E {
         const val T = 0; const val LEN = 1; const val BEST = 2; const val POS = 3
         const val ST = 4        // since the show of this round began
         const val ON = 5; const val FAILED = 6; const val FT = 7
@@ -110,7 +116,13 @@ object RouteDef : InkDef("route", 520f, 260f, RouteWidget::class.java, 1380, 455
         const val ET = 11
         const val SHOWC = 12    // the cell the show is at
         const val TT = 13       // since the last tap on a cell
-        const val SIZE = 14
+        // Glitch's visit (RouteGuest)
+        const val GT = 14       // since he came
+        const val SHOWS = 15    // the shows he has begun (then RouteGuest.LEFT / WON)
+        const val WON = 16      // since you repeated his way
+        const val NEXTC = 17    // the cell after the one the show is at
+        const val IDLE = 18     // since anything was played
+        const val SIZE = 19
     }
     private val t = V(E.T)
     private val et = V(E.ET)
@@ -146,8 +158,18 @@ object RouteDef : InkDef("route", 520f, 260f, RouteWidget::class.java, 1380, 455
     private const val BESTD = FIRST + 25
     private const val EGG = FIRST + 26
     private const val EGGDONE = FIRST + 27    // the egg is not playing
-    private const val SLOTS = 28
+    // the games lost in this document and the way length of the last: lost * 16 + length (it rides on every tap, so the app
+    // learns of a mistake even when the tap reaches it before the document has worked the tap out)
+    internal const val LOST = FIRST + 28
+    private const val SLOTS = 29
+    // only in the document of Glitch's visit
+    private const val G0 = FIRST + 29         // the moment the document began
+    internal const val SHOWS = FIRST + 30     // shows begun: 0..2 while he is here, then RouteGuest.LEFT or WON
+    private const val WON_AT = FIRST + 31
+    private const val GUEST_SLOTS = 32
 
+    /** [x], and [gate] too when there is one (no formula at all when there is not). */
+    private infix fun X.and(gate: X?): X = if (gate == null) this else this * gate
     private fun same(x: X, n: Int): X = 1f - step(abs(x - n.toFloat()) - 0.5f)
     private fun Ink.dots(pattern: String, x: Float, y: Float, pitch: Float, r: Float, color: Int) {
         pattern.split(" ").forEachIndexed { j, row -> row.forEachIndexed { i, ch -> if (ch == '1') circle(x + i * pitch, y + j * pitch, r, color) } }
@@ -159,16 +181,22 @@ object RouteDef : InkDef("route", 520f, 260f, RouteWidget::class.java, 1380, 455
     }
 
     // =========================================================================================== the drawing
-    fun inkFor(l: Lay) = draw(l)
+    /**
+     * The picture for older phones: the app's copy of the game is shared by both sizes, so the show's step follows the
+     * visit wherever he is; Glitch himself is drawn only in the copy he visits.
+     */
+    fun inkFor(context: Context, l: Lay) = draw(context, l, Visits.at(context, Visits.ROUTE, provider(l)), if (Visits.at(context, Visits.ROUTE)) RouteGuest.STEP else STEP)
+    fun provider(l: Lay): Class<*> = if (l.wide) RouteWidget::class.java else RouteSqWidget::class.java
 
-    private fun draw(l: Lay): Ink = Ink().apply {
+    /** [guest]: Glitch is here (RouteGuest); [stepLen]: the time for each cell of the show. */
+    private fun draw(context: Context, l: Lay, guest: Boolean, stepLen: Float): Ink = Ink().apply {
         val len = V(E.LEN); val pos = V(E.POS); val st = V(E.ST); val on = V(E.ON); val failed = V(E.FAILED); val ft = V(E.FT)
         val pause = V(E.PAUSE); val tt = V(E.TT)
         val egg = window(et, 0f, EGG_LEN)
         box(0f, 0f, l.w, 260f, 0f, BG)
 
         // the show: which step it is at, and whether its cell is lit now
-        val s = (st - LEAD) / STEP
+        val s = (st - LEAD) * (1f / stepLen)
         val frac = s - floor(s)
         val showing = on * step(st - LEAD) * step(len - s) * (1f - pause)
         val lit = showing * step(frac - LIT_FROM) * step(LIT_TO - frac)
@@ -224,20 +252,23 @@ object RouteDef : InkDef("route", 520f, 260f, RouteWidget::class.java, 1380, 455
             }
         }
 
-        // ---- what to do now, in words (the wide card has room for them)
+        // ---- what to do now, in words (the wide card has room for them); Glitch's own words take their place while he is here
         val idle = (1f - on) * (1f - failed)
+        val q = if (guest) guest(context, l, stepLen, LEAD) else null
+        val say = q?.let { 1f - it.captions }
+        val hint = q?.let { 1f - it.hints }
         if (l.wide) {
-            only(showing) { words("смотри", l.rx, 138f, 15f, RED, bold = true) }
-            only(input * (1f - egg)) { words("повтори", l.rx, 138f, 15f, FG, bold = true) }
-            only(pause * (1f - egg)) { words("верно", l.rx, 138f, 15f, FG, bold = true) }
-            only(failed) { words("мимо", l.rx, 138f, 15f, RED, bold = true) }
-            only(idle) { words("запомни путь", l.rx, 138f, 15f, FG, bold = true) }
-            only(idle) { words("тап — старт", l.rx, 232f, 11f, HINT) }
-            only(failed) { words("тап — заново", l.rx, 232f, 11f, HINT) }
-            only(pause * (1f - egg)) { words("дальше длиннее", l.rx, 232f, 11f, HINT) }
+            only((showing) and say) { words("смотри", l.rx, 138f, 15f, RED, bold = true) }
+            only((input * (1f - egg)) and say) { words("повтори", l.rx, 138f, 15f, FG, bold = true) }
+            only((pause * (1f - egg)) and say) { words("верно", l.rx, 138f, 15f, FG, bold = true) }
+            only((failed) and say) { words("мимо", l.rx, 138f, 15f, RED, bold = true) }
+            only((idle) and say) { words("запомни путь", l.rx, 138f, 15f, FG, bold = true) }
+            only((idle) and hint) { words("тап — старт", l.rx, 232f, 11f, HINT) }
+            only((failed) and hint) { words("тап — заново", l.rx, 232f, 11f, HINT) }
+            only((pause * (1f - egg)) and hint) { words("дальше длиннее", l.rx, 232f, 11f, HINT) }
             only(egg) { words("ПЕРЕГРЕВ", l.rx, 138f, 15f, RED, bold = true) }
         } else {
-            only(idle) { words("тап — старт", 130f, 250f, 11f, HINT, anchor = 0f) }
+            only((idle) and hint) { words("тап — старт", 130f, 250f, 11f, HINT, anchor = 0f) }
         }
 
         // ---- the egg's dots: three from every cell, each a glossy ball growing as it comes at the viewer
@@ -267,12 +298,30 @@ object RouteDef : InkDef("route", 520f, 260f, RouteWidget::class.java, 1380, 455
     /** Debug self-check (DocSim): the same ways every time. */
     @Volatile internal var testSeed: Int? = null
 
+    /** The dice each home-screen document deals its ways with, by the widget's key (a game carried over needs it). */
+    private val seeds = java.util.concurrent.ConcurrentHashMap<String, Float>()
+    /** Debug self-check: Glitch's visit as if he came this many seconds ago (null: from the real visit). */
+    @Volatile internal var testGuestAge: Float? = null
+
     fun build(context: Context, profile: Profile, touch: Int?, l: Lay): ByteArray {
         val best = Routes.best(context).toFloat()
+        val key = keyOf(l)
+        val guest = Visits.at(context, Visits.ROUTE, provider(l))
+        val stepLen = if (guest) RouteGuest.STEP else STEP
+        // the game Glitch helped with goes on in the document after him (a new document starts with an empty memory)
+        val carry = if (!guest && touch != null) Routes.takeCarry(context, key) else null
         // every document deals its own ways
-        val seed0 = (testSeed ?: Random.nextInt(1, 900)).toFloat()
+        val seed0 = testSeed?.toFloat() ?: carry?.first ?: Random.nextInt(1, 900).toFloat()
+        if (touch != null) { seeds[key] = seed0; Routes.setLostSeen(context, key, 0) }
+        val firstLen = (carry?.second ?: FIRST_WAY).toFloat()
+        val carried = if (carry != null) 1f else 0f
+        // a document sent again in the middle of a visit takes it up where it is (no second flight in)
+        val age = testGuestAge ?: ((System.currentTimeMillis() - Visits.sinceMs(context)) / 1000f).coerceIn(0f, 30f)
+        if (guest && touch != null) Routes.watchIdle(context)
+        var nextc: RFloat? = null
         return InkDoc.build(
-            profile, l.w, 260f, if (l.wide) "Route" else "RouteSq", SLOTS, draw(l), BG, touch,
+            // Glitch's pictures go in as their own bytes (Ink.image with enc needs it)
+            if (guest) profile.withEncodedImages() else profile, l.w, 260f, if (l.wide) "Route" else "RouteSq", if (guest) GUEST_SLOTS else SLOTS, draw(context, l, guest, stepLen), BG, touch,
             update = {
                 with(c) {
                     fun rmax(x: RFloat, y: RFloat) = androidx.compose.remote.creation.max(x, y)
@@ -295,14 +344,36 @@ object RouteDef : InkDef("route", 520f, 260f, RouteWidget::class.java, 1380, 455
                     path += d(rfloor(d(rand(seedx, 1.3f)) * 8.999f))
                     for (j in 1 until MAX) path += d((path[j - 1] + rfloor(d(rand(seedx, j * 3.7f + 2f)) * 7.999f) + 1f) % 9f)
                     // ---- a tap starts a game when none is on (not at once after a mistake, so the mistake is seen)
-                    set(START, v(T1) * not(GAMEON) * step(since(FAIL_AT) - 0.8f))
-                    set(SEED, (v(SEED) + v(START)) % 1000f)
-                    set(GAMEON, cl(v(GAMEON) + v(START)) * not(BAD))
+                    if (!guest) {
+                        set(START, v(T1) * not(GAMEON) * step(since(FAIL_AT) - 0.8f))
+                        set(SEED, (v(SEED) + v(START)) % 1000f)
+                    } else {
+                        // with Glitch here he starts the shows himself (the first once he has flown in, the second a moment
+                        // after a mistake, on the same way); your taps start games again once he is leaving
+                        val failed = d(since(FAIL_AT))
+                        val gt = d(since(G0) + age)
+                        val ready = d(step(v(WARM) - 3f) * not(GAMEON) * step(gt - RouteGuest.FIRST))
+                        val auto = d(ready * step(failed - RouteGuest.AGAIN) * step(v(SHOWS) * -1f + 1.5f))
+                        val gone = d(step(v(SHOWS) - 2.5f))
+                        val mine = d(v(T1) * not(GAMEON) * step(failed - 0.8f) * gone)
+                        set(START, (auto + mine) * not(START))
+                        set(SEED, (v(SEED) + v(START) * gone) % 1000f)
+                        mark(G0, v(INIT))
+                        // the shows: one more on each start of his; a mistake in the second, he gives up; repeated, he is glad
+                        val more = d(v(START) * step(v(SHOWS) * -1f + 1.5f))
+                        val quit = d(v(BAD) * eq(v(SHOWS), 2f))
+                        val win = d(v(RISE) * step(v(SHOWS) * -1f + 2.5f))
+                        set(SHOWS, rmax(v(SHOWS) + more + quit, win * RouteGuest.WON.toFloat()))
+                        mark(WON_AT, win)
+                    }
+                    set(GAMEON, cl(v(GAMEON) + v(START) + v(INIT) * carried) * not(BAD))
                     set(FAILED, cl(v(FAILED) + v(BAD)) * not(START))
-                    set(LEN, rmin((v(LEN) + v(NEXT)) * not(START) + v(START) * FIRST_WAY.toFloat() + v(INIT) * FIRST_WAY.toFloat(), rf(MAX.toFloat())))
-                    mark(ROUND_AT, cl(v(NEXT) + v(START)))
+                    set(LEN, rmin((v(LEN) + v(NEXT)) * not(START) + v(START) * FIRST_WAY.toFloat() + v(INIT) * firstLen, rf(MAX.toFloat())))
+                    mark(ROUND_AT, cl(v(NEXT) + v(START) + v(INIT) * carried))
                     // ---- the show, then your turn
-                    set(SHOWN, step(since(ROUND_AT) - v(LEN) * STEP - LEAD))
+                    // (not on the frame a game starts: the round's start is marked on that same frame, so the show would read
+                    // the old one, long ago, and taps would count for a frame before the show; found by RouteGuestSim)
+                    set(SHOWN, d(step(since(ROUND_AT) - v(LEN) * stepLen - LEAD)) * not(START) * not(INIT))
                     set(CALMED, step(since(TAP_AT) - CALM))
                     set(COMPLETE, v(GAMEON) * step(v(POS) - v(LEN) + 0.5f))
                     set(INPUT, v(GAMEON) * not(PAUSE) * not(COMPLETE) * v(SHOWN) * v(CALMED))
@@ -325,22 +396,35 @@ object RouteDef : InkDef("route", 520f, 260f, RouteWidget::class.java, 1380, 455
                     set(PAUSE, cl(v(PAUSE) + v(RISE)) * not(NEXT) * not(START))
                     mark(DONE_AT, v(RISE))
                     set(EGGDONE, step(since(EGG) - EGG_LEN))
-                    set(NEXT, v(PAUSE) * step(since(DONE_AT) - PAUSE_LEN) * v(EGGDONE) * not(NEXT))
+                    // (with Glitch: not until he has had his joy and is gone)
+                    set(NEXT, if (!guest) v(PAUSE) * step(since(DONE_AT) - PAUSE_LEN) * v(EGGDONE) * not(NEXT)
+                        else v(PAUSE) * step(since(DONE_AT) - PAUSE_LEN) * v(EGGDONE) * not(NEXT) * d(step(since(WON_AT) - RouteGuest.STAY)))
                     set(BESTD, rmax(v(BESTD), v(RISE) * v(LEN)))
+                    set(LOST, v(LOST) + v(BAD) * (v(LEN) + 16f - v(LOST) % 16f))
                     mark(EGG, v(RISE) * eq(v(LEN), EGG_WAY.toFloat()))
                     // ---- the cell the show is at
-                    val sidx = d(rfloor((since(ROUND_AT) - LEAD) / STEP))
+                    val sidx = d(rfloor((since(ROUND_AT) - LEAD) / stepLen))
                     set(SHOWC, total((0 until MAX).chunked(5).map { part -> d(total(part.map { d(eq(sidx, it.toFloat()) * path[it]) })) }))
+                    // the cell after it, for Glitch's flight from cell to cell (a formula beside the memory, not a slot)
+                    if (guest) nextc = d(total((1 until MAX).chunked(5).map { part -> d(total(part.map { d(eq(sidx, it - 1f) * path[it]) })) }))
                 }
             },
             values = {
                 with(c) {
                     fun since(slot: Int) = stored(clock + SHIFT - v(slot) + back)
-                    arrayOf(clock, v(LEN), stored(androidx.compose.remote.creation.max(v(BESTD), rf(best))), v(POS), since(ROUND_AT), v(GAMEON), v(FAILED), since(FAIL_AT),
+                    val game = arrayOf(clock, v(LEN), stored(androidx.compose.remote.creation.max(v(BESTD), rf(best))), v(POS), since(ROUND_AT), v(GAMEON), v(FAILED), since(FAIL_AT),
                         v(LASTC), v(EXP), v(PAUSE), since(EGG), v(SHOWC), since(TAP_AT))
+                    if (!guest) game else {
+                        fun rmin(a: RFloat, b: RFloat) = androidx.compose.remote.creation.min(a, b)
+                        val gt = stored(clock + (SHIFT + age) - v(G0) + back)
+                        // nothing played: since he came, since the last tap anywhere on the card, since the round began
+                        val idle = stored(rmin(rmin(gt, clock - v(LAST_TAP_AT) + back), since(ROUND_AT)))
+                        game + arrayOf(gt, v(SHOWS), since(WON_AT), stored(nextc!!), idle)
+                    }
                 }
             },
-            extra = intArrayOf(BESTD),
+            // what a tap brings back to the app: the best way, and how the game stood (to tell a right cell from a mistake)
+            extra = intArrayOf(BESTD, INPUT, LEN, POS, EXP, SEED, LOST, LASTC, InkDoc.CLK, TAP_AT) + (if (guest) intArrayOf(SHOWS) else IntArray(0)),
         )
     }
 
@@ -358,25 +442,80 @@ object RouteDef : InkDef("route", 520f, 260f, RouteWidget::class.java, 1380, 455
     private var eggAt = -100f
     private var lastC = 0
     private val dice = Random(System.nanoTime())
+    /** The show's step of the round on now (slower while Glitch walks it). */
+    private var stepLen = STEP
+    // Glitch's visit, as the document keeps it (RouteGuest): which visit (its start, ms), when he came, the shows, the win
+    private var visit = -1L
+    private var arriveAt = -100f
+    private var shows = 0
+    private var wonAt = -100f
+    private var playAt = -100f
+
+    /** Debug self-check: the app's clock (null: the real one); nothing is sent, buzzed or called meanwhile. */
+    @Volatile internal var testNow: Float? = null
+    private fun clockNow() = testNow ?: now()
+    /** Debug self-check: the app's copy back to a board with no game and no visit. */
+    internal fun testReset() { on = false; failed = false; pause = false; pos = 0; len = FIRST_WAY; visit = -1L; shows = 0; stepLen = STEP
+        roundAt = -100f; failAt = -100f; doneAt = -100f; tapAt = -100f; eggAt = -100f; wonAt = -100f; arriveAt = -100f; playAt = -100f }
 
     private fun deal() { path[0] = dice.nextInt(9); for (j in 1 until MAX) path[j] = (path[j - 1] + 1 + dice.nextInt(8)) % 9 }
-    private fun showEnds() = roundAt + LEAD + len * STEP
+    private fun showEnds() = roundAt + LEAD + len * stepLen
+    private fun idle(now: Float) = minOf(now - arriveAt, now - playAt, now - roundAt)
+    /** He is here and has not given up, been thanked, or got bored. */
+    private fun present(now: Float) = visit >= 0L && shows <= RouteGuest.SHOWS && idle(now) < RouteGuest.IDLE
 
-    private fun sync(now: Float) {
-        if (on && pause && now - doneAt >= PAUSE_LEN && now - eggAt >= EGG_LEN) { len = minOf(len + 1, MAX); pos = 0; pause = false; roundAt = now }
+    private fun sync(context: Context, now: Float) {
+        val visiting = Visits.at(context, Visits.ROUTE)
+        val since = Visits.sinceMs(context)
+        if (visiting && visit != since) {
+            // he has come: a fresh board, as in his document
+            visit = since; shows = 0; wonAt = -100f; on = false; failed = false; pause = false; failAt = -100f; tapAt = -100f
+            val age = if (testNow != null) 0f else ((System.currentTimeMillis() - since) / 1000f).coerceIn(0f, 30f)
+            arriveAt = now - age; playAt = arriveAt
+            pumpFrames(context)
+            if (testNow == null) Routes.watchIdle(context)
+        } else if (!visiting && visit >= 0L) visit = -1L
+        // he starts the shows himself: the first once he has flown in, the second (the same way) a moment after a mistake
+        if (present(now) && !on && shows < RouteGuest.SHOWS && now - arriveAt >= RouteGuest.FIRST && now - failAt >= RouteGuest.AGAIN) {
+            if (shows == 0) deal()
+            shows++; len = FIRST_WAY; pos = 0; on = true; failed = false; pause = false; roundAt = now; stepLen = RouteGuest.STEP
+        }
+        if (on && pause && now - doneAt >= PAUSE_LEN && now - eggAt >= EGG_LEN && now - wonAt >= RouteGuest.STAY) {
+            len = minOf(len + 1, MAX); pos = 0; pause = false; roundAt = now; stepLen = if (visiting) RouteGuest.STEP else STEP
+        }
     }
 
-    override fun ink(context: Context) = draw(WIDE)
+    override fun ink(context: Context) = inkFor(context, WIDE)
     override fun env(context: Context, t: Float): FloatArray {
-        sync(t)
+        sync(context, t)
+        val sidx = kotlin.math.floor((t - roundAt - LEAD) / stepLen).toInt()
         return FloatArray(E.SIZE).also {
             it[E.T] = t; it[E.LEN] = len.toFloat(); it[E.BEST] = Routes.best(context).toFloat(); it[E.POS] = pos.toFloat(); it[E.ST] = t - roundAt
             it[E.ON] = if (on) 1f else 0f; it[E.FAILED] = if (failed) 1f else 0f; it[E.FT] = t - failAt; it[E.LASTC] = lastC.toFloat()
             it[E.WANT] = path[pos.coerceIn(0, MAX - 1)].toFloat(); it[E.PAUSE] = if (pause) 1f else 0f; it[E.ET] = t - eggAt
-            it[E.SHOWC] = path[kotlin.math.floor((t - roundAt - LEAD) / STEP).toInt().coerceIn(0, MAX - 1)].toFloat(); it[E.TT] = t - tapAt
+            it[E.SHOWC] = path[sidx.coerceIn(0, MAX - 1)].toFloat(); it[E.TT] = t - tapAt
+            it[E.GT] = t - arriveAt; it[E.SHOWS] = shows.toFloat(); it[E.WON] = t - wonAt; it[E.NEXTC] = path[(sidx + 1).coerceIn(0, MAX - 1)].toFloat(); it[E.IDLE] = idle(t)
         }
     }
-    public override fun moving(t: Float) = (on && (t < showEnds() + 0.2f || pause)) || t - tapAt < 0.4f || t - failAt < 1.5f || t - eggAt < EGG_LEN
+    public override fun moving(t: Float) = (on && (t < showEnds() + 0.2f || pause)) || t - tapAt < 0.4f || t - failAt < 1.5f || t - eggAt < EGG_LEN ||
+        (visit >= 0L && (t - arriveAt < RouteGuest.FIRST + 0.5f || t - wonAt < RouteGuest.STAY + 0.3f || t - failAt < RouteGuest.SIGH + RouteGuest.OFF + 0.3f))
+
+    /** Older phones: Glitch moves without taps, so while he is here the copy he visits gets frames of its own. */
+    private val pump = java.util.concurrent.atomic.AtomicInteger()
+    private fun pumpFrames(context: Context) {
+        if (testNow != null) return
+        val app = context.applicationContext
+        val def: InkDef = if (Visits.host(app, Visits.ROUTE) == RouteWidget::class.java) this else RouteSqDef
+        if (def.documented(app)) return
+        val mine = pump.incrementAndGet()
+        kotlin.concurrent.thread(name = "route-guest") {
+            while (pump.get() == mine && Visits.at(app, Visits.ROUTE)) {
+                try { def.pushFrame(app) } catch (t: Throwable) { android.util.Log.w("Route", "guest frame", t) }
+                // smooth while something moves; while he only waits (bobbing, blinking) a few frames a second do
+                Thread.sleep(if (moving(now())) 70L else 220L)
+            }
+        }
+    }
 
     override fun tap(context: Context, x: Float, y: Float) = tapAt(context, x, y, WIDE)
 
@@ -385,38 +524,82 @@ object RouteDef : InkDef("route", 520f, 260f, RouteWidget::class.java, 1380, 455
         (0 until 9).map { n7.fidgetwidgets.ink.TapZone(l.cx(it) - l.pitch / 2f, l.cy(it) - l.pitch / 2f, l.pitch, l.pitch) }
     override fun tapZones(context: Context) = zonesFor(WIDE)
 
+    private fun cellAt(l: Lay, x: Float, y: Float) = (0 until 9).firstOrNull { kotlin.math.abs(x - l.cx(it)) < l.pitch / 2f && kotlin.math.abs(y - l.cy(it)) < l.pitch / 2f }
+    fun keyOf(l: Lay): String = if (l.wide) key else RouteSqDef.key
+
     fun tapAt(context: Context, x: Float, y: Float, l: Lay) {
-        val now = now()
-        val haptics = Routes.haptics(context)
-        sync(now)
+        val now = clockNow()
+        val test = testNow != null
+        val haptics = Routes.haptics(context) && !test
+        sync(context, now)
+        playAt = now
+        if (!test) { Visits.touch(context, Visits.ROUTE); Routes.played(context) }
         if (!on) {
             if (now - failAt < 0.8f) return
+            if (present(now)) return       // he starts the shows himself
             deal(); len = FIRST_WAY; pos = 0; on = true; failed = false; pause = false; roundAt = now
+            stepLen = if (Visits.at(context, Visits.ROUTE)) RouteGuest.STEP else STEP
             if (haptics) InkWidgets.click(context, 120)
             return
         }
         if (pause || now < showEnds()) return
-        val cell = (0 until 9).firstOrNull { kotlin.math.abs(x - l.cx(it)) < l.pitch / 2f && kotlin.math.abs(y - l.cy(it)) < l.pitch / 2f } ?: return
+        val cell = cellAt(l, x, y) ?: return
         lastC = cell; tapAt = now
-        if (cell == path[pos]) {
+        val guest = present(now) && shows in 1..RouteGuest.SHOWS
+        val right = cell == path[pos]
+        if (!test) judge(context, right, right && pos + 1 >= len, len, if (guest) shows else -1)
+        if (right) {
             pos++
             if (haptics) InkWidgets.click(context, 150)
             if (pos >= len) {
                 pause = true; doneAt = now
-                if (len > Routes.best(context)) Routes.setBest(context, len)
+                if (guest) { shows = RouteGuest.WON; wonAt = now }
+                if (len > Routes.best(context) && !test) Routes.setBest(context, len)
                 if (len == EGG_WAY) { eggAt = now; if (haptics) InkWidgets.buzz(context, listOf(Triple(0f, 900L, 60), Triple(0.9f, 60L, 255), Triple(3.6f, 40L, 200))) }
             }
         } else {
             on = false; failed = true; failAt = now
+            if (guest && shows >= RouteGuest.SHOWS) shows = RouteGuest.LEFT
             if (haptics) InkWidgets.buzz(context, listOf(Triple(0f, 40L, 255), Triple(0.12f, 40L, 255)))
         }
     }
 
-    /** From the home screen: the document plays by itself and sends along the best way done in it. */
-    override fun tapWith(context: Context, x: Float, y: Float, extra: FloatArray) {
-        val best = extra.getOrElse(0) { 0f }.toInt()
+    /**
+     * From the home screen: the document plays by itself and sends along the best way done in it, and how the game stands
+     * (RouteTap): so the app learns of games lost (towards calling Glitch) and, while he is here, of his way repeated.
+     */
+    fun tapWith(context: Context, x: Float, y: Float, extra: FloatArray, l: Lay) {
+        val best = extra.getOrElse(RouteTap.BEST) { 0f }.toInt()
         if (best > Routes.best(context)) Routes.setBest(context, best)
         if (Routes.haptics(context)) InkWidgets.click(context, 150)
+        Visits.touch(context, Visits.ROUTE)
+        Routes.played(context)
+        val key = keyOf(l)
+        val v = RouteTap.read(extra, cellAt(l, x, y), Routes.lostSeen(context, key), SHIFT)
+        if (v.seen != Routes.lostSeen(context, key)) Routes.setLostSeen(context, key, v.seen)
+        if (v.shows >= 1 && Visits.at(context, Visits.ROUTE)) {
+            if (v.won && v.shows != RouteGuest.LEFT) {
+                // the game goes on in the next document (sent when he goes home) from the next round, on the same way
+                val len = extra[RouteTap.LEN].toInt()
+                if (len > Routes.best(context)) Routes.setBest(context, len)
+                seeds[key]?.let { Routes.carry(context, key, it + extra[RouteTap.SEED], minOf(len + 1, MAX)) }
+            }
+            judge(context, !v.gaveUp, v.won && v.shows != RouteGuest.LEFT, -1, v.shows)
+        } else if (v.failedLen >= 0) judge(context, false, false, v.failedLen, -1)
+    }
+    override fun tapWith(context: Context, x: Float, y: Float, extra: FloatArray) = tapWith(context, x, y, extra, WIDE)
+
+    /**
+     * A tap on a cell judged ([shows]: the shows of his visit, -1 without him). With Glitch: repeated, he flies home glad;
+     * a mistake after his second show, he gives up. Without him: a short game lost counts towards calling him (RouteHelp).
+     */
+    private fun judge(context: Context, right: Boolean, completes: Boolean, len: Int, shows: Int) {
+        if (shows >= 1 && Visits.at(context, Visits.ROUTE)) {
+            if (completes) { Routes.clearMistakes(context); Visits.comeHomeLater(context, RouteGuest.FAREWELL_MS, Visits.ROUTE) }
+            else if (!right && shows >= RouteGuest.SHOWS) Visits.comeHomeLater(context, RouteGuest.GIVE_UP_MS, Visits.ROUTE)
+            return
+        }
+        if (!right && Routes.mistake(context, len)) Visits.want(context, Visits.ROUTE)
     }
 
     override fun samples(context: Context): List<Pair<String, FloatArray>> {
@@ -442,4 +625,51 @@ object Routes {
     /** The longest way ever repeated. */
     fun best(context: Context) = prefs(context).getInt("best", 0)
     fun setBest(context: Context, value: Int) = prefs(context).edit().putInt("best", value).apply()
+
+    /** A game lost at way length [len]: true when that calls Glitch (RouteHelp; the run starts again then). */
+    fun mistake(context: Context, len: Int): Boolean {
+        val run = RouteHelp.next(prefs(context).getInt("mistakes", 0), len)
+        val calls = RouteHelp.calls(run)
+        prefs(context).edit().putInt("mistakes", if (calls) 0 else run).apply()
+        return calls
+    }
+    fun clearMistakes(context: Context) = prefs(context).edit().putInt("mistakes", 0).apply()
+    /** The games lost in the document now on the widget [key] that are counted already (0 with every new document). */
+    fun lostSeen(context: Context, key: String) = prefs(context).getInt("lostSeen_$key", 0)
+    fun setLostSeen(context: Context, key: String, value: Int) = prefs(context).edit().putInt("lostSeen_$key", value).apply()
+
+    /** The last tap on the game (ms): a minute without one ends Glitch's visit. */
+    fun played(context: Context) = prefs(context).edit().putLong("playedAt", System.currentTimeMillis()).apply()
+
+    private val main by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
+    private val IDLE_TOKEN = Any()
+    /**
+     * While Glitch is here: sends him home once nothing has been played for [RouteGuest.IDLE_MS] (the document shows him
+     * flying off a little before). The app may be gone meanwhile; then the visits' alarm brings him back (Visits.SHORT).
+     */
+    fun watchIdle(context: Context) {
+        val app = context.applicationContext
+        main.removeCallbacksAndMessages(IDLE_TOKEN)
+        fun since() = maxOf(prefs(app).getLong("playedAt", 0L), Visits.sinceMs(app))
+        val wait = (since() + RouteGuest.IDLE_MS - System.currentTimeMillis()).coerceAtLeast(1_000L)
+        main.postAtTime({
+            if (Visits.at(app, Visits.ROUTE)) {
+                if (System.currentTimeMillis() - since() >= RouteGuest.IDLE_MS) Visits.comeHome(app) else watchIdle(app)
+            }
+        }, IDLE_TOKEN, android.os.SystemClock.uptimeMillis() + wait)
+    }
+
+    /**
+     * The game Glitch helped with, carried over into the next document of the widget [key] (its dice and the next way's
+     * length), for a few seconds: he goes home right after the win, and his going sends the widget a new document.
+     */
+    fun carry(context: Context, key: String, seed: Float, len: Int) = prefs(context).edit()
+        .putFloat("carrySeed_$key", seed).putInt("carryLen_$key", len).putLong("carryAt_$key", System.currentTimeMillis()).apply()
+    fun takeCarry(context: Context, key: String): Pair<Float, Int>? {
+        val p = prefs(context)
+        val at = p.getLong("carryAt_$key", 0L)
+        if (System.currentTimeMillis() - at > 20_000L) return null
+        p.edit().remove("carryAt_$key").apply()
+        return p.getFloat("carrySeed_$key", 1f) to p.getInt("carryLen_$key", 4)
+    }
 }

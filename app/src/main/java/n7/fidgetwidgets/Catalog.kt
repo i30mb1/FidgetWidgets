@@ -119,6 +119,7 @@ object Catalog {
     private val all: List<CatalogEntry> = listOf(
         CatalogEntry(
             id = "route", name = "Маршрут", group = "Игры",
+            visited = true,
             hint = "Огонёк бежит по сетке — повтори его путь. Каждый раунд путь длиннее. Дойди до 12 — увидишь, что будет.",
             sizes = listOf(WidgetSize("4×2", n7.fidgetwidgets.route.RouteWidget::class.java, 2f), WidgetSize("2×2", n7.fidgetwidgets.route.RouteSqWidget::class.java, 1f)),
             picture = { context, size -> (if (size.aspect < 1.5f) n7.fidgetwidgets.route.RouteSqDef else n7.fidgetwidgets.route.RouteDef).preview(context) },
@@ -572,6 +573,7 @@ object Catalog {
         ),
         CatalogEntry(
             id = "spinner", name = "Спиннер", group = "Антистресс",
+            visited = true,
             hint = "Крути пальцем в любую сторону — он докручивается сам и щёлкает.",
             sizes = listOf(WidgetSize("2×2", SpinnerWidget::class.java, 1f)),
             picture = { context, _ ->
@@ -602,6 +604,7 @@ object Catalog {
         ),
         CatalogEntry(
             id = "bottle", name = "Флип ботл", group = "Игры",
+            visited = true,
             hint = "Подбрось бутылку так, чтобы она встала. Получится на крышку — тройное очко.",
             sizes = listOf(WidgetSize("2×2", BottleWidget::class.java, 1f)),
             picture = { context, _ ->
@@ -661,6 +664,7 @@ object Catalog {
         ),
         CatalogEntry(
             id = "bubbles", name = "Лопай пузырьки", group = "Антистресс",
+            visited = true,
             hint = "Лопай пальцем. Через восемь секунд пузырёк надуется обратно.",
             sizes = listOf(WidgetSize("4×2", BubbleWidget::class.java, BubbleScene.CARD_W / BubbleScene.CARD_H)),
             picture = { _, _ -> BubbleScene.picture(1004, 480) },
@@ -822,6 +826,7 @@ object Catalog {
         ),
         CatalogEntry(
             id = "crack", name = "Трещины", group = "Антистресс",
+            visited = true,
             hint = "Тапай — экран трескается прямо под пальцем. Стекло, лёд или фарфор с золотом.",
             sizes = listOf(WidgetSize("2×2", CrackWidget::class.java, 1f)),
             picture = { context, _ -> CrackWidget.preview(context) },

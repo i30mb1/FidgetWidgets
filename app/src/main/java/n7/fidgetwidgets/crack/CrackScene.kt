@@ -86,12 +86,52 @@ object CrackScene {
 
     private const val BUCKETS = 10    // the gold of a vein shows up in this many steps along it
 
-    fun document(profile: Profile, material: Int, haptics: Boolean, homeScreen: Boolean = false): ByteArray {
+    /**
+     * Glitch's visit and the cracks kept from before need a few numbers more: they live in slots the material leaves
+     * unused (no new slots: every slot costs the launcher ~slots², CLAUDE.md). [g0]: the clock on the visit's first frame;
+     * [outK]: how much earlier than planned a tap called him out; [near]: the finger is near him while he peeks;
+     * [peek]: he peeks (not out yet); [first]: 1 on the frame the kept cracks and the visit's start are put in.
+     */
+    class GuestSlots(val g0: Int, val outK: Int, val near: Int, val peek: Int, val first: Int)
+    fun guestSlots(material: Int) = when (material) {
+        CrackModel.GLASS -> GuestSlots(OPEN_END, FISH_AT, FX, FY, OPEN_NOW)
+        CrackModel.ICE -> GuestSlots(EGG_AT, EX, EY, EGG_BUSY, SAME)
+        else -> GuestSlots(PHASE_AT, PX, PY, EX, SAME)
+    }
+    /** Slot of the hit count and of hit [k]'s x (y and when follow), for the self-checks. */
+    const val SLOT_N = N
+    fun hitSlot(k: Int) = SLOTS + 3 * k
+    const val SLOT_WARM = WARM
+    const val SLOT_PHASE_AT = PHASE_AT
+    const val SLOT_EGG_AT = EGG_AT
+
+    /**
+     * What a new document starts with (a document starts its memory from nothing): the cracks kept from before ([hits]:
+     * x, y, oldest first, at most one less than breaks the sheet; they come back long grown) and Glitch's visit.
+     */
+    class Start(val hits: List<FloatArray> = emptyList(), val guest: Guest? = null)
+    /** Glitch is visiting: the crack he sews, [at] seconds into the visit when the document is made, [outAt] if a tap already called him out. */
+    class Guest(val spot: CrackGuest.Spot, val at: Float, val outAt: Float?)
+
+    fun document(profile: Profile, material: Int, haptics: Boolean, homeScreen: Boolean = false, start: Start = Start()): ByteArray {
         // Built twice: the first pass finds the ids of the remembered numbers, the second gives
         // each one itself as its starting value, which is what keeps it between frames.
         val ids = FloatArray(STATE)
-        build(profile, material, haptics, homeScreen, null, ids)
-        return build(profile, material, haptics, homeScreen, ids.copyOf(), ids)
+        build(profile, material, haptics, homeScreen, start, null, ids)
+        return build(profile, material, haptics, homeScreen, start, ids.copyOf(), ids)
+    }
+
+    /** The memory's formulas alone, for the unit tests (no drawing, so no Android): ids of the slots, formulas, the clock's id. */
+    internal class Memory(val state: FloatArray, val f: Array<FloatArray?>, val clock: FloatArray)
+    internal fun memory(profile: Profile, material: Int, start: Start = Start()): Memory {
+        var out: Memory? = null
+        val state = FloatArray(STATE)
+        RemoteComposeContextAndroid(profile, RemoteComposeWriter.hTag(Header.DOC_WIDTH, SIZE.toInt())) {
+            createParticles(state, Array(STATE) { floatArrayOf(0f) }, 1)
+            val clock = DocClock.clock(this)
+            out = Memory(state.copyOf(), formulas(state, material, clock, rf(Rc.Touch.POSITION_X), rf(Rc.Touch.POSITION_Y), rf(1f), rf(0f), rf(0f), start), clock.toArray())
+        }
+        return out!!
     }
 
     private fun linesPath(c: Crack, dx: Float = 0f, dy: Float = 0f, pick: (CrackGeo.Seg) -> Boolean = { true }) = Path().apply {
@@ -109,7 +149,7 @@ object CrackScene {
     /** The sheen band that runs over new glass, and the light band over the plate in its egg. */
     private fun band(w: Float, len: Float) = Path().apply { moveTo(0f, 0f); lineTo(w, 0f); lineTo(w - len, SIZE); lineTo(-len, SIZE); close() }
 
-    private fun build(profile: Profile, material: Int, haptics: Boolean, homeScreen: Boolean, known: FloatArray?, state: FloatArray): ByteArray {
+    private fun build(profile: Profile, material: Int, haptics: Boolean, homeScreen: Boolean, start: Start, known: FloatArray?, state: FloatArray): ByteArray {
         val header = arrayOf(
             RemoteComposeWriter.hTag(Header.DOC_WIDTH, SIZE.toInt()),
             RemoteComposeWriter.hTag(Header.DOC_HEIGHT, SIZE.toInt()),
@@ -127,6 +167,7 @@ object CrackScene {
             val memory = createParticles(state, Array(STATE) { if (known == null) zero else floatArrayOf(known[it]) }, 1)
             if (known != null) check(known.contentEquals(state)) { "memory ids moved between passes" }
             val paths = Paths(writer, material)
+            val guestIds = start.guest?.let { CrackGuestDoc.Ids(writer, material, it.spot) }
             val touchX = createTextFromFloat(Rc.Touch.POSITION_X, 5, 1, Rc.TextFromFloat.PAD_PRE_NONE)
             val touchY = createTextFromFloat(Rc.Touch.POSITION_Y, 5, 1, Rc.TextFromFloat.PAD_PRE_NONE)
             val where = textMerge(touchX, textCreateId(";"), touchY)
@@ -137,8 +178,9 @@ object CrackScene {
                         .clip(RoundedRectShape(44f, 44f, 44f, 44f))
                         // The launcher drops the document's haptics: it tells the app where the finger
                         // was, and the app clicks (see TapHapticService). Before the background, so the
-                        // background paints over the click's ripple.
-                        .let { if (haptics && homeScreen) it.onClick(HostAction(TOUCH_ACTION, where)) else it }
+                        // background paints over the click's ripple. Always on the home screen: the app also
+                        // keeps its copy of the cracks and counts the taps for Glitch's visits (Visits.touch).
+                        .let { if (homeScreen) it.onClick(HostAction(TOUCH_ACTION, where)) else it }
                         .background(bg)
                 ) {
                     canvas(RecordingModifier().fillMaxSize()) {
@@ -154,7 +196,11 @@ object CrackScene {
                         // The launcher only sends touches to documents that have a touch value.
                         addTouch(0f, Float.NaN, 1f, Rc.Touch.STOP_INSTANTLY, 0f, Rc.Haptic.NO_HAPTICS, null, null, *fingerX.toArray())
 
-                        val formulas = formulas(state, material, clock, fingerX, fingerY, unit, originX, originY)
+                        val formulas = formulas(state, material, clock, fingerX, fingerY, unit, originX, originY, start)
+                        // the debug self-check plays the memory (DocSim)
+                        if (known != null) n7.fidgetwidgets.ink.InkDoc.capture?.invoke(
+                            n7.fidgetwidgets.ink.InkDoc.Captured(state.copyOf(), formulas.toList(), clock.toArray(), unit.toArray(), originX.toArray(), originY.toArray()),
+                        )
                         @Suppress("UNCHECKED_CAST")
                         particlesLoop(memory, null, formulas as Array<FloatArray>) {
                             if (haptics) {
@@ -177,6 +223,14 @@ object CrackScene {
                                 CrackModel.ICE -> drawIce(writer, state, paths, now2)
                                 else -> drawPlate(writer, state, paths, now2)
                             }
+                            start.guest?.let { g ->
+                                val broken = when (material) {
+                                    CrackModel.GLASS -> max(rf(state[PHASE_AT]), rf(state[EGG_AT]))
+                                    CrackModel.ICE -> rf(state[PHASE_AT])
+                                    else -> rf(state[EGG_AT])
+                                }
+                                CrackGuestDoc.draw(writer, state, guestSlots(material), material, g, guestIds!!, now2, rf(broken.toFloat()), rf(state[WARM]))
+                            }
                         }
                     }
                 }
@@ -187,7 +241,7 @@ object CrackScene {
 
     /** Every number's formula for the next frame; each sees only last frame's numbers. */
     private fun RemoteComposeContextAndroid.formulas(
-        state: FloatArray, material: Int, clock: RFloat, fingerX: RFloat, fingerY: RFloat, unit: RFloat, originX: RFloat, originY: RFloat,
+        state: FloatArray, material: Int, clock: RFloat, fingerX: RFloat, fingerY: RFloat, unit: RFloat, originX: RFloat, originY: RFloat, start: Start,
     ): Array<FloatArray?> {
         fun v(i: Int) = rf(state[i])
         val f = arrayOfNulls<FloatArray>(STATE)
@@ -224,13 +278,36 @@ object CrackScene {
         f[TAPY] = ((fingerY - originY) / unit).toArray()
         f[LAST_TAP_AT] = (v(LAST_TAP_AT) + v(TAP) * (now - v(LAST_TAP_AT)) - back).toArray()
 
-        // It cracks when the sheet is not busy (and, for the plate, the tap is on the plate).
-        val free = v(LOCK) * -1f + 1f
+        // Glitch's visit (CrackGuest): when it began, whether he peeks, whether a tap near him calls him out.
+        val gs = guestSlots(material)
+        val guest = start.guest
+        val seeds = start.hits.take(CrackModel.MAX)
+        // 1 on the second frame only (WARM is 0 on the first): the kept cracks and the visit's start are put in then,
+        // into slots that are still 0 (no tap is taken before WARM 6). Every item here costs the launcher on every slot.
+        if (guest != null || seeds.isNotEmpty()) f[gs.first] = clamp(0f, 1f, (v(WARM) * -1f + 0.5f) * 1000f).toArray()
+        val first = v(gs.first)
+        if (guest != null) {
+            val out = CrackGuest.out(guest.outAt)
+            f[gs.g0] = (v(gs.g0) + first * clock - back).toArray()
+            val gt = now - v(gs.g0) + guest.at
+            // (a break or an egg ends the visit: the app sends him home once it is over, with a new document; until then
+            // the sheet is busy and takes no taps anyway, so "he peeks" needs no "and nothing broke")
+            f[gs.peek] = clamp(0f, 1f, (v(gs.g0) - v(gs.outK) - now + (out - guest.at)) * 1000f).toArray()
+            val cx = (fingerX - originX) / unit
+            val cy = (fingerY - originY) / unit
+            f[gs.near] = (clamp(0f, 1f, (max(abs(cx - guest.spot.x), abs(cy - guest.spot.y)) * -1f + CrackGuest.NEAR) * 1000f) * v(gs.peek)).toArray()
+            // out = [out] - outK: a tap near him while he peeks brings it forward to the tap (not before his eyes are there)
+            f[gs.outK] = (v(gs.outK) + v(TAP) * v(gs.near) * (max(gt, CrackGuest.PEEK0) * -1f + out - v(gs.outK))).toArray()
+        }
+
+        // It cracks when the sheet is not busy (and, for the plate, the tap is on the plate); a tap that calls Glitch out does not.
+        val busy = if (guest != null) max(v(LOCK), v(gs.near)) else v(LOCK)
         val accept = if (material == CrackModel.PLATE) {
             val dx = v(TAPX) - C
             val dy = v(TAPY) - C
-            v(TAP) * free * clamp(0f, 1f, (dx * dx * -1f - dy * dy + CrackModel.PLATE_R * CrackModel.PLATE_R) * 1000f)
-        } else v(TAP) * free
+            // (busy pushes the one clamp far below 0: the formula has no room for a factor of its own)
+            v(TAP) * clamp(0f, 1f, (dx * dx * -1f - dy * dy + CrackModel.PLATE_R * CrackModel.PLATE_R) * 1000f - busy * 1e9f)
+        } else v(TAP) * (busy * -1f + 1f)
         f[HIT] = accept.toArray()
         f[HX] = v(TAPX).toArray()
         f[HY] = v(TAPY).toArray()
@@ -242,12 +319,20 @@ object CrackScene {
         val hit = v(HIT)
         val n = v(N)
         val reset = clamp(0f, 1f, (v(WAS_LOCK) - v(LOCK)) * 1000f)
-        f[N] = ((n + hit) * (reset * -1f + 1f)).toArray()
+        f[N] = if (seeds.isEmpty()) ((n + hit) * (reset * -1f + 1f)).toArray()
+        else ((n + hit) * (reset * -1f + 1f) + first * seeds.size.toFloat()).toArray()
         for (k in 0 until CrackModel.MAX) {
             val at = SLOTS + 3 * k
-            val mine = hit * clamp(0f, 1f, abs(n - k.toFloat()) * -1f + 1f)
-            f[at] = (v(at) + mine * (v(HX) - v(at))).toArray()
-            f[at + 1] = (v(at + 1) + mine * (v(HY) - v(at + 1))).toArray()
+            val mine = clamp(0f, 1f, hit - abs(n - k.toFloat()))   // 1 for the slot the hit goes to (n is a whole number)
+            val seed = seeds.getOrNull(k)
+            if (seed == null) {
+                f[at] = (v(at) + mine * (v(HX) - v(at))).toArray()
+                f[at + 1] = (v(at + 1) + mine * (v(HY) - v(at + 1))).toArray()
+            } else {
+                // a crack kept from before: put back on the second frame; its "when" stays 0, long ago (grown, gold run)
+                f[at] = (v(at) + mine * (v(HX) - v(at)) + first * seed[0]).toArray()
+                f[at + 1] = (v(at + 1) + mine * (v(HY) - v(at + 1)) + first * seed[1]).toArray()
+            }
             f[at + 2] = (v(at + 2) + mine * (now - v(at + 2)) - back).toArray()
         }
         f[WAS_LOCK] = v(LOCK).toArray()

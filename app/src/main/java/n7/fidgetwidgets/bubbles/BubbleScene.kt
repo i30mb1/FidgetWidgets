@@ -51,15 +51,32 @@ object BubbleScene {
     private const val LABEL = "ЛОПНУТО"
     private const val LABEL_SIZE = 20f
     private const val COUNT_SIZE = 28f
-    private const val COUNT_X = 128f
+    private const val LABEL_SPACING = 0.16f
+    /** Between the label and the number after it. */
+    private const val COUNT_GAP = 12f
 
     // ---------------------------------------------------------------- classic: bitmap
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val face: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
 
-    /** One frame: [ages] = seconds since each bubble was popped. */
-    fun render(width: Int, height: Int, ages: FloatArray, count: Int): Bitmap {
+    /**
+     * Where the number starts: after the label, measured (it used to sit at a fixed place over the label's last letter,
+     * «ЛОПНУТ8»). [spacing]: the label's letter spacing (the classic picture spaces it, the document does not).
+     */
+    private fun countX(typeface: Typeface, spacing: Float): Float {
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.typeface = typeface; textSize = LABEL_SIZE; letterSpacing = spacing }
+        return SHEET_X + p.measureText(LABEL) + COUNT_GAP
+    }
+    private val classicCountX by lazy { countX(face, LABEL_SPACING) }
+    /** The document's player draws the label in its own font: measured with the wider of the two likely ones. */
+    private val docCountX by lazy { maxOf(countX(Typeface.DEFAULT, 0f), countX(face, 0f)) }
+
+    /** Glitch's visit as the classic picture shows it: his bubble, seconds into the visit, freed at (0 = not yet). */
+    class Visit(val index: Int, val gt: Float, val freed: Float, val clock: Float)
+
+    /** One frame: [ages] = seconds since each bubble was popped; [visit]: Glitch is visiting. */
+    fun render(width: Int, height: Int, ages: FloatArray, count: Int, visit: Visit? = null): Bitmap {
         val bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         val corner = minOf(width, height) * 0.17f
@@ -75,12 +92,12 @@ object BubbleScene {
         paint.typeface = face
         paint.color = COLOR_LABEL
         paint.textSize = LABEL_SIZE
-        paint.letterSpacing = 0.16f
+        paint.letterSpacing = LABEL_SPACING
         c.drawText(LABEL, SHEET_X, LABEL_BASELINE, paint)
         paint.letterSpacing = 0f
         paint.color = COLOR_COUNT
         paint.textSize = COUNT_SIZE
-        c.drawText(count.toString(), COUNT_X, LABEL_BASELINE + 3f, paint)
+        c.drawText(count.toString(), classicCountX, LABEL_BASELINE + 3f, paint)
 
         c.translate(SHEET_X, SHEET_Y)
         Bubbles.all.forEachIndexed { index, b ->
@@ -93,7 +110,8 @@ object BubbleScene {
             c.drawCircle(b.x, b.y, 2f, paint)
             paint.style = Paint.Style.FILL
             val r = b.r * Bubbles.size(age)
-            if (r > 0.4f) {
+            // his bubble is drawn with him, after the others
+            if (r > 0.4f && index != visit?.index) {
                 paint.color = TONES[b.tone]
                 c.drawCircle(b.x, b.y, r, paint)
                 // A lighter patch up and to the left gives the bubble its roundness.
@@ -110,6 +128,7 @@ object BubbleScene {
                 paint.style = Paint.Style.FILL
             }
         }
+        visit?.let { BubbleGuest.draw(c, it.index, it.gt, it.freed, it.clock, Bubbles.size(ages[it.index])) }
         return bmp
     }
 
@@ -128,31 +147,35 @@ object BubbleScene {
     private const val FRESH = 2       // 1 on the frame after the finger landed or moved
     private const val TOUCH_X = 3     // the finger in sheet units, or far away when there is no new touch
     private const val TOUCH_Y = 4
-    private const val COUNT = 5
+    internal const val COUNT = 5
     private const val LAST_COUNT = 6
     private const val SUMS = 7        // pops of this frame, added up in groups: one formula cannot hold them all
     private const val GROUPS = 4
     private const val FLATS = SUMS + GROUPS   // bubbles that cannot be popped yet, in the same groups
     private const val TRIG = FLATS + GROUPS   // 1 when every bubble is popped: the easter egg starts
     private const val EGG_AT = TRIG + 1       // when the easter egg began
-    private const val EGG_ON = TRIG + 2       // 1 while it plays
+    internal const val EGG_ON = TRIG + 2       // 1 while it plays
     private const val BURST = TRIG + 3        // 1 once the giant bubble has burst
     private const val WAS_BURST = TRIG + 4
     private const val CLK = TRIG + 5          // the clock last frame
     private const val NOW = TRIG + 6          // the same, counted the way the stored moments are (see "the hour's turn" below)
     private const val BACK = TRIG + 7         // an hour on the frame after the clock started again from 0, else 0
-    private const val PER_BUBBLE = TRIG + 8
+    internal const val G0 = TRIG + 8           // when Glitch's visit began (set on the first frame; 0 before it: the first frame)
+    internal const val PER_BUBBLE = TRIG + 9
     private const val READY_AT = 0    // the moment this bubble can be popped again
-    private const val POP = 1         // 1 on the frame it is popped
+    internal const val POP = 1         // 1 on the frame it is popped
     private const val GROWN = 2       // how far it has grown back, 0..1
-    private const val SIZE = 3        // what is drawn: 0..BULGE
+    internal const val SIZE = 3        // what is drawn: 0..BULGE
     private const val FULL = 4        // 1 once it has grown back after a pop
     private const val WAS_FULL = 5
     private const val POP_AT = 6      // when it was last popped
     private const val AT_POP = 7      // how big it was then: a half-grown bubble collapses from its own size
     private const val FLAT = 8        // 1 while it cannot be popped
-    private const val EACH = 9
+    internal const val EACH = 9
     private const val STATE = PER_BUBBLE + EACH * 24
+    // ---- only while Glitch visits (every slot costs, see CLAUDE.md): two more after the bubbles
+    internal const val FT = STATE              // visit seconds when his bubble was popped and he was freed; 0 = not yet
+    internal const val SELF = STATE + 1        // 1 while he pops it himself: the finger is put on his bubble
 
     // ---- the easter egg: pop every bubble and a giant one is born from them
     /** Seconds the easter egg lasts, and when the sheet starts to grow back during it. */
@@ -183,17 +206,28 @@ object BubbleScene {
      * click (the launcher drops the document's own haptics). In the app's own player that click
      * catcher would take the touches away from the bubbles, and haptics work there anyway.
      */
-    fun document(profile: Profile, haptics: Boolean, homeScreen: Boolean = false): ByteArray {
+    /**
+     * Glitch visiting, when the document is made: his bubble, seconds into the visit, and the visit second he was
+     * freed at as far as the app knows (0 = not yet), so a document made again mid-visit carries on where it was.
+     */
+    class Guest(val index: Int, val at: Float, val freed: Float = 0f)
+
+    /** [count]: the counter to start from (a new document starts its memory from nothing). */
+    fun document(profile: Profile, haptics: Boolean, homeScreen: Boolean = false, guest: Guest? = null, count: Int = 0): ByteArray {
         // Built twice: the first pass finds out the ids of the remembered numbers, the second
         // gives each one itself as its starting value, which is what keeps it between frames.
-        val ids = FloatArray(STATE)
-        build(profile, haptics, homeScreen, null, ids)
-        return build(profile, haptics, homeScreen, ids.copyOf(), ids)
+        val ids = FloatArray(if (guest != null) STATE + 2 else STATE)
+        build(profile, haptics, homeScreen, guest, count, null, ids)
+        return build(profile, haptics, homeScreen, guest, count, ids.copyOf(), ids)
     }
 
-    private fun build(profile: Profile, haptics: Boolean, homeScreen: Boolean, known: FloatArray?, state: FloatArray): ByteArray {
+    /** Slots of the document's memory (debug self-check). */
+    fun slots(guest: Boolean) = if (guest) STATE + 2 else STATE
+
+    private fun build(profile: Profile, haptics: Boolean, homeScreen: Boolean, guest: Guest?, startCount: Int, known: FloatArray?, state: FloatArray): ByteArray {
         val bubbles = Bubbles.all
         check(STATE == PER_BUBBLE + EACH * bubbles.size)
+        val slots = state.size
         val header = arrayOf(
             RemoteComposeWriter.hTag(Header.DOC_WIDTH, CARD_W.toInt()),
             RemoteComposeWriter.hTag(Header.DOC_HEIGHT, CARD_H.toInt()),
@@ -204,7 +238,8 @@ object BubbleScene {
         val doc = RemoteComposeContextAndroid(profile, *header) {
             val writer = this
             val zero = floatArrayOf(0f)
-            val memory = createParticles(state, Array(STATE) { if (known == null) zero else floatArrayOf(known[it]) }, 1)
+            val memory = createParticles(state, Array(slots) { if (known == null) zero else floatArrayOf(known[it]) }, 1)
+            val guestIds = guest?.let { BubbleGuestScene.ids(writer, it.index) }
             if (known != null) check(known.contentEquals(state)) { "memory ids moved between passes" }
             // The launcher drops a document's haptics, so the document tells the app where the finger
             // was ("x;y" in pixels) and the app clicks (see TapHapticService). On a click (press and
@@ -220,7 +255,9 @@ object BubbleScene {
                         .clip(RoundedRectShape(44f, 44f, 44f, 44f))
                         // The system player paints a light ripple for a click where the click sits in
                         // this chain; placed before the background, the background paints over it.
-                        .let { if (haptics && homeScreen) it.onClick(HostAction(TOUCH_ACTION, where)) else it }
+                        // (always on the home screen, not only for the click: the app also learns that the sheet is
+                        // played, which keeps Glitch from coming, and that his bubble was popped)
+                        .let { if (homeScreen) it.onClick(HostAction(TOUCH_ACTION, where)) else it }
                         .background(COLOR_BG)
                 ) {
                     canvas(RecordingModifier().fillMaxSize()) {
@@ -247,7 +284,7 @@ object BubbleScene {
                         val count = rf(state[COUNT])
 
                         // Every formula sees last frame's numbers and may be at most 32 items long.
-                        val formulas = arrayOfNulls<FloatArray>(STATE)
+                        val formulas = arrayOfNulls<FloatArray>(slots)
                         formulas[LAST_X] = fingerX.toArray()
                         formulas[LAST_Y] = fingerY.toArray()
                         formulas[FRESH] = clamp(
@@ -256,9 +293,13 @@ object BubbleScene {
                         ).toArray()
                         // A finger that has not moved is thrown far off the sheet, so a bubble that
                         // grows back under a resting or lifted finger is not popped again.
-                        formulas[TOUCH_X] = ((fingerX - originX) / unit * fresh + (fresh - 1f) * 1000f).toArray()
-                        formulas[TOUCH_Y] = ((fingerY - originY) / unit * fresh + (fresh - 1f) * 1000f).toArray()
-                        formulas[COUNT] = (count + rf(state[SUMS]) + rf(state[SUMS + 1]) + rf(state[SUMS + 2]) + rf(state[SUMS + 3])).toArray()
+                        // While Glitch pops his bubble himself, the finger is put on it.
+                        val gb = guest?.let { bubbles[it.index] }
+                        formulas[TOUCH_X] = ((fingerX - originX) / unit * fresh + (fresh - 1f) * 1000f).let { if (gb != null) it + rf(state[SELF]) * (gb.x + 1000f) else it }.toArray()
+                        formulas[TOUCH_Y] = ((fingerY - originY) / unit * fresh + (fresh - 1f) * 1000f).let { if (gb != null) it + rf(state[SELF]) * (gb.y + 1000f) else it }.toArray()
+                        // the first frame (G0 not set yet) starts the counter from the app's count
+                        val first = clamp(0f, 1f, abs(rf(state[G0])) * 1000f) * -1f + 1f
+                        formulas[COUNT] = (count + rf(state[SUMS]) + rf(state[SUMS + 1]) + rf(state[SUMS + 2]) + rf(state[SUMS + 3]) + first * startCount.toFloat()).toArray()
                         formulas[LAST_COUNT] = count.toArray()
                         val perGroup = bubbles.size / GROUPS
                         for (group in 0 until GROUPS) {
@@ -282,6 +323,22 @@ object BubbleScene {
                         formulas[BACK] = (jumped * hour).toArray()
                         val now = rf(state[NOW])
                         val back = rf(state[BACK])
+                        // The visit's start, from the clock on the first frame and how far into the visit the document
+                        // was made; it moves back with the other moments when the hour turns.
+                        val g0 = rf(state[G0])
+                        formulas[G0] = (g0 + (clamp(0f, 1f, abs(g0) * 1000f) * -1f + 1f) * (clock - (guest?.at ?: 0f) - g0) - back).toArray()
+                        if (guest != null) {
+                            val ft = rf(state[FT])
+                            val unfreed = clamp(0f, 1f, ft * -1000f + 1f)
+                            // his bubble popped while he is inside (by a finger or by himself): the visit second it happened
+                            // (while not freed FT is 0, so the visit's time alone is added); at least what the app knew
+                            val pop = rf(state[PER_BUBBLE + EACH * guest.index + POP])
+                            formulas[FT] = max(
+                                ft + unfreed * pop * clamp(0f, 1f, (now - g0 - BubbleGuestMotion.IN) * 1000f) * (now - g0),
+                                rf(guest.freed),
+                            ).toArray()
+                            formulas[SELF] = (clamp(0f, 1f, (now - g0 - BubbleGuestMotion.SELF) * 1000f) * unfreed).toArray()
+                        }
                         val eggAt = rf(state[EGG_AT])
                         val on = rf(state[EGG_ON])
                         // Every bubble popped (none can be popped yet), and not right after the last egg.
@@ -334,6 +391,10 @@ object BubbleScene {
                         formulas.forEachIndexed { index, formula ->
                             check(formula != null && formula.size <= 32) { "formula $index is ${formula?.size} items long" }
                         }
+                        // the debug simulator (DocSim) plays these formulas without the home screen
+                        if (known != null) n7.fidgetwidgets.ink.InkDoc.capture?.invoke(
+                            n7.fidgetwidgets.ink.InkDoc.Captured(state.copyOf(), formulas.map { it?.copyOf() }, clock.toArray(), unit.toArray(), originX.toArray(), originY.toArray()),
+                        )
 
                         @Suppress("UNCHECKED_CAST")
                         particlesLoop(memory, null, formulas as Array<FloatArray>) {
@@ -358,7 +419,7 @@ object BubbleScene {
                             drawTextAnchored(LABEL, SHEET_X, LABEL_BASELINE, -1f, 0f, 0)
                             painter.setColor(COLOR_COUNT).setTextSize(COUNT_SIZE).commit()
                             val number = createTextFromFloat(state[COUNT], 6, 0, Rc.TextFromFloat.PAD_PRE_NONE)
-                            drawTextAnchored(number, COUNT_X, LABEL_BASELINE + 3f, -1f, 0f, 0)
+                            drawTextAnchored(number, docCountX, LABEL_BASELINE + 3f, -1f, 0f, 0)
 
                             translate(SHEET_X, SHEET_Y)
                             // The clock as the stored moments count it: an hour more on the frames around the hour's turn.
@@ -379,7 +440,8 @@ object BubbleScene {
                             fun layer(color: Int, only: (Bubbles.Bubble) -> Boolean, draw: (Bubbles.Bubble) -> Unit) {
                                 var started = false
                                 bubbles.forEachIndexed { index, b ->
-                                    if (!only(b)) return@forEachIndexed
+                                    // his bubble is drawn with him, after the others
+                                    if (!only(b) || index == guest?.index) return@forEachIndexed
                                     if (!started) {
                                         painter.setColor(color).commit()
                                         started = true
@@ -394,6 +456,13 @@ object BubbleScene {
                             for (tone in TONES.indices) layer(TONES[tone], { it.tone == tone }) { drawCircle(it.x, it.y, it.r) }
                             layer(COLOR_LITE, { true }) { drawCircle(it.x - it.r * 0.16f, it.y - it.r * 0.18f, it.r * 0.68f) }
                             layer(COLOR_SHINE, { true }) { drawCircle(it.x - it.r * 0.38f, it.y - it.r * 0.4f, it.r * 0.2f) }
+                            if (guest != null && guestIds != null) {
+                                val g0 = rf(state[G0])
+                                val set = rf(clamp(0f, 1f, abs(g0) * 1000f).toFloat())
+                                // the visit's time; on the very first frame (no start yet) where the app made it
+                                val gt = rf(((now2 - g0) * set + (set * -1f + 1f) * guest.at).toFloat())
+                                BubbleGuestScene.draw(writer, guest.index, gt, rf(state[FT]), clock, state[PER_BUBBLE + EACH * guest.index + SIZE], guestIds)
+                            }
                             drawEgg(writer, et, on)
                         }                    }
                 }

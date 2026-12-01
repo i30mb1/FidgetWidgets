@@ -33,6 +33,12 @@ class CrackModel(val material: Int) {
 
     fun locked(t: Float): Boolean = t < lockEnd()
 
+    /** Seconds until a break or an egg now playing is over (0 when none is). */
+    fun busyFor(t: Float): Float = maxOf(0f, lockEnd() - t)
+
+    /** A break or an egg began after [since] (Glitch leaves: he is never there during an egg). */
+    fun brokeSince(since: Float): Boolean = maxOf(phaseAt, eggAt) > since
+
     private fun lockEnd(): Float = when (material) {
         GLASS -> maxOf(phaseAt + FALL_DELAY + FALL_LEN, eggAt + GLASS_EGG)
         ICE -> openEnd
@@ -94,6 +100,32 @@ class CrackModel(val material: Int) {
             }
         }
         return Event.CRACK
+    }
+
+    /**
+     * Glitch takes the newest crack to sew it up (crack/CrackGuest.kt): it leaves the model for good, the others stay.
+     * Null when there is none or the sheet is busy breaking.
+     */
+    fun takeLast(t: Float): Hit? {
+        settle(t)
+        if (locked(t) || hits.isEmpty()) return null
+        return hits.removeAt(hits.lastIndex)
+    }
+
+    /** The cracks kept from before (the app's copy outlives the process); only while nothing is breaking. */
+    fun restore(kept: List<Hit>) {
+        hits.clear()
+        kept.take(MAX).forEach { hits += it }
+    }
+
+    /**
+     * A new home-screen document begins: it gets the hits ([hits]) but remembers nothing else, so neither does the
+     * model: no run of hits in one spot, the last spot at the document's start value (0, 0).
+     */
+    fun restart() {
+        same = 0
+        ltx = 0f; lty = 0f
+        lastTap = NEVER
     }
 
     /** Is anything still moving at [t] (classic variant: keep pushing frames)? */

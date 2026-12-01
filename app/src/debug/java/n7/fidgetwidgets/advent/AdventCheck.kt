@@ -195,6 +195,23 @@ class AdventCheck : BroadcastReceiver() {
             Log.i(TAG, "screenfx $what shown=$shown permitted=${n7.fidgetwidgets.engine.ScreenFx.permitted(context)}")
             return
         }
+        // --es guest <bubbles|...>: Glitch's visit to that widget, its document built and a sheet of frames in files/<game>_guest.png
+        intent.getStringExtra("guest")?.let { game ->
+            thread(name = "guest") {
+                try {
+                    when (game) {
+                        "bubbles" -> BubblesGuestCheck.run(context)
+                        "bottle" -> BottleGuestCheck.run(context)
+                        "route" -> RouteGuestCheck.run(context)
+                        "spinner" -> SpinnerGuestCheck.run(context)
+                        "crack" -> CrackGuestCheck.run(context)
+                        else -> Log.w(TAG, "guest $game: no check")
+                    }
+                } catch (t: Throwable) { Log.e(TAG, "guest $game FAILED", t) }
+                Log.i(TAG, "guest $game done")
+            }
+            return
+        }
         // --es visit <game>|home: Glitch really goes there now (documents are sent), or comes home
         intent.getStringExtra("visit")?.let {
             if (it == "home") n7.fidgetwidgets.ghost.Visits.comeHome(context) else n7.fidgetwidgets.ghost.Visits.goTo(context, it)

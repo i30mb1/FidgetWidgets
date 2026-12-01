@@ -28,7 +28,10 @@ class LabCommand : BroadcastReceiver() {
         try {
             when (intent.getStringExtra("cmd")) {
                 // --es provider n7.fidgetwidgets.lab.e.FogWidget pins any widget of this app (the app must be on screen)
-                "pin" -> AppWidgetManager.getInstance(context).requestPinAppWidget(
+                // --es entry <catalog id>: the same request as the widget page's «Добавить на экран», with its picture
+                "pin" -> if (intent.hasExtra("entry")) n7.fidgetwidgets.Catalog.entries.first { it.id == intent.getStringExtra("entry") }
+                    .let { e -> n7.fidgetwidgets.PickerPictures.pin(context, e, e.sizes[intent.getIntExtra("size", 0)]) }
+                else AppWidgetManager.getInstance(context).requestPinAppWidget(
                     ComponentName(context.packageName, intent.getStringExtra("provider") ?: LabWidget::class.java.name), null, null,
                 )
                 "full" -> full(context, value)

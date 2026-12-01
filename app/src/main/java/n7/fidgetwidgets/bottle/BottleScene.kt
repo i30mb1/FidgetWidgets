@@ -90,17 +90,17 @@ object BottleScene {
     private const val LAST_EVT = 0      // the touch event time last frame
     private const val QUIET = 1         // seconds since the last touch event
     private const val ARMED = 2         // 1 while a touch gesture has not been judged yet
-    private const val LAUNCH = 3        // when the bottle was thrown
+    internal const val LAUNCH = 3        // when the bottle was thrown
     private const val UP = 4            // its up speed
     private const val SPIN = 5          // its spin
     private const val FLIGHT = 6        // how long it flies
-    private const val LAND_A = 7        // its angle on landing, -180..180
-    private const val RESULT = 8        // 1 stands, 2 on its cap, 3 falls
-    private const val LANDED = 9
+    internal const val LAND_A = 7        // its angle on landing, -180..180
+    internal const val RESULT = 8        // 1 stands, 2 on its cap, 3 falls
+    internal const val LANDED = 9
     private const val WAS_LANDED = 10
-    private const val STREAK = 11
+    internal const val STREAK = 11
     private const val PREV_STREAK = 12
-    private const val BEST = 13
+    internal const val BEST = 13
     private const val EGG_AT = 14
     private const val EGG_ON = 15
     private const val WAS_EGG_ON = 16
@@ -111,11 +111,11 @@ object BottleScene {
     private const val NEW_T = 21
     private const val NEW_A = 22
     private const val NEW_W = 23
-    private const val NEW_RES = 24
+    internal const val NEW_RES = 24
     private const val TRIG = 25         // 1 on the frame the bottle is thrown
-    private const val BUSY = 26
-    private const val META_UP = 27      // what the app is told when the finger lets go
-    private const val META_SPIN = 28
+    internal const val BUSY = 26
+    internal const val META_UP = 27      // what the app is told when the finger lets go
+    internal const val META_SPIN = 28
     private const val META_AGE = 29
     private const val R_STAND = 30      // RESULT split into flags: one formula cannot hold the comparisons
     private const val R_CAP = 31
@@ -132,25 +132,44 @@ object BottleScene {
     private const val STARTF = 42       // 1 if that touch began a new gesture
     private const val NOW = 43          // last frame's clock, counted the way the stored moments are (see "the hour's turn" below)
     private const val BACK = 44         // an hour on the frame after the clock started again from 0, else 0
-    private const val STATE = 45
+    internal const val STATE = 45
+    // Glitch's visit (BottleGuest), only in a document made while he is here: without him the memory stays as it was.
+    internal const val G0 = STATE           // the clock on the first frame: the visit is timed from it
+    internal const val HELPED = STATE + 1   // throws he has stood in this document
+    internal const val OUT_AT = STATE + 2   // when he started to climb out; 0: not yet
+    internal const val FORCE = STATE + 3    // 1 while he sits inside and helps: the throw stands for sure
+    internal const val OPEN = STATE + 4     // 1 when the bottle takes a throw: he is not getting in or out
+    private const val GUEST_SLOTS = 5
 
-    private const val EGG_LEN = 3.8f
+    internal const val EGG_LEN = 3.8f
     /** The easter egg plays on every this many in a row. */
     const val EGG_EVERY = 7f
 
+    /**
+     * [guest]: Glitch is visiting ([BottleGuest]). [streak], [best]: the app's count, the document starts from it (a new
+     * document is sent whenever Glitch moves anywhere, and its memory starts empty).
+     */
     fun document(
         profile: Profile, mode: Int, level: BottlePhysics.Level, haptics: Boolean, homeScreen: Boolean = false,
+        guest: BottleGuest.Spec? = null, streak: Int = 0, best: Int = 0,
     ): ByteArray {
         val p = profile
-        val ids = FloatArray(STATE)
-        build(p, mode, level, haptics, homeScreen, null, ids)
-        return build(p, mode, level, haptics, homeScreen, ids.copyOf(), ids)
+        val ids = FloatArray(slots(guest))
+        build(p, mode, level, haptics, homeScreen, guest, streak, best, null, ids)
+        return build(p, mode, level, haptics, homeScreen, guest, streak, best, ids.copyOf(), ids)
     }
+
+    /** Memory slots of a document with or without Glitch. */
+    fun slots(guest: BottleGuest.Spec?) = STATE + if (guest != null) GUEST_SLOTS else 0
+
+    /** Debug self-check only: gets the memory's formulas of the next document made (DocSim). */
+    @Volatile var capture: ((n7.fidgetwidgets.ink.InkDoc.Captured) -> Unit)? = null
 
     private fun build(
         profile: Profile, mode: Int, level: BottlePhysics.Level, haptics: Boolean, homeScreen: Boolean,
-        known: FloatArray?, state: FloatArray,
+        guest: BottleGuest.Spec?, seedStreak: Int, seedBest: Int, known: FloatArray?, state: FloatArray,
     ): ByteArray {
+        val total = state.size
         val header = arrayOf(
             RemoteComposeWriter.hTag(Header.DOC_WIDTH, SIZE.toInt()),
             RemoteComposeWriter.hTag(Header.DOC_HEIGHT, SIZE.toInt()),
@@ -161,9 +180,11 @@ object BottleScene {
         val doc = RemoteComposeContextAndroid(profile, *header) {
             val writer = this
             val zero = floatArrayOf(0f)
-            val memory = createParticles(state, Array(STATE) { if (known == null) zero else floatArrayOf(known[it]) }, 1)
+            val memory = createParticles(state, Array(total) { if (known == null) zero else floatArrayOf(known[it]) }, 1)
             if (known != null) check(known.contentEquals(state)) { "memory ids moved between passes" }
             val bodyPath = mRemoteWriter.addPathData(outline())
+            val ghostPaths = if (guest == null) null else
+                BottleGuestDoc.Paths(mRemoteWriter.addPathData(BottleGuest.bodyPath()), mRemoteWriter.addPathData(BottleGuest.bodyPath(-1f, -1.2f)))
             // The launcher drops the document's haptics: when the finger lets go the app is told
             // the throw ("up;spin;age") and plays the landing at the right moment.
             val meta = textMerge(
@@ -176,7 +197,8 @@ object BottleScene {
                     RecordingModifier()
                         .fillMaxSize()
                         .clip(RoundedRectShape(44f, 44f, 44f, 44f))
-                        .let { if (haptics && homeScreen) it.onClick(HostAction(THROW_ACTION, meta)) else it }
+                        // always on the home screen: the app counts the throws (three misses call Glitch)
+                        .let { if (homeScreen) it.onClick(HostAction(THROW_ACTION, meta)) else it }
                         .background(COLOR_BG)
                 ) {
                     canvas(RecordingModifier().fillMaxSize()) {
@@ -189,7 +211,8 @@ object BottleScene {
                         addTouch(0f, Float.NaN, 1f, Rc.Touch.STOP_INSTANTLY, 0f, Rc.Haptic.NO_HAPTICS, null, null, *rf(Rc.Touch.POSITION_X).toArray())
 
                         fun v(i: Int) = rf(state[i])
-                        val f = arrayOfNulls<FloatArray>(STATE)
+                        fun d(x: RFloat) = rf(x.toFloat())
+                        val f = arrayOfNulls<FloatArray>(total)
                         val evt = rf(Rc.Touch.TOUCH_EVENT_TIME)
                         val changed = clamp(0f, 1f, abs(evt - v(LAST_EVT)) * 100000f)
                         f[LAST_EVT] = evt.toArray()
@@ -204,6 +227,42 @@ object BottleScene {
                         f[BACK] = (jumped * hour).toArray()
                         val now = v(NOW)
                         val back = v(BACK)
+                        // 1 on the document's first frame only (its memory starts at 0, the clock never stays there)
+                        val first = clamp(0f, 1f, abs(v(LAST_CLOCK)) * -1000f + 1f)
+
+                        // ---- Glitch's visit (BottleGuest): its clock, and whether he sits inside or is getting in or out
+                        if (guest != null) {
+                            val g = BottleGuest
+                            val gt = d(now - v(G0) + guest.at)                       // seconds into the visit
+                            val outSet = d(clamp(0f, 1f, abs(v(OUT_AT)) * 1000f))
+                            val xt = d((now - v(OUT_AT)) * outSet + outSet - 1f)       // seconds into his exit, -1 before it
+                            // set on the first frame (it was 0), then moved back with the other moments when the hour turns
+                            val g0Set = clamp(0f, 1f, abs(v(G0)) * 1000f)
+                            f[G0] = (v(G0) + (g0Set * -1f + 1f) * clock - back * g0Set).toArray()
+                            // (written out, not through gt and outSet: it is the one that must not lag)
+                            f[FORCE] = (
+                                clamp(0f, 1f, (now - v(G0) + (guest.at - g.ARRIVE)) * 1000f) * (clamp(0f, 1f, abs(v(OUT_AT)) * 1000f) * -1f + 1f)
+                                ).toArray()
+                            f[HELPED] = (v(HELPED) + v(EDGE) * v(FORCE)).toArray()
+                            // a throw while he sits and still helps, or once he has gone; none while he gets in or out
+                            val left = clamp(0f, 1f, (v(HELPED) * -1f + (guest.need - 0.5f)) * 1000f)
+                            f[OPEN] = (v(FORCE) * left + clamp(0f, 1f, (xt - g.EXIT) * 1000f)).toArray()
+                            // He climbs out: his throws are stood and the last one cheered (after the egg, if it plays) ...
+                            // (none left to stand when the document is made: the app has planned his exit, see below)
+                            val helpDone = if (guest.need <= 0) rf(0f) else d(
+                                clamp(0f, 1f, (v(HELPED) - guest.need + 0.5f) * 1000f) *
+                                    clamp(0f, 1f, (now - v(LAUNCH) - v(FLIGHT) - g.CHEER) * 1000f) * (v(EGG_ON) * -1f + 1f)
+                            )
+                            // ... or a minute has gone by without a throw ...
+                            val thrownAt = d((v(LAUNCH) - v(G0) + guest.at) * clamp(0f, 1f, abs(v(LAUNCH)) * 1000f))
+                            val idle = d(clamp(0f, 1f, (gt - max(thrownAt, guest.idleFrom) - g.IDLE) * 1000f))
+                            // ... or the app already planned it (a document made again in the middle of the visit)
+                            val planned = guest.outAt
+                            val baked = if (planned == null) rf(0f) else d(clamp(0f, 1f, (gt - planned) * 1000f))
+                            val late = if (planned == null) rf(0f) else d(max(gt - planned, 0f) * baked)
+                            val go = d(v(FORCE) * (outSet * -1f + 1f) * max(max(helpDone, idle), baked))
+                            f[OUT_AT] = (v(OUT_AT) + go * (now - late - v(OUT_AT)) - back * outSet).toArray()
+                        }
                         f[QUIET] = ((v(QUIET) + v(DT)) * (changed * -1f + 1f)).toArray()
                         // A gesture is judged once its touches have stopped for a moment: the finger has let go.
                         val released = clamp(0f, 1f, (v(QUIET) - 0.08f) * 1000f) * v(ARMED)
@@ -228,11 +287,20 @@ object BottleScene {
                             // A gentle flick (~1000 units/s) barely lifts it, a firm one (~1300) flips it, a sharp one (~3000) flips it twice.
                             val strength = clamp(0f, 420f, (v(PEAK) - 300f) * 0.12f)
                             f[NEW_UP] = clamp(BottlePhysics.MIN_UP, BottlePhysics.MAX_UP, strength + 230f).toArray()
-                            f[NEW_SPIN] = (v(NEW_UP) * BottlePhysics.SPIN_PER_UP).toArray()
                         } else {
                             val marker = sin(clock * METER_SPEED - (PI / 2).toFloat()) * 0.5f + 0.5f
                             f[NEW_UP] = clamp(BottlePhysics.MIN_UP, BottlePhysics.MAX_UP, marker * 390f + 260f).toArray()
-                            f[NEW_SPIN] = (v(NEW_UP) * BottlePhysics.SPIN_PER_UP).toArray()
+                        }
+                        val rawSpin = v(NEW_UP) * BottlePhysics.SPIN_PER_UP
+                        f[NEW_SPIN] = if (guest == null) rawSpin.toArray() else {
+                            // Glitch turns it from inside: the spin ends in whole turns (at least one), LEAN past upright
+                            // (BottleGuest.forcedSpin, the same for the classic picture).
+                            // Its turn factor from the same NEW_UP as rawSpin (not from NEW_T, a frame older: with the
+                            // meter running that frame's difference landed it 7° off); never 0, or 0 × infinity puts a
+                            // NaN in memory.
+                            val k = d(max((pow(2.7182817f, v(NEW_UP) * (-DAMP * 2f / G)) * -1f + 1f) / DAMP, 0.05f))
+                            val turns = max(floor(rawSpin * k / 360f + 0.5f), 1f)
+                            (rawSpin + v(FORCE) * ((turns * 360f + BottleGuest.LEAN) / k - rawSpin)).toArray()
                         }
                         f[NEW_T] = (v(NEW_UP) * (2f / G)).toArray()
                         // Angle on landing: spin / DAMP * (1 - e^(-DAMP * T)), wrapped to -180..180.
@@ -242,13 +310,17 @@ object BottleScene {
                         val onCap = clamp(0f, 1f, (abs(abs(v(NEW_A)) - 180f) * -1f + level.capAngle) * 1000f) * clamp(0f, 1f, (v(NEW_W) * -1f + level.capSpin) * 1000f)
                         f[N_STAND] = stand.toArray()
                         f[N_CAP] = onCap.toArray()
-                        f[NEW_RES] = (v(N_STAND) * -2f + 3f - v(N_CAP) * (v(N_STAND) * -1f + 1f)).toArray()
+                        val res = v(N_STAND) * -2f + 3f - v(N_CAP) * (v(N_STAND) * -1f + 1f)
+                        // with Glitch inside it stands, whatever the level
+                        f[NEW_RES] = (if (guest == null) res else res * (v(FORCE) * -1f + 1f) + v(FORCE)).toArray()
 
                         // ---- thrown? FLICK: a fast flick upwards has just been let go; METER: a new tap.
+                        // (The bottle takes it when it is free: not busy, and Glitch not getting in or out.)
+                        val free = if (guest == null) v(BUSY) * -1f + 1f else (v(BUSY) * -1f + 1f) * v(OPEN)
                         val trig = if (mode == FLICK) {
-                            released * clamp(0f, 1f, (v(PEAK) - 150f) * 1000f) * (v(BUSY) * -1f + 1f)
+                            released * clamp(0f, 1f, (v(PEAK) - 150f) * 1000f) * free
                         } else {
-                            changed * clamp(0f, 1f, (v(QUIET) - 0.15f) * 1000f) * (v(BUSY) * -1f + 1f)
+                            changed * clamp(0f, 1f, (v(QUIET) - 0.15f) * 1000f) * free
                         }
                         f[TRIG] = trig.toArray()
                         val t = v(TRIG)
@@ -271,9 +343,11 @@ object BottleScene {
                         f[LANDED] = (clamp(0f, 1f, (since - v(FLIGHT)) * 1000f) * thrown).toArray()
                         f[WAS_LANDED] = v(LANDED).toArray()
                         f[EDGE] = clamp(0f, 1f, (v(LANDED) - v(WAS_LANDED)) * 1000f).toArray()
-                        f[STREAK] = (v(STREAK) + v(EDGE) * (v(R_STAND) + v(R_CAP) * 3f + (v(R_STAND) + v(R_CAP) - 1f) * v(STREAK))).toArray()
-                        f[PREV_STREAK] = v(STREAK).toArray()
-                        f[BEST] = max(v(BEST), v(STREAK)).toArray()
+                        // (On the first frame the count starts from the app's.)
+                        val streak = v(STREAK) + v(EDGE) * (v(R_STAND) + v(R_CAP) * 3f + (v(R_STAND) + v(R_CAP) - 1f) * v(STREAK))
+                        f[STREAK] = (if (seedStreak == 0) streak else streak + first * seedStreak.toFloat()).toArray()
+                        f[PREV_STREAK] = (if (seedStreak == 0) v(STREAK) else v(STREAK) + first * seedStreak.toFloat()).toArray()
+                        f[BEST] = (if (seedBest == 0) max(v(BEST), v(STREAK)) else max(v(BEST), v(STREAK)) + first * seedBest.toFloat()).toArray()
                         // Every seven in a row: the easter egg.
                         val tens = clamp(0f, 1f, (floor(v(STREAK) / EGG_EVERY) - floor(v(PREV_STREAK) / EGG_EVERY)) * 1000f)
                         // (Before the first egg its time is 0 and moves back too: it only gets longer ago.)
@@ -285,11 +359,19 @@ object BottleScene {
                         // For the app: the throw just made (and how long ago), or the one the gesture is about to make.
                         f[RECENT] = (clamp(0f, 1f, (since * -1f + 0.6f) * 1000f) * thrown).toArray()
                         val recent = v(RECENT)
-                        f[META_UP] = (v(UP) * recent + v(NEW_UP) * (recent * -1f + 1f)).toArray()
-                        f[META_SPIN] = (v(SPIN) * recent + v(NEW_SPIN) * (recent * -1f + 1f)).toArray()
+                        // A touch that throws nothing (no flick, the bottle busy, Glitch getting in or out) tells the app
+                        // an up speed of 0, so it is not counted as a throw.
+                        val will = d(if (mode == FLICK) clamp(0f, 1f, (v(PEAK) - 150f) * 1000f) * free else free)
+                        f[META_UP] = (v(UP) * recent + v(NEW_UP) * (recent * -1f + 1f) * will).toArray()
+                        // A throw Glitch turns: its spin is told with BottleGuest.FORCED on top, so the app knows it stood.
+                        val metaSpin = v(SPIN) * recent + v(NEW_SPIN) * (recent * -1f + 1f)
+                        f[META_SPIN] = (if (guest == null) metaSpin else metaSpin + v(FORCE) * BottleGuest.FORCED).toArray()
                         f[META_AGE] = (since * recent + (recent * -1f + 1f) * -0.05f).toArray()
                         val tooLong = f.withIndex().filter { (_, x) -> x == null || x.size > 32 }.map { (i, x) -> "$i:${x?.size}" }
                         check(tooLong.isEmpty()) { "formulas too long (index:items): $tooLong" }
+                        if (known != null) capture?.invoke(
+                            n7.fidgetwidgets.ink.InkDoc.Captured(state.copyOf(), f.map { it?.copyOf() }, clock.toArray(), unit.toArray(), floatArrayOf(0f), floatArrayOf(0f))
+                        )
 
                         @Suppress("UNCHECKED_CAST")
                         particlesLoop(memory, null, f as Array<FloatArray>) {
@@ -345,6 +427,16 @@ object BottleScene {
                             val lying = stored(active * (flying * -1f + 1f) * r3 * fallT)
                             val by = stored(height * -1f + TABLE + lying * 7f)
 
+                            // ---- Glitch: his keys by the visit's clock and the exit's (BottleGuest)
+                            val visit = if (guest == null || ghostPaths == null) null else {
+                                val gt = stored(now2 - v(G0) + guest.at)
+                                val outSet = stored(clamp(0f, 1f, abs(v(OUT_AT)) * 1000f))
+                                val xt = stored((now2 - v(OUT_AT)) * outSet + outSet - 1f)
+                                val inside = stored(clamp(0f, 1f, (gt - BottleGuest.IN_AT) * 1000f) * (clamp(0f, 1f, (xt - BottleGuest.OUT_GLASS) * 1000f) * -1f + 1f))
+                                val drain = stored(BottleGuestDoc.track(writer, gt, BottleGuest.DRAIN) * (BottleGuestDoc.track(writer, xt, BottleGuest.REFILL) * -1f + 1f))
+                                Visit(xt, BottleGuestDoc.channels(writer, gt, xt), inside, drain)
+                            }
+
                             // ---- the table and the shadow
                             painter.setColor(COLOR_TABLE).setStyle(Paint.Style.STROKE).setStrokeWidth(2f).commit()
                             drawLine(22f, TABLE + 1f, 238f, TABLE + 1f)
@@ -365,11 +457,47 @@ object BottleScene {
                             save()
                             addClipPath(bodyPath)
                             val tilt = stored(flying * sin(since2 * 9f) * 6f + (flying * -1f + 1f) * angle * -1f)
-                            rotate(tilt.toFloat(), 0f, -23f)
-                            painter.setColor(COLOR_WATER).commit()
-                            drawRect(-60f, -15f, 60f, 60f)
-                            painter.setColor(COLOR_SURFACE).commit()
-                            drawRect(-60f, -15.8f, 60f, -14.2f)
+                            if (visit == null) {
+                                rotate(tilt.toFloat(), 0f, -23f)
+                                painter.setColor(COLOR_WATER).commit()
+                                drawRect(-60f, -15f, 60f, 60f)
+                                painter.setColor(COLOR_SURFACE).commit()
+                                drawRect(-60f, -15.8f, 60f, -14.2f)
+                            } else {
+                                // With Glitch the water goes into him (it sinks away as he arrives and comes back as he leaves) ...
+                                save()
+                                rotate(tilt.toFloat(), 0f, -23f)
+                                translate(0f, (visit.drain * 17f).toFloat())
+                                painter.setColor(COLOR_WATER).commit()
+                                drawRect(-60f, -15f, 60f, 60f)
+                                painter.setColor(COLOR_SURFACE).commit()
+                                drawRect(-60f, -15.8f, 60f, -14.2f)
+                                restore()
+                                // ... and he sits at the bottom: a slow bob, sloshing in the flip, a squash on landing, a cheer
+                                val ch = visit.ch
+                                val sit = v(FORCE)
+                                val fp = stored(clamp(0f, 1f, since2 / max(v(FLIGHT), 0.01f)))
+                                val slosh = stored(flying * sin(fp * 6.2831855f) * sit)
+                                val spring = stored(v(LANDED) * pow(2.7182817f, tau * -7f) * cos(tau * 22f) * sit)
+                                val cheer = stored(v(LANDED) * clamp(0f, 1f, (tau - 0.15f) * 1000f) * clamp(0f, 1f, (tau * -1f + 1.3f) * 1000f) * sit)
+                                val G = BottleGuest
+                                BottleGuestDoc.ghost(
+                                    writer, ghostPaths!!,
+                                    x = stored(ch[G.X] - C + slosh * 4f),
+                                    y = stored(ch[G.Y] - TABLE + sit * sin(clock * 2.2f) * 0.8f - flying * sit * sin(fp * PI.toFloat()) * 3f),
+                                    s = stored(ch[G.S] * visit.inside),
+                                    sx = stored(ch[G.SX] * (spring * 0.22f + 1f)), sy = stored(ch[G.SY] * (spring * -0.3f + 1f)),
+                                    tilt = stored(ch[G.TILT] + slosh * -24f), glitch = ch[G.GLITCH], joy = stored(ch[G.JOY] + cheer),
+                                    shiver = ch[G.SHIVER], clock = clock,
+                                )
+                                // the water's tint over him, its surface still level
+                                rotate(tilt.toFloat(), 0f, -23f)
+                                scale(visit.inside.toFloat(), visit.inside.toFloat(), 0f, -15f)
+                                painter.setColor(G.TINT).commit()
+                                drawRect(-60f, -15f, 60f, 60f)
+                                painter.setColor(G.TINT_SURFACE).commit()
+                                drawRect(-60f, -15.6f, 60f, -14.6f)
+                            }
                             restore()
                             painter.setColor(COLOR_LINE).setStyle(Paint.Style.STROKE).setStrokeWidth(2.4f).commit()
                             drawPath(bodyPath)
@@ -412,6 +540,14 @@ object BottleScene {
                                     val x = METER_X + i * METER_W
                                     drawRect(x, 214f, x + METER_W - 2f, 220f)
                                 }
+                                if (guest != null) {
+                                    // with Glitch inside every cell stands
+                                    save()
+                                    scale(1f, v(FORCE).toFloat(), 0f, 217f)
+                                    painter.setColor(COLOR_GOOD).commit()
+                                    for (i in 0 until METER_CELLS) drawRect(METER_X + i * METER_W, 214f, METER_X + i * METER_W + METER_W - 2f, 220f)
+                                    restore()
+                                }
                                 val marker = stored(sin(clock * METER_SPEED - (PI / 2).toFloat()) * 0.5f + 0.5f)
                                 val waiting = stored(v(BUSY) * -1f + 1f)
                                 save()
@@ -428,6 +564,18 @@ object BottleScene {
                             }
                             restore()
 
+                            // ---- Glitch outside the bottle: flying in, or out with the drops he shakes off
+                            if (visit != null) {
+                                val G = BottleGuest
+                                val ch = visit.ch
+                                val out = stored(visit.inside * -1f + 1f)
+                                BottleGuestDoc.drops(writer, ch[G.X], ch[G.Y], stored(clamp(0f, 1f, (visit.xt - G.DROPS_AT) / G.DROPS_LEN)))
+                                BottleGuestDoc.ghost(
+                                    writer, ghostPaths!!, ch[G.X], ch[G.Y], stored(ch[G.S] * out), ch[G.SX], ch[G.SY],
+                                    ch[G.TILT], ch[G.GLITCH], ch[G.JOY], ch[G.SHIVER], clock,
+                                )
+                            }
+
                             // ---- the easter egg: the cap pops and a geyser splashes the glass
                             Geyser.draw(writer, et, eggOn, by)
                         }
@@ -438,15 +586,18 @@ object BottleScene {
         return doc.buffer().copyOf(doc.bufferSize())
     }
 
+    /** Glitch's visit as the drawing reads it: the exit's clock, his channels, inside the glass (0..1), the water gone into him. */
+    private class Visit(val xt: RFloat, val ch: List<RFloat>, val inside: RFloat, val drain: RFloat)
+
     // ---------------------------------------------------------------- bitmaps (classic variant)
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val face: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
 
-    /** The bottle at height [lift] above the table, turned by [angle]; [words] under it. */
+    /** The bottle at height [lift] above the table, turned by [angle]; [words] under it; Glitch at [guest] when he visits. */
     fun render(
         size: Int, lift: Float, angle: Float, streak: Int, best: Int, verdict: String, verdictColor: Int, meter: Float?,
-        level: BottlePhysics.Level = BottlePhysics.Level.NORMAL,
+        level: BottlePhysics.Level = BottlePhysics.Level.NORMAL, guest: BottleGuest.Frame? = null,
     ): Bitmap {
         val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
@@ -466,11 +617,17 @@ object BottleScene {
         val body = outline()
         c.save()
         c.clipPath(body)
-        c.rotate(if (lift > 0.5f) 0f else -angle, 0f, -23f)
+        val waterTilt = if (lift > 0.5f) 0f else -angle
+        c.save()
+        c.rotate(waterTilt, 0f, -23f)
+        // with Glitch the water goes into him: it sinks away as he arrives and comes back as he leaves
+        if (guest != null) c.translate(0f, BottleGuest.drain(guest) * 17f)
         paint.color = COLOR_WATER
         c.drawRect(-60f, -15f, 60f, 60f, paint)
         paint.color = COLOR_SURFACE
         c.drawRect(-60f, -15.8f, 60f, -14.2f, paint)
+        c.restore()
+        if (guest != null) BottleGuest.drawInside(c, guest, waterTilt)
         c.restore()
         paint.style = Paint.Style.STROKE; paint.strokeWidth = 2.4f; paint.color = COLOR_LINE
         c.drawPath(body, paint)
@@ -490,8 +647,9 @@ object BottleScene {
         }
         if (meter != null) {
             meterCells(level).forEachIndexed { i, kind ->
-                paint.color = when (kind) { 2 -> COLOR_GOOD; 3 -> COLOR_CAPCELL; else -> COLOR_DIM }
                 val x = METER_X + i * METER_W
+                // with Glitch inside every cell stands
+                paint.color = if (guest?.sit == true) COLOR_GOOD else when (kind) { 2 -> COLOR_GOOD; 3 -> COLOR_CAPCELL; else -> COLOR_DIM }
                 c.drawRect(x, 214f, x + METER_W - 2f, 220f, paint)
             }
             paint.color = COLOR_LINE
@@ -500,6 +658,7 @@ object BottleScene {
         }
         paint.textAlign = Paint.Align.LEFT; paint.color = COLOR_LABEL; paint.textSize = 17f
         c.drawText("НАЖМИ.", 24f, 247f, paint)
+        if (guest != null) BottleGuest.drawOutside(c, guest)
         return bmp
     }
 

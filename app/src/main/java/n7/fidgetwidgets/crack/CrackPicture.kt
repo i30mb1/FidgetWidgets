@@ -39,7 +39,8 @@ object CrackPicture {
         for (s in c.segs) if (pick(s)) canvas.drawLine(s.ax + dx, s.ay + dy, s.bx + dx, s.by + dy, paint)
     }
 
-    fun render(size: Int, model: CrackModel, t: Float): Bitmap {
+    /** [over]: drawn on top in card units (Glitch's visit, [CrackGuestArt]). */
+    fun render(size: Int, model: CrackModel, t: Float, over: ((Canvas) -> Unit)? = null): Bitmap {
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val k = size / SIZE
@@ -51,6 +52,7 @@ object CrackPicture {
             CrackModel.ICE -> ice(canvas, model, t)
             else -> plate(canvas, model, t)
         }
+        over?.invoke(canvas)
         return bitmap
     }
 

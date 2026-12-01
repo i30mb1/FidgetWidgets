@@ -7,6 +7,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.util.Log
@@ -14,6 +15,7 @@ import android.widget.RemoteViews
 import n7.fidgetwidgets.R
 import n7.fidgetwidgets.engine.TapHapticService
 import n7.fidgetwidgets.engine.WidgetEngine
+import n7.fidgetwidgets.ghost.Visits
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 
@@ -30,32 +32,12 @@ class BubbleWidget : AppWidgetProvider() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != ACTION_POP) return super.onReceive(context, intent)
         if (WidgetEngine.useRemoteCompose(context)) return
+        Visits.touch(context, Visits.BUBBLES)
         val index = intent.getIntExtra(EXTRA_INDEX, -1)
         val size = Bubbles.pop(context, index)
+        if (size > 0f) guestPopped(context, index)
         if (size > 0f && Bubbles.haptics(context)) click(context, Bubbles.all[index])
-        // Draw until every bubble is at rest. A newer tap takes over from this loop.
-        val mine = generation.incrementAndGet()
-        val pending = goAsync()
-        thread(name = "bubbles") {
-            try {
-                var before = Bubbles.ages(context)
-                while (generation.get() == mine) {
-                    val ages = Bubbles.ages(context)
-                    pushBitmap(context, ages)
-                    // A bubble that has just finished growing back: a whisper of a tick.
-                    val grown = Bubbles.REGROW + Bubbles.GROW
-                    if (Bubbles.haptics(context) && ages.indices.any { before[it] < grown && ages[it] >= grown }) whisper(context)
-                    before = ages
-                    if (ages.none { it < Bubbles.REGROW + Bubbles.GROW }) break
-                    // Between the pop and the regrowth nothing changes: sleep through it.
-                    val wait = if (ages.any { Bubbles.moving(it) }) FRAME_MS
-                    else ages.filter { it < Bubbles.REGROW }.minOf { ((Bubbles.REGROW - it) * 1000).toLong() }.coerceAtLeast(FRAME_MS)
-                    Thread.sleep(wait)
-                }
-            } finally {
-                pending.finish()
-            }
-        }
+        animate(context, goAsync())
     }
 
     companion object {
@@ -63,6 +45,9 @@ class BubbleWidget : AppWidgetProvider() {
         const val ACTION_POP = "n7.fidgetwidgets.bubbles.POP"
         private const val EXTRA_INDEX = "index"
         private const val FRAME_MS = 33L
+        private const val SIT_FRAME_MS = 66L
+        /** How long a tap's broadcast is held open while its frames are drawn. */
+        private const val HOLD_MS = 8_000L
         private const val BITMAP_W = 816
         private const val BITMAP_H = 390
         private val generation = AtomicInteger()
@@ -75,11 +60,43 @@ class BubbleWidget : AppWidgetProvider() {
 
         private fun component(context: Context) = ComponentName(context, BubbleWidget::class.java)
 
+        /** Glitch's visit now on: when it began, his bubble, seconds into it, when he was freed (0 = not yet). */
+        private class Guest(val since: Long, val index: Int, val gt: Float, val freed: Float) {
+            val over get() = BubbleGuestMotion.over(gt, freed)
+        }
+
+        /** The visit, while he is here (in this copy); null when he is not. */
+        private fun guest(context: Context): Guest? {
+            if (!Visits.at(context, Visits.BUBBLES, BubbleWidget::class.java)) return null
+            val since = Visits.sinceMs(context)
+            val gt = ((System.currentTimeMillis() - since) / 1000f).coerceAtLeast(0f)
+            return Guest(since, BubbleGuest.index(context, since), gt, BubbleGuest.freed(context, since))
+        }
+
+        /** A bubble was popped: his frees him (he tumbles out, shakes off and flies home). */
+        private fun guestPopped(context: Context, index: Int) {
+            val g = guest(context) ?: return
+            if (!BubbleGuestMotion.frees(index, g.index, g.gt, g.freed)) return
+            Log.i(TAG, "Glitch's bubble $index popped at ${g.gt} s: he leaves")
+            BubbleGuest.free(context, g.since, g.gt)
+            Visits.comeHomeLater(context, FAREWELL_MS, Visits.BUBBLES)
+        }
+
+        /** The farewell: the burst, the tumble, shaking off, out past the edge. */
+        private val FAREWELL_MS = (BubbleGuestMotion.LEAVE * 1000).toLong() + 400L
+
         /** Re-delivers the widget in the variant this phone uses. */
         fun refresh(context: Context) {
+            val guest = guest(context)
+            if (guest != null && guest.over) return Visits.comeHome(context)    // sends this widget again, without him
+            // home once he is past the edge (sooner if his bubble is popped: guestPopped)
+            guest?.let { Visits.comeHomeLater(context, (BubbleGuestMotion.left(it.gt, it.freed) * 1000).toLong() + 400L, Visits.BUBBLES) }
             if (WidgetEngine.useRemoteCompose(context) && Build.VERSION.SDK_INT >= 36) {
                 try {
-                    val bytes = BubbleScene.document(WidgetEngine.profile(), Bubbles.haptics(context), homeScreen = true)
+                    val bytes = BubbleScene.document(
+                        WidgetEngine.profile(), Bubbles.haptics(context), homeScreen = true,
+                        guest = guest?.let { BubbleScene.Guest(it.index, it.gt, it.freed) }, count = Bubbles.count(context),
+                    )
                     // Wrapped in a layout with an empty list, so the launcher leaves swipes that
                     // start on the widget to the widget.
                     val views = RemoteViews(context.packageName, R.layout.widget_gesture)
@@ -101,12 +118,57 @@ class BubbleWidget : AppWidgetProvider() {
                     Log.e(TAG, "remote compose variant failed, falling back to classic", t)
                 }
             }
-            pushBitmap(context, Bubbles.ages(context))
+            // the classic variant plays the visit frame by frame
+            if (guest != null) animate(context, null) else pushBitmap(context, Bubbles.ages(context), null)
         }
 
-        private fun pushBitmap(context: Context, ages: FloatArray) {
+        /**
+         * Classic variant: draws until every bubble is at rest and Glitch's visit is over. A newer tap takes over from
+         * this loop. [pending]: the tap's broadcast, let go after a few seconds (a visit runs much longer than a
+         * broadcast may stay open).
+         */
+        private fun animate(context: Context, pending: PendingResult?) {
+            val mine = generation.incrementAndGet()
+            thread(name = "bubbles") {
+                var open = pending
+                val start = SystemClock.elapsedRealtime()
+                try {
+                    var before = Bubbles.ages(context)
+                    while (generation.get() == mine) {
+                        var g = guest(context)?.takeIf { !it.over }
+                        if (g != null && g.freed <= 0f && g.gt >= BubbleGuestMotion.SELF) {
+                            // nobody found him: he pops it from inside himself, and it counts
+                            Bubbles.pop(context, g.index)
+                            BubbleGuest.free(context, g.since, BubbleGuestMotion.SELF)
+                            Visits.comeHomeLater(context, FAREWELL_MS, Visits.BUBBLES)
+                            g = guest(context)
+                        }
+                        val ages = Bubbles.ages(context)
+                        pushBitmap(context, ages, g?.let { BubbleScene.Visit(it.index, it.gt, it.freed, SystemClock.elapsedRealtime() / 1000f) })
+                        // A bubble that has just finished growing back: a whisper of a tick.
+                        val grown = Bubbles.REGROW + Bubbles.GROW
+                        if (Bubbles.haptics(context) && ages.indices.any { before[it] < grown && ages[it] >= grown }) whisper(context)
+                        before = ages
+                        if (g == null && ages.none { it < Bubbles.REGROW + Bubbles.GROW }) break
+                        // Between the pop and the regrowth nothing changes: sleep through it. With Glitch here something
+                        // always moves: smoothly while he flies, a little slower while he sits in his bubble.
+                        val wait = when {
+                            g != null -> if (g.gt < BubbleGuestMotion.IN + 1f || g.freed > 0f || ages.any { Bubbles.moving(it) }) FRAME_MS else SIT_FRAME_MS
+                            ages.any { Bubbles.moving(it) } -> FRAME_MS
+                            else -> ages.filter { it < Bubbles.REGROW }.minOfOrNull { ((Bubbles.REGROW - it) * 1000).toLong() }?.coerceAtLeast(FRAME_MS) ?: FRAME_MS
+                        }
+                        if (open != null && SystemClock.elapsedRealtime() - start > HOLD_MS) { open.finish(); open = null }
+                        Thread.sleep(wait)
+                    }
+                } finally {
+                    open?.finish()
+                }
+            }
+        }
+
+        private fun pushBitmap(context: Context, ages: FloatArray, visit: BubbleScene.Visit?) {
             val views = RemoteViews(context.packageName, R.layout.widget_bubbles)
-            views.setImageViewBitmap(R.id.image, BubbleScene.render(BITMAP_W, BITMAP_H, ages, Bubbles.count(context)))
+            views.setImageViewBitmap(R.id.image, BubbleScene.render(BITMAP_W, BITMAP_H, ages, Bubbles.count(context), visit))
             CELLS.forEachIndexed { index, cell ->
                 views.setOnClickPendingIntent(
                     cell,
@@ -126,6 +188,7 @@ class BubbleWidget : AppWidgetProvider() {
          * popped, and clicks for a bubble that pops.
          */
         fun touched(context: Context, x: Float, y: Float) {
+            Visits.touch(context, Visits.BUBBLES)
             val manager = AppWidgetManager.getInstance(context)
             val id = manager.getAppWidgetIds(component(context)).firstOrNull() ?: return
             val options = manager.getAppWidgetOptions(id)
@@ -142,6 +205,7 @@ class BubbleWidget : AppWidgetProvider() {
             if (index < 0) return
             val popped = Bubbles.pop(context, index)
             Log.i(TAG, "bubble $index popped=$popped haptics=${Bubbles.haptics(context)}")
+            if (popped > 0f) guestPopped(context, index)
             if (popped > 0f && Bubbles.haptics(context)) click(context, Bubbles.all[index])
         }
 
