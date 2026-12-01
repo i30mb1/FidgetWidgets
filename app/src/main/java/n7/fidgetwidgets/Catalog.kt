@@ -383,6 +383,7 @@ object Catalog {
         ),
         CatalogEntry(
             id = "island", name = "Остров", group = "Живые",
+            visited = true,
             hint = "Растёт, пока ты не в телефоне, и редеет, пока смотришь на экран. С «Честным счётом» считается любое время с горящим экраном.",
             sizes = listOf(WidgetSize("4×2", IslandWidget::class.java, 2f)),
             picture = { context, _ -> IslandDef.preview(context) },
@@ -694,23 +695,24 @@ object Catalog {
                 val paid = Supporter.has(context)
                 // every look and clock is drawn ahead in the background, so switching does not stall the page
                 G.prewarm(context)
-                // a paid choice without the coffee opens the coffee sheet; the page is laid out again, so the choice goes back
-                fun locked() { (context as? android.app.Activity)?.let { a -> Supporter.showSheet(a) { ghostLocked++; changed() } } }
                 fun pickStyle(id: Int) { G.setStyle(context, id); G.resend(context); changed() }
                 fun pickClock(id: Int) { G.setClock(context, id); G.resend(context); changed() }
                 val style = G.style(context)
                 val clock = G.clock(context)
                 add(Ds.label(context, "Тема"))
                 add(Ds.segmented(context, G.STYLES, G.STYLE_IDS.indexOf(style)) { pickStyle(G.STYLE_IDS[it]) }, top = 8)
-                add(Ds.segmented(context, G.PAID_STYLES, G.PAID_STYLE_IDS.indexOf(style)) { if (paid) pickStyle(G.PAID_STYLE_IDS[it]) else locked() }, top = 6)
+                // the paid row, the second clocks and the scenes show only after the coffee: nothing on this page says
+                // that something can be bought (the owner, 01.12.2026); the coffee is offered only by the cup in the gallery
+                if (paid) add(Ds.segmented(context, G.PAID_STYLES, G.PAID_STYLE_IDS.indexOf(style)) { pickStyle(G.PAID_STYLE_IDS[it]) }, top = 6)
                 add(Ds.label(context, "Часы за спиной"), top = 14)
                 add(Ds.segmented(context, G.CLOCKS, if (clock < G.CLOCKS.size) clock else -1) { pickClock(it) }, top = 8)
-                add(Ds.segmented(context, G.PAID_CLOCKS, G.PAID_CLOCK_IDS.indexOf(clock)) { if (paid) pickClock(G.PAID_CLOCK_IDS[it]) else locked() }, top = 6)
-                add(Ds.text(context, if (paid) "Второй ряд тем и часов — спасибо за кофе." else "Второй ряд тем и часов и сценки — за кофе (чашка в галерее).", 12f, Ds.MUTED), top = 8)
-                add(Ds.divider(context), top = 14, height = 1)
-                add(Ds.switchRow(context, "Сценки", "Ловит минуту, ку-ку, жонглёр, прятки, сон на часах, пузырь", G.scenes(context)) {
-                    if (!paid) locked() else { G.setScenes(context, it); G.resend(context); changed() }
-                }, top = 14)
+                if (paid) add(Ds.segmented(context, G.PAID_CLOCKS, G.PAID_CLOCK_IDS.indexOf(clock)) { pickClock(G.PAID_CLOCK_IDS[it]) }, top = 6)
+                if (paid) {
+                    add(Ds.divider(context), top = 14, height = 1)
+                    add(Ds.switchRow(context, "Сценки", "Ловит минуту, ку-ку, жонглёр, прятки, сон на часах, пузырь", G.scenes(context)) {
+                        G.setScenes(context, it); G.resend(context); changed()
+                    }, top = 14)
+                }
                 add(Ds.divider(context), top = 14, height = 1)
                 add(Ds.switchRow(context, "Вибрация", "Щелчок на тап и испуг", n7.fidgetwidgets.ghost.Ghosts.haptics(context)) {
                     n7.fidgetwidgets.ghost.Ghosts.setHaptics(context, it)
@@ -886,17 +888,36 @@ private fun LinearLayout.screenFxFill(title: String, subtitle: String, exact: Bo
         changed()
     }, top = 12)
     if (!on) return
-    // a moment at an exact time (the farm's herd): without exact alarms (off by default on Android 14+) it would never come
-    if (exact && !fx.exactAllowed(context)) add(Ds.link(context, "Чтобы стадо прибежало точно к концу таймера, нужно разрешение «Будильники и напоминания»") {
-        try { context.startActivity(fx.exactIntent(context)) } catch (t: Throwable) { android.util.Log.w("ScreenFx", "no exact alarm page", t) }
-    }, top = 4)
     add(Ds.label(context, "Где показывать"), top = 14)
     add(Ds.segmented(context, listOf("Только на рабочем столе", "Поверх всех приложений"), if (fx.everywhere(context)) 1 else 0) {
         fx.setEverywhere(context, it == 1)
         changed()
     }, top = 8)
-    if (!fx.everywhere(context) && !fx.usageAllowed(context)) {
-        add(Ds.link(context, "Чтобы знать, что открыт рабочий стол, нужен доступ к данным об использовании") {
+    // What it needs, as a short list with a mark or a button on each line (the owner, 01.12.2026: he had switched on
+    // everything he saw and the herd still never came: the two small links below the switch went unnoticed)
+    val home = !fx.everywhere(context)
+    add(Ds.text(context, "Что нужно", 12f, Ds.MUTED), top = 14)
+    fun need(name: String, why: String, ok: Boolean, open: () -> Unit) {
+        val line = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
+        line.addView(LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(Ds.text(context, name, 14f))
+            addView(Ds.text(context, why, 12f, Ds.MUTED))
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        line.addView(if (ok) Ds.text(context, "✓ есть", 14f, Ds.ACCENT) else Ds.pill(context, "Включить", filled = true) { open() },
+            LinearLayout.LayoutParams(-2, -2).apply { marginStart = context.dp(12) })
+        add(line, top = 8)
+    }
+    need("Поверх других приложений", "рисовать на весь экран", permitted) {
+        try { context.startActivity(fx.askIntent(context)) } catch (t: Throwable) { android.util.Log.w("ScreenFx", "no overlay settings page", t) }
+    }
+    // a moment at an exact time (the farm's herd): exact alarms are off by default on Android 14+; without them the herd still
+    // comes while the app is alive from the tap that started the timer (FarmRushClock), but not after Android has closed it
+    if (exact) need("Будильники и напоминания", "чтобы стадо прибежало точно к концу таймера", fx.exactAllowed(context)) {
+        try { context.startActivity(fx.exactIntent(context)) } catch (t: Throwable) { android.util.Log.w("ScreenFx", "no exact alarm page", t) }
+    }
+    if (home) {
+        need("Данные об использовании", "чтобы знать, что открыт рабочий стол", fx.usageAllowed(context)) {
             // before the system's page: what is read and why, in plain words (Google Play asks for this for sensitive access)
             android.app.AlertDialog.Builder(context, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle("Только на рабочем столе")
@@ -907,6 +928,6 @@ private fun LinearLayout.screenFxFill(title: String, subtitle: String, exact: Bo
                 .setPositiveButton("Понятно") { _, _ -> try { context.startActivity(fx.usageIntent()) } catch (t: Throwable) { android.util.Log.w("ScreenFx", "no usage access page", t) } }
                 .setNegativeButton("Не надо") { _, _ -> }
                 .show()
-        }, top = 4)
+        }
     }
 }

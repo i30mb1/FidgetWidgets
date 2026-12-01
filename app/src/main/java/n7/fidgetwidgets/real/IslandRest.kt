@@ -48,8 +48,8 @@ object IslandRest {
         val p = prefs(context)
         val now = System.currentTimeMillis()
         val lit = context.getSystemService(PowerManager::class.java)?.isInteractive ?: true
-        if (!p.contains("at")) { p.edit().putFloat("level", 6f).putLong("at", now).putBoolean("lit", lit).apply(); return 6f }
-        var level = p.getFloat("level", 6f)
+        if (!p.contains("at")) { p.edit().putFloat("level", IslandDef.START).putLong("at", now).putBoolean("lit", lit).apply(); return IslandDef.START }
+        var level = p.getFloat("level", IslandDef.START)
         var from = p.getLong("at", now)
         var wasLit = p.getBoolean("lit", true)
         fun carry(to: Long) {
@@ -71,6 +71,12 @@ object IslandRest {
         carry(now)
         p.edit().putFloat("level", level).putLong("at", now).putBoolean("lit", lit).apply()
         return level
+    }
+
+    /** Starts the count again at [level], from now (the island was just put on the home screen). */
+    fun reset(context: Context, level: Float) {
+        val lit = context.getSystemService(PowerManager::class.java)?.isInteractive ?: true
+        prefs(context).edit().putFloat("level", level).putLong("at", System.currentTimeMillis()).putBoolean("lit", lit).putFloat("shown", level).apply()
     }
 
     /** The level the widget last showed (so the next one makes the cards rise or fold from there). */

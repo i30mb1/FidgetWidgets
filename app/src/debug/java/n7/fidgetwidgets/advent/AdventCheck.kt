@@ -205,6 +205,7 @@ class AdventCheck : BroadcastReceiver() {
                         "route" -> RouteGuestCheck.run(context)
                         "spinner" -> SpinnerGuestCheck.run(context)
                         "crack" -> CrackGuestCheck.run(context)
+                        "island" -> IslandGuestCheck.run(context)
                         else -> Log.w(TAG, "guest $game: no check")
                     }
                 } catch (t: Throwable) { Log.e(TAG, "guest $game FAILED", t) }

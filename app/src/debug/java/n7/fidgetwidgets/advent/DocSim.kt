@@ -436,10 +436,14 @@ class DocSim(private val cap: InkDoc.Captured, bytes: ByteArray) {
                 check("catch67 guest: he is here", s[C.HERE] == 1f, "here ${s[C.HERE]}")
                 val log = StringBuilder("rewinds $holds: ")
                 var rewound = 0
+                // a fresh 6 (as the aimed slaps above: not the very end of one that has stood a while, and past LAG of its flip)
+                fun six(s: DocSim) { waitFor(s) { s[C.LV] != 6f }; waitFor(s) { s[C.LV] == 6f }; repeat(4) { s.frame() }; slap(s) }
+                // late for the 7: a few frames after it flipped away (past LAG, well inside LATE_WINDOW); hitting the very frame of
+                // the flip counted as the 7 itself, and whether it did hung on the dice (it broke when the digits slowed, 01.12.2026)
+                fun late7(s: DocSim) { waitFor(s) { s[C.RV] != 7f }; waitFor(s) { s[C.RV] == 7f }; waitFor(s) { s[C.RV] != 7f }; repeat(6) { s.frame() } }
                 for (i in 0 until holds) {
-                    newRound(s); waitFor(s) { s[C.LV] == 6f }; slap(s)
-                    // late: the 7 has just flipped away
-                    waitFor(s) { s[C.RV] == 7f }; waitFor(s) { s[C.RV] != 7f }
+                    newRound(s); six(s)
+                    late7(s)
                     val before = s[C.STREAK]
                     slap(s)
                     log.append("streak ${before.toInt()}→${s[C.STREAK].toInt()} used${s[C.USED].toInt()} here${s[C.HERE].toInt()} ")
@@ -447,13 +451,14 @@ class DocSim(private val cap: InkDoc.Captured, bytes: ByteArray) {
                 }
                 check("catch67 guest: a tap late for the 7 is rewound and counts, $holds times", rewound == holds, "$log")
                 check("catch67 guest: his rewinds spent, he goes", s[C.HERE] == 0f, "$log")
-                newRound(s); waitFor(s) { s[C.LV] == 6f }; slap(s)
-                waitFor(s) { s[C.RV] == 7f }; waitFor(s) { s[C.RV] != 7f }
+                newRound(s); six(s)
+                late7(s)
                 val before = s[C.STREAK]; slap(s)
                 check("catch67 guest: then a late tap is a miss", s[C.STREAK] == 0f && before >= 0f, "streak ${s[C.STREAK]}")
                 val s2 = of { C.build(context, WidgetEngine.profile(), null, false) }
                 s2.run(1f)
-                newRound(s2); waitFor(s2) { s2[C.LV] == 6f }; slap(s2); waitFor(s2) { s2[C.RV] == 7f }; slap(s2)
+                slap(s2); newRound(s2)      // a new document stands paused until a tap (nobody has tapped it yet): wake it
+                newRound(s2); six(s2); waitFor(s2) { s2[C.RV] != 7f }; waitFor(s2) { s2[C.RV] == 7f }; repeat(4) { s2.frame() }; slap(s2)
                 check("catch67 guest: a catch of your own sends him home", s2[C.STREAK] == 1f && s2[C.HERE] == 0f, "streak ${s2[C.STREAK]}, here ${s2[C.HERE]}")
                 // a late tap with nobody to rewind it is a miss (the plain game)
             } finally { V.pretend(context, "") }

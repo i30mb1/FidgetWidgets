@@ -768,7 +768,18 @@ object Farm {
         if (running(context) && exact && left > FarmDef.RUSH + 0.3f && ScreenFx.permitted(context))
             alarms.setExact(android.app.AlarmManager.ELAPSED_REALTIME, at - (FarmDef.RUSH * 1000).toLong(), rushIntent(context))   // only wanted with the screen on: no waking, no idle quota
         else alarms.cancel(rushIntent(context))
+        // without exact alarms (off by default on Android 14+) the herd never came at all (the owner, 01.12.2026): a clock in
+        // the app's own process stands in. The tap that started the timer woke the app, and for a timer of a few minutes it is
+        // usually still alive at the end; if Android has closed it meanwhile, the widget plays its finale alone, as before.
+        rushClock.removeCallbacksAndMessages(RUSH_TOKEN)
+        if (running(context) && !exact && left > FarmDef.RUSH + 0.3f && ScreenFx.permitted(context)) {
+            val app = context.applicationContext
+            rushClock.postAtTime({ app.sendBroadcast(android.content.Intent(app, FarmRush::class.java)) }, RUSH_TOKEN,
+                android.os.SystemClock.uptimeMillis() + ((left - FarmDef.RUSH) * 1000).toLong())
+        }
     }
+    private val rushClock = android.os.Handler(android.os.Looper.getMainLooper())
+    private val RUSH_TOKEN = Any()
 }
 
 /**

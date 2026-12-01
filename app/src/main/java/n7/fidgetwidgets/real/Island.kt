@@ -33,6 +33,11 @@ import n7.fidgetwidgets.ink.spring
 import n7.fidgetwidgets.ink.step
 import n7.fidgetwidgets.ink.times
 import n7.fidgetwidgets.ink.window
+import n7.fidgetwidgets.engine.withEncodedImages
+import n7.fidgetwidgets.ghost.GhostArt
+import n7.fidgetwidgets.ghost.Visits
+import n7.fidgetwidgets.ghost.ghostSay
+import n7.fidgetwidgets.ghost.miniGhost
 import org.json.JSONObject
 
 /**
@@ -50,6 +55,12 @@ import org.json.JSONObject
  * A tap also presses down the cards near your finger; the rest quiver as the gust passes.
  */
 class IslandWidget : InkProvider(IslandDef) {
+    /** The first island on the home screen: it comes lush (see [IslandDef.START]). */
+    override fun onEnabled(context: Context) {
+        IslandDef.fresh(context)
+        super.onEnabled(context)
+    }
+
     override fun onUpdate(context: Context, manager: android.appwidget.AppWidgetManager, ids: IntArray) {
         InkWidgets.atNextMinute(context, IslandWidget::class.java, 1191)   // the minute tick keeps the count (see IslandDef.level)
         super.onUpdate(context, manager, ids)
@@ -164,16 +175,35 @@ object IslandDef : InkDef("island", 520f, 260f, IslandWidget::class.java, 1100, 
         if (forced > 0) return forced.toFloat()
         if (IslandRest.on(context)) return IslandRest.level(context)
         val p = prefs(context)
-        if (!p.contains("at")) { save(context, 6f); return 6f }
+        if (!p.contains("at")) { save(context, START); return START }
         val gap = ((System.currentTimeMillis() - p.getLong("at", System.currentTimeMillis())) / 60000f).coerceAtLeast(0f)
-        val was = p.getFloat("level", 6f)
-        val level = if (gap <= AWAKE_GAP) was - gap / IslandRest.ON_MINUTES else was + (gap - 1f) / IslandRest.OFF_MINUTES - 1f / IslandRest.ON_MINUTES
+        val was = p.getFloat("level", START)
+        // How much of the gap the phone slept: the time the system's two clocks drifted apart (uptime stops while the phone
+        // sleeps, and it sleeps when its screen is dark). A gap alone was taken for a dark screen whenever a minute tick came
+        // late (an update of the app, Android putting the alarm off), so the island grew while the phone was in use and never
+        // went bare (the owner, 01.12.2026). Without a reading (a reboot since), the old guess: a long gap is a dark screen.
+        val sleptNow = android.os.SystemClock.elapsedRealtime() - android.os.SystemClock.uptimeMillis()
+        val sleptBefore = p.getLong("slept", -1L)
+        val level = if (sleptBefore in 0L..sleptNow) {
+            val rest = ((sleptNow - sleptBefore) / 60000f).coerceIn(0f, gap)
+            was + rest / IslandRest.OFF_MINUTES - (gap - rest) / IslandRest.ON_MINUTES
+        } else if (gap <= AWAKE_GAP) was - gap / IslandRest.ON_MINUTES else was + (gap - 1f) / IslandRest.OFF_MINUTES
         save(context, level)
         return level.coerceIn(0f, LAST_DAY.toFloat())
     }
+    /** A new island starts lush, all its cards up (the owner, 01.12.2026: "сразу пышный, а не пустой"; it was 6 of 30). */
+    const val START = LAST_DAY.toFloat()
+
+    /** The island was just put on the home screen: it starts lush again, whatever the old count was. */
+    fun fresh(context: Context) {
+        save(context, START)
+        IslandRest.reset(context, START)
+    }
+
     /** Minute ticks this far apart (minutes) or closer: the phone was awake in between. */
     private const val AWAKE_GAP = 1.6f
-    private fun save(context: Context, level: Float) = prefs(context).edit().putFloat("level", level.coerceIn(0f, LAST_DAY.toFloat())).putLong("at", System.currentTimeMillis()).apply()
+    private fun save(context: Context, level: Float) = prefs(context).edit().putFloat("level", level.coerceIn(0f, LAST_DAY.toFloat())).putLong("at", System.currentTimeMillis())
+        .putLong("slept", android.os.SystemClock.elapsedRealtime() - android.os.SystemClock.uptimeMillis()).apply()
 
     /** A card of level [day] is on the island: 1 once the shown level has reached it. */
     private fun grown(day: Int): X = step(V(GROWN) - day + (1f - RISE_FROM))
@@ -346,9 +376,71 @@ object IslandDef : InkDef("island", 520f, 260f, IslandWidget::class.java, 1100, 
                 gate(1f - flap) { card(down, x, y, sin(t * 0.8f + j * 3f) * 5f) }
             }
         }
+        // Glitch on a bare island (Visits.ISLAND): he waters a sprout and asks for a rest from the phone
+        if (Visits.at(context, Visits.ISLAND, provider)) carer(context, a, t, V(4))
         // a cloud's shadow drifts across everything
         a.life["cloud_shadow"]?.let { b -> card(b, (t * 7f + 200f) % 1500f - 400f, k(120f) + sin(t * 0.05f) * 40f) }
     }
+
+    /**
+     * The caring visit (the owner, 01.12.2026, "заботливый"): on a bare island Glitch, in his paper look, hovers by the sprout
+     * and tips a watering can over it every few seconds; he asks "давай вырастим обратно?" and "положи телефон на 5 минут".
+     * Once a few cards have grown since he came ([IslandCare]) the new document has him cheer "растёт!", hop and fly off.
+     * [shown]: seconds since this document was first shown (the cheer runs from it).
+     */
+    private fun Ink.carer(context: Context, a: Art, t: X, shown: X) {
+        val sx = 293f; val sy = 168f          // the sprout's own place (card 03)
+        val sprout = a.pieces.firstOrNull { it.name == "sprout" }
+        if (!IslandCare.cheering(context)) {
+            // a little sprout of his own while the island's one is not up yet; it sways and grows a touch under the water
+            sprout?.let { p ->
+                gate(1f - grown(p.day)) {
+                    val g = k(0.62f) + sin(t * 0.5f) * 0.05f
+                    at(k(sx), k(sy), sin(t * 1.9f) * 4f, g, g) { image(p.bmp, p.x - p.hx, p.y - p.hy, p.w, p.h) }
+                }
+            }
+            val gx = k(240f) + sin(t * 0.6f) * 3f
+            val gy = k(92f) + sin(t * 1.7f) * 3f
+            miniGhost(context, gx, gy, 0.5f, t, k(0f), null, GhostArt.PAPER)
+            // the can: held at his side, tipped to pour for a few seconds of every five
+            val cyc = t % 5f
+            val tip = bump(cyc, 0.4f, 1.0f, 3.6f, 4.2f)
+            at(gx + 40f, gy + 40f, tip * 38f) {
+                box(-11f, -6f, 26f, 18f, 5f, 0x40000000)                         // its shadow on the page
+                box(-13f, -9f, 26f, 18f, 5f, CAN)
+                box(-13f, -9f, 26f, 6f, 3f, CAN_LIGHT)                            // the lit top fold
+                line(k(11f), k(-2f), k(27f), k(-13f), 4f, CAN)                    // the spout
+                circle(k(28f), k(-14f), k(3.2f), CAN_LIGHT)                       // its rose
+                ring(k(-14f), k(0f), k(6f), 3f, CAN)                              // the handle
+            }
+            // drops fall from the spout onto the sprout while the can is tipped
+            for (d in 0 until 5) {
+                val ph = (t * 1.4f + d / 5f) % 1f
+                val x0 = gx + 72f; val y0 = gy + 34f
+                val x = x0 + (k(sx) - x0) * ph
+                val y = y0 + (k(sy - 18f) - y0) * ph + ph * (1f - ph) * -10f
+                val r = smooth(tip) * (4.2f - ph * 1.2f)
+                circle(x + 1f, y + 1.5f, r, 0x33000000)                          // its shadow
+                circle(x, y, r, DROP)
+                circle(x - r * 0.3f, y - r * 0.35f, r * 0.35f, 0xFFFFFFFF.toInt())   // a glint
+            }
+            at(gx - 4f, gy - 14f) {
+                only(window(t % 9f, 0f, 4.5f)) { ghostSay("давай вырастим обратно?") }
+                only(window(t % 9f, 4.5f, 9f)) { ghostSay("положи телефон на 5 минут") }
+            }
+        } else {
+            // the cheer: hops by the grown sprout, says it, then flies off up and away
+            val off = smooth((shown - 2.4f) / 1.1f)
+            val hop = abs(sin(shown * 7f)) * 12f * (1f - off)
+            val gx = k(250f) + off * 320f
+            val gy = k(92f) - hop - off * 130f
+            miniGhost(context, gx, gy, 0.5f, t, k(0f), clamp01(1f - off * 1.2f), GhostArt.PAPER)
+            at(gx - 4f, gy - 14f) { only(window(shown, -1f, 2.6f)) { ghostSay("растёт!") } }
+        }
+    }
+    private const val CAN = 0xFF5E9CC4.toInt()
+    private const val CAN_LIGHT = 0xFF8DC1E2.toInt()
+    private const val DROP = 0xFF3FA6E0.toInt()
 
     override fun document(context: Context, profile: Profile, homeScreen: Boolean): ByteArray {
         val pieces = art(context).pieces
@@ -367,7 +459,8 @@ object IslandDef : InkDef("island", 520f, 260f, IslandWidget::class.java, 1100, 
         val from = kotlin.math.round(start)
         // the minute tick: it tells time in the phone from a dark screen, and sends the island again when the phone wakes
         if (homeScreen && !fixed) InkWidgets.atNextMinute(context, IslandWidget::class.java, 1191)
-        return InkDoc.build(profile, w, h, "Island", SLOTS, draw(context), 0xFF4FA9A8.toInt(), if (homeScreen) touchActionId() else null,
+        // Glitch is drawn from encoded pictures: the document must be allowed them (without, WireBuffer fails on a null array)
+        return InkDoc.build(profile.withEncodedImages(), w, h, "Island", SLOTS, draw(context), 0xFF4FA9A8.toInt(), if (homeScreen) touchActionId() else null,
             update = {
                 with(c) {
                     fun cl(lo: Float, hi: Float, x: androidx.compose.remote.creation.RFloat) = androidx.compose.remote.creation.clamp(lo, hi, x)
@@ -444,6 +537,7 @@ object IslandDef : InkDef("island", 520f, 260f, IslandWidget::class.java, 1100, 
         p.edit().putLong("tick", now).apply()
         val level = level(context)
         android.util.Log.i("Island", "tick: level %.2f, gap %.1f min, screen %s".format(level, gap, if (context.getSystemService(android.os.PowerManager::class.java)?.isInteractive == true) "on" else "off"))
+        IslandCare.check(context, level)
         // the phone has just woken after a dark spell: the island grew meanwhile, and the document (which was not drawn) cannot know it
         // older phones show a picture: it is drawn again every minute, so the cards fold while the phone is used
         val live = n7.fidgetwidgets.engine.WidgetEngine.useRemoteCompose(context) && android.os.Build.VERSION.SDK_INT >= 36
@@ -465,10 +559,48 @@ object IslandDef : InkDef("island", 520f, 260f, IslandWidget::class.java, 1100, 
     override fun tapWith(context: Context, x: Float, y: Float, extra: FloatArray) = tap(context, x, y)
 
     override fun tap(context: Context, x: Float, y: Float) {
+        Visits.touch(context, Visits.ISLAND)
         val t = now()
         hitAt = t; hitX = x; hitY = y
         for (p in art(context).pieces) if (kotlin.math.abs(x - (p.x + p.w / 2f)) < p.w * 0.46f && kotlin.math.abs(y - (p.y + p.h / 2f)) < p.h * 0.46f) tappedAt[p.order] = t
         // a firm click, then the cards' flutter: 10 ms at 110 (and smaller after it) was too faint to feel (the owner, 30.11.2026)
         if (Real.haptics(context, key)) InkWidgets.buzz(context, listOf(Triple(0f, 14L, 200), Triple(0.26f, 10L, 120), Triple(0.34f, 8L, 90), Triple(0.45f, 7L, 60)))
+    }
+}
+
+/**
+ * When Glitch comes to the island and when he leaves it (the owner, 01.12.2026: "если он пустой, призрак приходит и говорит
+ * сиди поменьше в телефоне", the caring one). The minute tick ([IslandDef.tick]) brings the level: a bare island
+ * ([BARE] cards or fewer) calls him, in the daytime, not more often than [EVERY]; once [GROW] cards have grown since he
+ * came, he cheers for [CHEER_MS] and goes home. A visit lasts the island Place's `stay` at most (he leaves quietly then).
+ */
+object IslandCare {
+    const val BARE = 2f
+    const val GROW = 5f   // five cards = five minutes of rest, as he asks
+    const val EVERY = 60 * 60_000L
+    const val CHEER_MS = 4_500L
+
+    private fun prefs(context: Context) = context.getSharedPreferences("island_care", Context.MODE_PRIVATE)
+
+    /** The new document has him cheer and fly off. */
+    fun cheering(context: Context) = System.currentTimeMillis() < prefs(context).getLong("cheerUntil", 0L)
+
+    /** Debug self-check only: the cheer on (or off) without the island growing. */
+    fun pretendCheer(context: Context, on: Boolean) = prefs(context).edit().putLong("cheerUntil", if (on) System.currentTimeMillis() + 60_000L else 0L).apply()
+
+    fun check(context: Context, level: Float) {
+        val p = prefs(context)
+        val now = System.currentTimeMillis()
+        if (Visits.at(context, Visits.ISLAND)) {
+            if (level >= p.getFloat("arrive", 0f) + GROW && !cheering(context)) {
+                p.edit().putLong("cheerUntil", now + CHEER_MS).apply()
+                android.util.Log.i("Island", "Glitch: the island grows, he cheers and goes home")
+                IslandDef.refresh(context)
+                Visits.comeHomeLater(context, CHEER_MS - 300L, Visits.ISLAND)
+            }
+        } else if (level <= BARE && now - p.getLong("calledAt", 0L) > EVERY) {
+            Visits.call(context, Visits.ISLAND)
+            if (Visits.at(context, Visits.ISLAND)) p.edit().putLong("calledAt", now).putFloat("arrive", level).putLong("cheerUntil", 0L).apply()
+        }
     }
 }

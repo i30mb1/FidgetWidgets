@@ -58,6 +58,8 @@ object Visits {
     const val SPINNER = "spinner"
     /** «Трещины»: a bored one; he peeks through a crack, squeezes out and sews it up. */
     const val CRACK = "crack"
+    /** «Остров»: a bare one (time in the phone folded its cards); he waters a sprout and asks for a rest (real/Island.kt, IslandCare). */
+    const val ISLAND = "island"
 
     /**
      * Every widget he visits, in one place: to connect a new one, add its line here (see [Place]) and, in the widget
@@ -95,6 +97,8 @@ object Visits {
             n7.fidgetwidgets.crack.CrackWidget.refresh(it) },
         Place(FLUFF, "прячется в пуху", n7.fidgetwidgets.fluff.FluffWidget::class.java, n7.fidgetwidgets.fluff.FluffWidget::class.java, Come.HELP) {
             n7.fidgetwidgets.fluff.FluffDef.refresh(it) },
+        Place(ISLAND, "поливает остров", n7.fidgetwidgets.real.IslandWidget::class.java, n7.fidgetwidgets.real.IslandWidget::class.java, Come.HELP,
+            stay = 30 * 60_000L) { n7.fidgetwidgets.real.IslandDef.refresh(it) },
     )
     private fun spot(game: String) = SPOTS.first { it.key == game }
     /** Three hours in the daytime without a glass: he goes to the water widget and sits there, sad, until one. */

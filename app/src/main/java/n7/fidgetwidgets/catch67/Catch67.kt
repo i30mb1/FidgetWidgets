@@ -79,10 +79,11 @@ object Catch67Def : InkDef("catch67", 520f, 260f, Catch67Widget::class.java, 128
     /**
      * A digit stays this long with no streak, and at least this long with a long one; the right one a little longer.
      * Faster than before (the owner, 01.12.2026: "spun weakly"); in order 0…9 was tried and rejected, the digits stay random.
+     * Then 30 % slower again, the same evening (the owner: "не успеваю"; was 0.34 / 0.18 / 0.016).
      */
-    const val SLOW = 0.34f
-    const val FAST = 0.18f
-    private const val QUICKER = 0.016f
+    const val SLOW = 0.44f
+    const val FAST = 0.234f
+    private const val QUICKER = 0.021f
     private const val RIGHT_K = 1.17f
     /** How often a flip lands on the wanted digit (6 on the left, 7 on the right); otherwise any digit. */
     private const val CHANCE = 0.3f

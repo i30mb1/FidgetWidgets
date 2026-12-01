@@ -150,20 +150,18 @@ open class WidgetActivity : Activity() {
                     add(Ds.divider(context), top = 14, height = 1)
                     add(block, top = 14)
                 }
-                // One copy of each size: a second press used to put another copy on the home screen. Android cannot swap a placed
-                // widget for another size (or take one off) from the app: the other size goes next to it, the old one is removed by hand.
+                // Android cannot swap a placed widget for another size (or take one off) from the app: the other size goes next
+                // to it, the old one is removed by hand.
                 val here = n7.fidgetwidgets.ink.InkWidgets.placed(context, size.provider)
                 val otherHere = entry.sizes.filter { it.provider != size.provider && n7.fidgetwidgets.ink.InkWidgets.placed(context, it.provider) }
                 if (!placed && !here && otherHere.isNotEmpty())
                     add(Ds.text(context, "На экране уже стоит ${otherHere.joinToString { it.label }}. Этот размер встанет рядом, старый убери долгим нажатием на нём.", 12f, Ds.MUTED), top = 14)
                 fun pin() = PickerPictures.whenQuiet { if (!isFinishing && !isDestroyed) PickerPictures.pin(context, entry, size) }
+                // always the one button (the owner, 01.12.2026): the Nothing launcher sometimes takes a widget (it counts as placed)
+                // but never puts it on the home screen, and "Уже на экране" then left no way to add it but a small link
                 val action = if (placed) Ds.pill(context, "Готово", filled = true) { finish() }
-                else if (here) Ds.pill(context, "Уже на экране", filled = false)
                 else Ds.pill(context, "Добавить на экран", filled = true) { pin() }
                 add(Ds.atEnd(context, action), top = 18)
-                // The launcher sometimes takes a widget (it counts as placed) but never puts it on the home screen (seen on the
-                // Nothing launcher, 30.11.2026); the app cannot see that, so the owner can always add it again.
-                if (here && !placed) add(Ds.atEnd(context, Ds.link(context, "Не видно на экране? Добавить снова") { pin() }), top = 8)
             }, top = Ds.GAP_M)
         }
     }
