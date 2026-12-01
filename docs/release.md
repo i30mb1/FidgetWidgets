@@ -2,9 +2,9 @@
 
 ## Что уже готово в проекте
 
-- Пакет `n7.fidgetwidgets`, versionCode 2, versionName 1.0, minSdk 30, targetSdk 37.
+- Пакет `n7.fidgetwidgets`, minSdk 30, targetSdk 37.
 - **1.0 (versionCode 2) вышла в Google Play 30.11.2026** (рабочая версия, все страны).
-- **1.1 (versionCode 3)** отправлена 01.12.2026 командой ниже (рабочая версия, на проверке Google). Следующая сборка — versionCode 4.
+- **1.1** отправлена 01.12.2026 командой ниже как versionCode 4 (третий заменён: в него попали чужие незаконченные правки из рабочей папки). Следующая сборка — versionCode 5.
 - **Выпуск одной командой:** поднять versionCode/versionName, обновить `app/src/main/play/release-notes/ru-RU/default.txt`,
   затем `./gradlew.bat :app:publishReleaseBundle` — соберёт, подпишет и загрузит в рабочую версию (Gradle Play Publisher).
   Ключ — `play-service-account.json` в корне (тот же, что у glyph-pet и KcalAI, ключ всего аккаунта разработчика; в git не попадает).
@@ -16,9 +16,7 @@
   keyAlias=upload
   keyPassword=…
   ```
-  Без этого файла релиз подписывается отладочным ключом — годится только поставить на свой
-  телефон, в Play такой не примут. Ключ создаёт владелец (Android Studio → Build → Generate
-  Signed Bundle → Create new) и хранит пароль сам; в консоли включить Play App Signing.
+  Ключ загрузки — `D:\AndroidProject\key2.jks`, Play App Signing включён.
 - Временный виджет «Подвал: проба» из релиза убран (код остался в `probe/`).
 - Отладочная самопроверка (`AdventCheck`) живёт только в debug-сборке.
 
@@ -209,7 +207,6 @@
 
 ## Порядок
 
-1. Владелец создаёт ключ загрузки и `keystore.properties`.
-2. `./gradlew.bat :app:bundleRelease`, загрузить `app-release.aab` во **внутреннее тестирование**.
-3. Заполнить карточку, политику, безопасность данных, рейтинг, объявление о службе.
-4. После проверки на своих телефонах — продвинуть в закрытое, затем в рабочую версию.
+Выпуск — одной командой `./gradlew.bat :app:publishReleaseBundle` (см. начало файла и общий `~/.claude/CLAUDE.md`):
+поднять versionCode, обновить release notes, собрать из чистой копии кода (worktree от HEAD), при новых разрешениях —
+обновить политику на сайте.
