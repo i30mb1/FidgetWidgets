@@ -42,6 +42,7 @@ import n7.fidgetwidgets.ink.times
 import n7.fidgetwidgets.ink.window
 import androidx.compose.remote.creation.abs as rabs
 import androidx.compose.remote.creation.clamp as rclamp
+import androidx.compose.remote.creation.max as rmax
 import androidx.compose.remote.creation.sin as rsin
 
 /**
@@ -233,9 +234,15 @@ open class GhostKind(key: String, wd: Float, provider: Class<*>, requestBase: In
             }
         }
 
+        // ---- his digital sick, every third time «Укачало» throws up (GhostVomit): he squeezes while it comes
+        val vomit = !still && GhostVomit.vomiting(context)
+        val vst = V(E.ST)
+        val squash: X = if (vomit) GhostVomit.squash(vst) else k(1f)
+        val widen: X = if (vomit) k(2f) - squash else k(1f)
+
         // ---- the ghost, scaled about its foot (it pops up from the floor after the egg; paper folds down to it)
         gate(1f - hidden, restX, FLOOR) {
-            at(px, py + bob + GHOST_H, lean * (1f - hidden) + sc.tilt, grow * sc.sx, grow * fold * sc.sy) { at(0f, -GHOST_H) {
+            at(px, py + bob + GHOST_H, lean * (1f - hidden) + sc.tilt, grow * sc.sx * widen, grow * fold * sc.sy * squash) { at(0f, -GHOST_H) {
                 if (style == GhostArt.RGB) {
                     val rb = look.rgbBodies!!
                     val rbars = look.rgbBars!!
@@ -264,6 +271,7 @@ open class GhostKind(key: String, wd: Float, provider: Class<*>, requestBase: In
             } }
         }
         if (sc.on) { juggle(sc, px, py + bob); cuckooRings(sc, px, py + bob) }
+        if (vomit) with(GhostVomit) { ghostVomit(vst, px, py + bob, FLOOR, if (w > h * 1.5f) 150f else 80f, look.bars[0]) }
 
         // ---- just home: "я дома!" over his head while he flies in and settles (only in a document made on coming home)
         if (startX > w) gate(window(V(E.ST), 0.6f, 3.2f), restX, REST_Y) {
@@ -643,7 +651,10 @@ open class GhostKind(key: String, wd: Float, provider: Class<*>, requestBase: In
         return docOf(context, profile, homeScreen)
     }
 
-    private fun docOf(context: Context, profile: Profile, homeScreen: Boolean): ByteArray = InkDoc.build(
+    /** The document being made plays his digital sick (GhostVomit). */
+    private var vomitDoc = false
+
+    private fun docOf(context: Context, profile: Profile, homeScreen: Boolean): ByteArray = run { vomitDoc = homeScreen && GhostVomit.vomiting(context) }.let { InkDoc.build(
         profile.withEncodedImages(), w, h, "Glitch", SLOTS, draw(context), BG, if (homeScreen) touchActionId() else null,
         update = {
             with(c) {
@@ -655,11 +666,14 @@ open class GhostKind(key: String, wd: Float, provider: Class<*>, requestBase: In
                 set(ON, v(T1) * on * calm)
                 set(MOVE, v(T1) * (on * -1f + 1f))
                 set(TAP_AT, v(TAP_AT) + v(T1) * (clock + SHIFT - v(TAP_AT)) - v(BACK))
-                set(ROAM, step(clock + SHIFT - v(TAP_AT) - 6f))
+                // throwing up (GhostVomit), he stays at rest in the middle: the sick on the glass comes out of the middle of the card
+                set(ROAM, step(clock + SHIFT - v(TAP_AT) - 6f) * (if (vomitDoc) step(clock + SHIFT - v(START) - (GhostVomit.LEN + 0.5f)) else rf(1f)))
                 set(WX, rsin(clock * 0.21f) * roam + restX)
                 set(WY, rsin(clock * 0.33f) * 14f + REST_Y - 4f)
-                set(TX, v(TX) + v(MOVE) * (rclamp(68f, maxX, v(TAPX)) - v(TX)) + v(ROAM) * (v(WX) - v(TX)) + v(INIT) * (rf(restX) - v(TX)))
-                set(TY, v(TY) + v(MOVE) * (rclamp(14f, 78f, v(TAPY) - 60f) - v(TY)) + v(ROAM) * (v(WY) - v(TY)) + v(INIT) * (rf(REST_Y) - v(TY)))
+                // throwing up: held at rest (a value of its own beside the memory: the formulas stay within 32 items)
+                val hold = if (vomitDoc) rf((step((clock + SHIFT - v(START)) * -1f + (GhostVomit.LEN + 0.5f)) * step(v(START) - 1f)).toFloat()) else rf(0f)
+                set(TX, v(TX) + v(MOVE) * (rclamp(68f, maxX, v(TAPX)) - v(TX)) + v(ROAM) * (v(WX) - v(TX)) + rmax(v(INIT), hold) * (rf(restX) - v(TX)))
+                set(TY, v(TY) + v(MOVE) * (rclamp(14f, 78f, v(TAPY) - 60f) - v(TY)) + v(ROAM) * (v(WY) - v(TY)) + rmax(v(INIT), hold) * (rf(REST_Y) - v(TY)))
                 set(VX, (v(VX) + (v(TX) - v(GX)) * 38f * v(DT)) * (v(DT) * -5.5f + 1f) * (v(INIT) * -1f + 1f))
                 set(VY, (v(VY) + (v(TY) - v(GY)) * 38f * v(DT)) * (v(DT) * -5.5f + 1f) * (v(INIT) * -1f + 1f))
                 set(GX, v(GX) + v(VX) * v(DT) + v(INIT) * (rf(startX) - v(GX)))
@@ -686,7 +700,7 @@ open class GhostKind(key: String, wd: Float, provider: Class<*>, requestBase: In
         // 45 frames a second (measured 30.11 with tic-tac-toe beside it: 60 → launcher ~79% of a core, the phone lagged;
         // 45 and 30 → ~42%, so 45, the smoother of the two)
         cover = true, extra = intArrayOf(GX, GY), fps = 45,
-    )
+    ) }
 
     // ---- the app's own copy: the picture on older phones, and the feel of taps on the home screen
 

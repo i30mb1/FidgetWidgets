@@ -16,3 +16,4 @@ local.properties
 keystore.properties
 *.jks
 play-service-account.json
+__pycache__/

@@ -129,6 +129,16 @@ class AdventCheck : BroadcastReceiver() {
             return
         }
         // --es screenfx farm|sick: the over-the-screen moment now, at the widget's remembered place (or the middle of the screen)
+        // --ez widgetids true: every widget id the system holds for this app, with what the launcher told about its size
+        if (intent.getBooleanExtra("widgetids", false)) {
+            val m = android.appwidget.AppWidgetManager.getInstance(context)
+            for (info in m.getInstalledProvidersForPackage(context.packageName, null)) for (id in m.getAppWidgetIds(info.provider)) {
+                val o = m.getAppWidgetOptions(id)
+                val sizes = if (android.os.Build.VERSION.SDK_INT >= 31) o.getParcelableArrayList(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_SIZES, android.util.SizeF::class.java) else null
+                Log.i(TAG, "widget ${info.provider.shortClassName} id=$id minW=${o.getInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)} sizes=$sizes keys=${o.keySet()}")
+            }
+            return
+        }
         // --ez farmend true: the farm timer really runs with 12 s left (its alarms, the herd's pre-alarm, the widget's finale)
         if (intent.getBooleanExtra("farmend", false)) {
             n7.fidgetwidgets.real.Farm.setLeft(context, 12f)
@@ -206,6 +216,11 @@ class AdventCheck : BroadcastReceiver() {
                         "spinner" -> SpinnerGuestCheck.run(context)
                         "crack" -> CrackGuestCheck.run(context)
                         "island" -> IslandGuestCheck.run(context)
+                        "sickmock" -> SickGuestMock.run(context)
+                        "ghostvomit" -> GhostVomitMock.run(context)
+                        "ghostvomit2" -> GhostVomitCheck.run(context)
+                        "ghostvomit3" -> GhostVomitMock2.run(context)
+                        "ghostvomitlive" -> n7.fidgetwidgets.ghost.GhostVomit.start(context)
                         else -> Log.w(TAG, "guest $game: no check")
                     }
                 } catch (t: Throwable) { Log.e(TAG, "guest $game FAILED", t) }

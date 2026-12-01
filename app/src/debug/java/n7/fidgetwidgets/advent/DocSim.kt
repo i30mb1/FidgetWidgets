@@ -479,6 +479,24 @@ class DocSim(private val cap: InkDoc.Captured, bytes: ByteArray) {
             s.tap(gx, gy + 70f); s.run(0.3f)
             check("a tap on him scares him", s[n7.fidgetwidgets.ghost.SCARE] != scareBefore, "scare stamp ${s[n7.fidgetwidgets.ghost.SCARE]}")
             check("a tap on him does not move him", kotlin.math.abs(s[n7.fidgetwidgets.ghost.GX] - gx) < 6f, "x ${s[n7.fidgetwidgets.ghost.GX]} vs $gx")
+            ghostVomit(context, check)
+        }
+
+        /** His digital sick (GhostVomit, only in a home screen document): he holds still while it comes, then roams again. */
+        private fun ghostVomit(context: Context, check: (String, Boolean, String) -> Unit) {
+            val V = n7.fidgetwidgets.ghost.Visits
+            val was = V.away(context)
+            V.pretend(context, ""); V.anywhere = true
+            n7.fidgetwidgets.ghost.GhostVomit.pretend(context, true)
+            val s = try { of { n7.fidgetwidgets.ghost.GhostDef.document(context, WidgetEngine.profile(), homeScreen = true) } }
+            finally { n7.fidgetwidgets.ghost.GhostVomit.pretend(context, false); V.pretend(context, was); V.anywhere = false }
+            s.run(0.6f)
+            val xs = ArrayList<Float>()
+            repeat(36) { s.run(0.1f); xs += s[n7.fidgetwidgets.ghost.GX] }       // 0.6 .. 4.2 s: the sick comes and goes back
+            check("throwing up he holds still", xs.max() - xs.min() < 4f, "x ${xs.min()}..${xs.max()}")
+            val after = ArrayList<Float>()
+            repeat(80) { s.run(0.1f); after += s[n7.fidgetwidgets.ghost.GX] }    // then 8 s more
+            check("after it he roams again", after.max() - after.min() > 10f, "x ${after.min()}..${after.max()}")
         }
     }
 }

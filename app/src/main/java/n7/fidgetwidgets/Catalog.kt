@@ -725,6 +725,9 @@ object Catalog {
                     n7.fidgetwidgets.ghost.Ghosts.setHaptics(context, it)
                     changed()
                 })
+                // his digital sick (every third time «Укачало» throws up) can come out onto the glass, as the other big moments
+                add(Ds.divider(context), top = 14, height = 1)
+                screenFxRows("На весь экран", "Когда Глитча мутит от «Укачало», его цифровой блевок летит на стекло", changed)
             },
         ),
         CatalogEntry(

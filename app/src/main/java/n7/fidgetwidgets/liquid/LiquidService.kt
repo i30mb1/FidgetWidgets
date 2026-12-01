@@ -166,6 +166,8 @@ class LiquidService : Service(), SensorEventListener {
                     // over the screen every time (the owner, 01.12.2026: it was once in 90 s, then 30; "there is a switch to turn it off")
                     val shown = n7.fidgetwidgets.engine.ScreenFx.show(context, kind = "sick") { n7.fidgetwidgets.sick.SickSplash(spot, mx, my, (now % 100000).toInt()) }
                     Log.i(TAG, "sick $id throws up, over the screen: $shown at $spot")
+                    // every third time Glitch at home on his clock throws up too (ghost/GhostVomit.kt)
+                    n7.fidgetwidgets.ghost.GhostVomit.onSick(context, shown)
                 }
                 // A calm face looks the same frame after frame: do not send it again.
                 val calm = sick.sim.sick <= 0f && !sick.sim.busy && kotlin.math.abs(sick.sim.x) + kotlin.math.abs(sick.sim.y) < 0.05f
