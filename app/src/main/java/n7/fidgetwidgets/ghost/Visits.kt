@@ -320,7 +320,11 @@ object Visits {
  * visits (his paper one in a paper world, the 3D one in a 3D world, the owner 30.11.2026) instead of his own.
  */
 fun Ink.miniGhost(context: Context, x: X, y: X, s: Float, t: X, glitch: X, alpha: X? = null, look: Int? = null) {
-    val look = GhostArt.look(look ?: Ghosts.style(context))
+    val id = look ?: Ghosts.style(context)
+    val look = GhostArt.look(id)
+    // eyes light on the dark looks (neon, negative), dark on the rest
+    val eye = Ghosts.eye(id)
+    val glint = Ghosts.glint(id)
     val tailX = floatArrayOf(0f, 0.14f, -0.06f, 0.22f)
     at(x, y, null, k(s), k(s)) {
         for (kk in 3 downTo 0) {
@@ -336,10 +340,10 @@ fun Ink.miniGhost(context: Context, x: X, y: X, s: Float, t: X, glitch: X, alpha
         val blink = n7.fidgetwidgets.ink.window((t + 1f) % 3.9f, 0f, 0.14f)
         for (side in listOf(-1f, 1f)) {
             val ex = side * U * 0.38f
-            box(k(ex - ew / 2f), k(U * 1.05f) - (1f - blink * 0.85f) * (eh / 2f), k(ew), (1f - blink * 0.85f) * eh, 6f, 0xFF0B1B2C.toInt())
-            circle(k(ex - ew * 0.15f), k(U * 1.05f - eh * 0.2f), (1f - blink) * (ew * 0.2f), 0xFFFFFFFF.toInt())
+            box(k(ex - ew / 2f), k(U * 1.05f) - (1f - blink * 0.85f) * (eh / 2f), k(ew), (1f - blink * 0.85f) * eh, 6f, eye)
+            circle(k(ex - ew * 0.15f), k(U * 1.05f - eh * 0.2f), (1f - blink) * (ew * 0.2f), glint)
         }
-        box(-U * 0.09f, U * 1.4f, U * 0.18f, U * 0.05f, 1.3f, 0xFF0B1B2C.toInt())
+        box(-U * 0.09f, U * 1.4f, U * 0.18f, U * 0.05f, 1.3f, eye)
     }
 }
 
