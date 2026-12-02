@@ -1,5 +1,7 @@
 package n7.fidgetwidgets.ui
 
+import n7.fidgetwidgets.R
+
 import android.animation.ValueAnimator
 import android.app.Activity
 import android.content.Context
@@ -90,8 +92,16 @@ object Ds {
      * A scrolling page on the app background. On a wide screen (tablet, unfolded phone, landscape)
      * the page stops at [maxWidthDp] and stays in the middle, so lines of text keep a readable length.
      */
-    /** [keepScroll]: a page built again stays where it was scrolled to (false: from the top, e.g. another tab). */
-    fun screen(activity: Activity, maxWidthDp: Int = MAX_PAGE, keepScroll: Boolean = true, build: LinearLayout.() -> Unit) {
+    /** How far the page [screen] built is scrolled now, px (0 when there is none yet). */
+    fun scrollOf(activity: Activity): Int =
+        (activity.findViewById<ViewGroup>(android.R.id.content)?.getChildAt(0) as? ScrollView)?.scrollY ?: 0
+
+    /**
+     * [keepScroll]: a page built again stays where it was scrolled to (false: from the top, e.g. another tab).
+     * [restoreScroll]: where to scroll a page built for the first time after a rotate / fold / resize, px
+     * (a page built in onResume misses Android's own restore, which runs while the window is still empty).
+     */
+    fun screen(activity: Activity, maxWidthDp: Int = MAX_PAGE, keepScroll: Boolean = true, restoreScroll: Int = 0, build: LinearLayout.() -> Unit) {
         val column = MaxWidthColumn(activity, activity.dp(maxWidthDp)).apply {
             orientation = LinearLayout.VERTICAL
             val pad = activity.dp(PAGE)
@@ -99,8 +109,10 @@ object Ds {
             build()
         }
         // A page is built again on every return to it (and after a change on it): keep where it was scrolled to.
-        val scrolled = if (!keepScroll) 0 else (activity.findViewById<ViewGroup>(android.R.id.content)?.getChildAt(0) as? ScrollView)?.scrollY ?: 0
+        val scrolled = if (!keepScroll) 0 else scrollOf(activity).takeIf { it > 0 } ?: restoreScroll
         activity.setContentView(ScrollView(activity).apply {
+            // An id lets Android keep the scroll position when the window is rotated, folded or resized.
+            id = R.id.page_scroll
             if (scrolled > 0) post { scrollTo(0, scrolled) }
             setBackgroundColor(BG)
             isVerticalScrollBarEnabled = false

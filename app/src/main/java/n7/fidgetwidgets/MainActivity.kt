@@ -18,11 +18,16 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         // A tablet turned sideways rebuilds the page: keep the chosen filter.
         group = savedInstanceState?.getInt(STATE_GROUP) ?: 0
+        // ...and how far down the list was (a foldable unfolded, a window resized)
+        restoreScroll = savedInstanceState?.getInt(STATE_SCROLL) ?: 0
     }
+
+    private var restoreScroll = 0
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putInt(STATE_GROUP, group)
+        outState.putInt(STATE_SCROLL, Ds.scrollOf(this))
     }
 
     override fun onResume() {
@@ -49,7 +54,8 @@ class MainActivity : Activity() {
         val live = WidgetEngine.remoteComposeAvailable()
         val groups = listOf("Все") + Catalog.groups
         val fromTop = tabPicked; tabPicked = false
-        Ds.screen(this, maxWidthDp = GALLERY_WIDTH, keepScroll = !fromTop) {
+        val restore = restoreScroll; restoreScroll = 0
+        Ds.screen(this, maxWidthDp = GALLERY_WIDTH, keepScroll = !fromTop, restoreScroll = restore) {
             // the title, and at its end the coffee cup: the one purchase (Supporter.kt, the owner 01.12.2026)
             add(LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -127,6 +133,7 @@ class MainActivity : Activity() {
 
     private companion object {
         const val STATE_GROUP = "group"
+        const val STATE_SCROLL = "scroll"
         /** The gallery may be wider than other pages: more tiles in a line on a tablet. */
         const val GALLERY_WIDTH = 880
     }
