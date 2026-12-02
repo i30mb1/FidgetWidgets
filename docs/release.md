@@ -104,6 +104,9 @@
 - `carousel_1.png … carousel_5.png` — второй вариант снимков, «карусель»: одна широкая картинка, разрезанная на пять
   кадров (общий фон, полёт Глитча через стыки). Делает `make_carousel.py <папка с shot_*.png>`. Порядок кадров не
   менять: стыки разъедутся. **Владелец выбрал карусель (30.11.2026): загружать `carousel_1…5`, а не `phone_*`** (доска https://claude.ai/artifact/Rq8HjDDaPJCa4Snx5Qsyrd).
+- `foldable/foldable_1..3.png` — скриншоты для складных (1:1 и 4:3 раскрытый, 10:16 внешний), делает
+  `make_foldable.py <папка с shot_*.png> <снимок галереи 2152×2152 с эмулятора>`. Загружены 02.12.2026 руками в Play
+  Console (Store listings → Default listing → Foldable Screenshots): у API для них типа нет, плагин их не отправит.
 - `phone_1.png … phone_5.png` — пять снимков 1080×1920 с подписями (30.11.2026: Глитч, игры, Глитч приходит помочь,
   полезные, пасхалки; кадры виджетов — `adb shell am broadcast -f 32 -n n7.fidgetwidgets/n7.fidgetwidgets.advent.AdventCheck
   --ez ink true --es only coin --es shots "ghostwide:1,ghost:0,water:3,..."`, Глитч в гостях — то же с `--es ghostaway tictac`). Это составные картинки из виджетов, а не снимки
