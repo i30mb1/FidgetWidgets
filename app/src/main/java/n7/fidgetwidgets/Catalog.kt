@@ -395,7 +395,8 @@ object Catalog {
                 val allowed = n7.fidgetwidgets.real.IslandRest.allowed(context)
                 add(Ds.switchRow(context, "Честный счёт", if (asked && !allowed) "Нужен доступ: Настройки → Доступ к данным об использовании → Fidget Widgets. Включи и вернись" else "Считать по экрану телефона: погашен — растёт, горит — складывается", asked) {
                     val rest = n7.fidgetwidgets.real.IslandRest
-                    fun done(on: Boolean) { rest.setWanted(context, on); IslandDef.refresh(context); changed() }
+                    // the island's document (30 cards) takes long to build: off the main thread, or the switch froze the app (ANR, Play vitals 02.12.2026)
+                    fun done(on: Boolean) { rest.setWanted(context, on); kotlin.concurrent.thread(name = "island-refresh") { IslandDef.refresh(context) }; changed() }
                     if (!it || rest.allowed(context)) done(it)
                     else {
                         // before the system's page: what is read and why, in plain words (Google Play asks for this for sensitive access), with a way to say no
@@ -422,7 +423,7 @@ object Catalog {
                     val days = listOf(0, 1, 4, 8, 14, 21, 30)
                     add(Ds.segmented(context, days.map { if (it == 0) "сам" else it.toString() }, days.indexOf(Real.islandDay(context)).coerceAtLeast(0)) {
                         Real.setIslandDay(context, days[it])
-                        IslandDef.refresh(context)
+                        kotlin.concurrent.thread(name = "island-refresh") { IslandDef.refresh(context) }
                         changed()
                     }, top = 8)
                     add(Ds.divider(context), top = 14, height = 1)
