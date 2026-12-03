@@ -1,5 +1,6 @@
 package n7.fidgetwidgets.ghost
 
+import n7.fidgetwidgets.engine.steps
 import android.content.Context
 import androidx.compose.remote.creation.profile.Profile
 import n7.fidgetwidgets.engine.withEncodedImages
@@ -719,10 +720,7 @@ open class GhostKind(key: String, wd: Float, provider: Class<*>, requestBase: In
 
     private fun sync(t: Float) {
         if (last < 0f) last = t
-        var s = maxOf(last, t - 3f)
-        while (s < t) {
-            val dt = minOf(1f / 60f, t - s)
-            s += dt
+        steps(maxOf(last, t - 3f), t, 1f / 60f) { dt, _ ->
             vx = (vx + (tx - x) * 38f * dt) * (1f - dt * 5.5f)
             vy = (vy + (ty - y) * 38f * dt) * (1f - dt * 5.5f)
             x += vx * dt; y += vy * dt

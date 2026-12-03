@@ -1,5 +1,6 @@
 package n7.fidgetwidgets.fluff
 
+import n7.fidgetwidgets.engine.steps
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -585,9 +586,7 @@ object FluffDef : InkDef("fluff", 520f, 260f, FluffWidget::class.java, 1220, 447
         depth = (depth + grown).coerceAtMost(DEEP)
         x = maxOf(x, now - 2f)
         var changed = false
-        while (x < now) {
-            val dt = minOf(1f / 30f, now - x)
-            x += dt
+        steps(x, now, 1f / 30f) { dt, x ->
             val go = (target - robot).coerceIn(-SPEED * dt, SPEED * dt)
             if (kotlin.math.abs(target - robot) > 2f) facing = if (target > robot) 1f else -1f
             robot += go

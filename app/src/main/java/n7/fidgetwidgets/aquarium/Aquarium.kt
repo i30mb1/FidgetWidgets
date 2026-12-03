@@ -1,5 +1,6 @@
 package n7.fidgetwidgets.aquarium
 
+import n7.fidgetwidgets.engine.steps
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -671,10 +672,7 @@ object AquariumDef : InkDef("aquarium", 520f, 260f, AquariumWidget::class.java, 
         val goal = Tank.goal(context)
         val count = Tank.count(context)
         if (shownLevel < 0f) shownLevel = count.toFloat()
-        var s = if (last < 0f) now else maxOf(last, now - 3f)
-        while (s < now) {
-            val dt = minOf(1f / 30f, now - s)
-            s += dt
+        steps(if (last < 0f) now else maxOf(last, now - 3f), now, 1f / 30f) { dt, s ->
             val on = foodOn(s)
             shownLevel += (count - shownLevel).coerceIn(-dt * 1.6f, dt * 1.6f)
             val line = lineAt(p, shownLevel, goal)
