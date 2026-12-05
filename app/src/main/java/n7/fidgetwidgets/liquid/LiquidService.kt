@@ -33,7 +33,8 @@ import java.util.Locale
  * Draws the widgets the launcher cannot play by itself. While this foreground service is alive
  * it reads the accelerometer, simulates liquid and sand, and pushes a fresh bitmap to those
  * widgets about 25 times a second. The app starts it when such a widget is set up, a tap on the
- * widget starts it too, and another tap stops it. While the screen is off it sleeps.
+ * widget starts it too, and another tap stops it. While the screen is off it sleeps. While the phone lies still and
+ * nothing on the widgets moves, it draws only [IDLE_MS] apart and reads the sensor slowly (the owner, 05.12.2026: battery).
  */
 class LiquidService : Service(), SensorEventListener {
     private val handler = Handler(Looper.getMainLooper())
@@ -57,7 +58,8 @@ class LiquidService : Service(), SensorEventListener {
     private val sicks = HashMap<Int, Sick>()
     private val sickScene = SickScene()
     private val shake = Shake()
-    private class Water(val key: String, val sim: WaterSim)
+    /** [last]: the frame sent last; the same picture is not sent again (the dot grid often looks alike frame after frame). */
+    private class Water(val key: String, val sim: WaterSim, var last: android.graphics.Bitmap? = null)
     private val waters = HashMap<Int, Water>()
 
     private val screen = object : BroadcastReceiver() {
@@ -66,6 +68,43 @@ class LiquidService : Service(), SensorEventListener {
         }
     }
     private var paused = false
+
+    /** The phone lies still and nothing moves: a tick every [IDLE_MS], the sensor at UI rate. */
+    private var idle = false
+    /** Where gravity stood when the phone last moved, and when that was. */
+    private var restX = 0f
+    private var restY = 9.81f
+    private var restZ = 0f
+    private var stillSince = 0L
+    /** Something on a widget is still moving this tick (sand falling, water sloshing, a sick face, Glitch digging). */
+    private var busy = false
+    private var pushes = 0
+
+    private fun listen(rate: Int) {
+        val sm = getSystemService(SensorManager::class.java)
+        sm.unregisterListener(this)
+        sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let { sm.registerListener(this, it, rate) }
+    }
+
+    /** The phone moved (or a tap came): full speed at once. */
+    private fun wakeUp(now: Long) {
+        stillSince = now
+        if (!idle) return
+        idle = false
+        Log.i(TAG, "awake")
+        if (paused) return
+        listen(SensorManager.SENSOR_DELAY_GAME)
+        handler.removeCallbacks(tick)
+        lastStep = SystemClock.uptimeMillis()
+        handler.post(tick)
+    }
+
+    private fun moved(): Boolean {
+        val dx = ax - restX; val dy = ay - restY; val dz = az - restZ
+        if (dx * dx + dy * dy + dz * dz < MOVE * MOVE && kotlin.math.abs(shake.x) + kotlin.math.abs(shake.y) < SHAKE) return false
+        restX = ax; restY = ay; restZ = az
+        return true
+    }
 
     /** A value asked of the system or the settings at most once a second (it was every frame, 25 times a second). */
     private class Slow<T>(val load: () -> T) {
@@ -103,6 +142,7 @@ class LiquidService : Service(), SensorEventListener {
             val dt = elapsed / 1000f
             lastStep = now
             val pull = LiquidScene.gravity(ax, ay)
+            busy = false
 
             val t0 = SystemClock.elapsedRealtimeNanos()
             val context = this@LiquidService
@@ -130,6 +170,7 @@ class LiquidService : Service(), SensorEventListener {
                         if (guest.done) { sand.guest = null; sand.shown = false; n7.fidgetwidgets.ghost.Visits.comeHome(context); sandHost.forget() }
                     }
                     // Sand at rest looks the same frame after frame: do not send it again.
+                    if (moved != 0 || sand.guest != null) busy = true
                     if (moved == 0 && sand.shown && sand.guest == null) continue
                     sand.shown = true
                     SandScene.render(copy.frameWidth, LiquidWidget.FRAME_HEIGHT, sand.grid, look, pull[0], pull[1], guest = sand.guest)
@@ -139,11 +180,17 @@ class LiquidService : Service(), SensorEventListener {
                     val water = waters[copy.id]?.takeIf { it.key == key }
                         ?: Water(key, WaterSim(copy.cols, look.style.rows)).also { waters[copy.id] = it }
                     water.sim.step(pull[0], pull[1], dt)
-                    LiquidScene.render(copy.frameWidth, LiquidWidget.FRAME_HEIGHT, water.sim, look)
+                    if (!water.sim.calm) busy = true
+                    val picture = LiquidScene.render(copy.frameWidth, LiquidWidget.FRAME_HEIGHT, water.sim, look)
+                    if (water.last?.sameAs(picture) == true) continue
+                    water.last = picture
+                    picture
                 }
+                pushes++
                 LiquidWidget.push(context, copy, frame)
             }
-            if (tankSensors.get(now)) n7.fidgetwidgets.aquarium.AquariumDef.sensed(context, ax, dt, frames)
+            // idle: ticks are already 2.5 times rarer, so the tank draws on each
+            if (tankSensors.get(now)) n7.fidgetwidgets.aquarium.AquariumDef.sensed(context, ax, dt, if (idle) 0 else frames)
             val hero = hero.get(now)
             val buzz = sickHaptics.get(now)
             val shakeAlways = sickShakeAlways.get(now)
@@ -171,18 +218,27 @@ class LiquidService : Service(), SensorEventListener {
                 }
                 // A calm face looks the same frame after frame: do not send it again.
                 val calm = sick.sim.sick <= 0f && !sick.sim.busy && kotlin.math.abs(sick.sim.x) + kotlin.math.abs(sick.sim.y) < 0.05f
+                if (!calm) busy = true
                 if (calm && sick.shown) continue
                 sick.shown = true
+                pushes++
                 SickWidget.push(context, id, sickScene.render(SickWidget.FRAME, sick.sim))
             }
             pushMs = pushMs * 0.9f + (SystemClock.elapsedRealtimeNanos() - t0) / 1e6f * 0.1f
             frames++
             if (now - fpsMark >= 1000) {
-                Log.i(TAG, String.format(Locale.US, "pushed %d fps, avg push %.1f ms", frames, pushMs))
+                Log.i(TAG, String.format(Locale.US, "ticks %d fps, pushed %d, avg tick %.1f ms%s", frames, pushes, pushMs, if (idle) ", idle" else ""))
                 frames = 0
+                pushes = 0
                 fpsMark = now
             }
-            handler.postDelayed(this, FRAME_MS)
+            if (moved() || busy) stillSince = now
+            if (!idle && now - stillSince >= STILL_MS) {
+                idle = true
+                Log.i(TAG, "idle: the phone lies still, nothing moves")
+                listen(SensorManager.SENSOR_DELAY_UI)
+            }
+            handler.postDelayed(this, if (idle) IDLE_MS else FRAME_MS)
         }
     }
 
@@ -210,10 +266,7 @@ class LiquidService : Service(), SensorEventListener {
             return
         }
 
-        val sm = getSystemService(SensorManager::class.java)
-        sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let {
-            sm.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME)
-        }
+        listen(SensorManager.SENSOR_DELAY_GAME)
         registerReceiver(screen, IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_SCREEN_ON)
@@ -221,6 +274,7 @@ class LiquidService : Service(), SensorEventListener {
         running = true
         lastStep = SystemClock.uptimeMillis()
         started = lastStep
+        stillSince = lastStep
         fpsMark = lastStep
         handler.post(tick)
         Log.i(TAG, "started")
@@ -250,6 +304,7 @@ class LiquidService : Service(), SensorEventListener {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (refused) return START_NOT_STICKY
         forgetSlow()      // a tap or a change in the app: read the widgets and settings anew at once
+        wakeUp(SystemClock.uptimeMillis())
         if (intent?.action == ACTION_POKE) {
             val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1)
             if (id >= 0) sickOf(id, Seasick.hero(this)).apply { sim.poke(); armed = true }
@@ -273,10 +328,11 @@ class LiquidService : Service(), SensorEventListener {
     private fun resume() {
         if (!paused) return
         paused = false
+        idle = false
         forgetSlow()
-        val sm = getSystemService(SensorManager::class.java)
-        sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let { sm.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME) }
+        listen(SensorManager.SENSOR_DELAY_GAME)
         lastStep = SystemClock.uptimeMillis()
+        stillSince = lastStep
         handler.post(tick)
     }
 
@@ -302,6 +358,7 @@ class LiquidService : Service(), SensorEventListener {
         ax = ax * 0.8f + event.values[0] * 0.2f
         ay = ay * 0.8f + event.values[1] * 0.2f
         az = az * 0.8f + event.values[2] * 0.2f
+        if (idle && moved()) wakeUp(SystemClock.uptimeMillis())
     }
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
@@ -327,6 +384,14 @@ class LiquidService : Service(), SensorEventListener {
         fun rest(context: Context) { if (!needed(context)) context.stopService(Intent(context, LiquidService::class.java)) }
         private const val CHANNEL = "live_widgets"
         private const val FRAME_MS = 40L
+        /** A tick while the phone lies still and nothing moves (not longer: the simulations step at most 0.1 s at a time). */
+        private const val IDLE_MS = 100L
+        /** How long the phone and the widgets must be still before [IDLE_MS]. */
+        private const val STILL_MS = 3000L
+        /** A change of gravity, m/s², that counts as the phone moving (about three degrees). */
+        private const val MOVE = 0.5f
+        /** Shaking ([Shake], 0..1 per axis) that counts as the phone moving. */
+        private const val SHAKE = 0.08f
 
         @Volatile
         var running = false

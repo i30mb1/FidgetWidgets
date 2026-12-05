@@ -47,4 +47,15 @@ class WaterSimTest {
 
     @Test fun onItsSideStandsAtTheWall() { assertTrue(shareWhere(1f, 0f) > 0.95f) }
     @Test fun upsideDownLiesOnTheCeiling() { assertTrue(shareWhere(0f, -1f) > 0.95f) }
+
+    /** Left still, the water calms down within a few seconds (the service then draws rarely); a turn stirs it again. */
+    @Test fun calmsDownWhenStillAndStirsOnATurn() {
+        val sim = WaterSim(22, 22)
+        repeat(30) { sim.step(0.7f, 0.7f, 1f / 25f) }
+        assertTrue(!sim.calm)
+        repeat(25 * 5) { sim.step(0f, 1f, 1f / 25f) }
+        assertTrue(sim.calm)
+        sim.step(0.3f, 0.95f, 1f / 25f)
+        assertTrue(!sim.calm)
+    }
 }

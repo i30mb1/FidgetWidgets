@@ -91,6 +91,16 @@ class WaterSim(val cols: Int, val rows: Int) {
         for (i in values.indices) depth[i] = (values[i] - level) / fine
     }
 
+    /**
+     * The surface has caught up with gravity and the splash has died down: only the slow swell is left, so the water
+     * can be drawn a few times a second instead of every frame.
+     */
+    val calm: Boolean get() {
+        if (vx * vx + vy * vy > CALM_SPEED * CALM_SPEED) return false
+        for (j in 0 until SAMPLES) if (kotlin.math.abs(wave[j]) > CALM_WAVE || kotlin.math.abs(waveV[j]) > CALM_WAVE * 10f) return false
+        return true
+    }
+
     /** Seconds this water has been simulated for. */
     val seconds: Float get() = time
 
@@ -102,5 +112,7 @@ class WaterSim(val cols: Int, val rows: Int) {
         const val STIFF = 70f
         const val DAMP = 4.2f
         const val SWELL = 0.22f
+        private const val CALM_SPEED = 0.01f
+        private const val CALM_WAVE = 0.01f
     }
 }
