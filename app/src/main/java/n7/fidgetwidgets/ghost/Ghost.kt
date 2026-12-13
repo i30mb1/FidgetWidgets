@@ -592,6 +592,7 @@ open class GhostKind(key: String, wd: Float, provider: Class<*>, requestBase: In
         y = y + onClock * (k((if (wide) 120f else 130f) - GHOST_H) - y)
         sy = sy - onClock * (sin(t * 1.4f) * 0.03f + 0.45f)
         sx = sx + onClock * 0.22f
+        noShadow = noShadow + onClock   // he lies on the digits: no shadow on the floor far below
 
         return Scene(true, x, y, sx, sy, tilt, lookX, lookY, clamp01(happy), clamp01(mouth), fright, clamp01(noShadow), onClock, kick,
             juggle, grow * (U * 0.85f), s2 * window(q, 3.2f, 3.8f), clamp01((q - 3.2f) / 0.6f), ce, hs, hours)
@@ -669,8 +670,12 @@ open class GhostKind(key: String, wd: Float, provider: Class<*>, requestBase: In
                 set(TAP_AT, v(TAP_AT) + v(T1) * (clock + SHIFT - v(TAP_AT)) - v(BACK))
                 // throwing up (GhostVomit), he stays at rest in the middle: the sick on the glass comes out of the middle of the card
                 set(ROAM, step(clock + SHIFT - v(TAP_AT) - 6f) * (if (vomitDoc) step(clock + SHIFT - v(START) - (GhostVomit.LEN + 0.5f)) else rf(1f)))
-                set(WX, rsin(clock * 0.21f) * roam + restX)
-                set(WY, rsin(clock * 0.33f) * 14f + REST_Y - 4f)
+                // at night (23-7 h, when he falls asleep) he does not roam: he settles at rest and sleeps there. Asleep on the clock,
+                // still roaming, he slid over the digits flattened, bent and torn from his tail (the owner, 14.12.2026: "его плющит, а он спит")
+                val hr = rf(androidx.compose.remote.core.RemoteContext.FLOAT_TIME_IN_HR)
+                val day = rf((rclamp(0f, 1f, (hr - 7f) * 1000f) * rclamp(0f, 1f, (hr * -1f + 23f) * 1000f)).toFloat())
+                set(WX, rsin(clock * 0.21f) * roam * day + restX)
+                set(WY, rsin(clock * 0.33f) * 14f * day - day * 4f + REST_Y)
                 // throwing up: held at rest (a value of its own beside the memory: the formulas stay within 32 items)
                 val hold = if (vomitDoc) rf((step((clock + SHIFT - v(START)) * -1f + (GhostVomit.LEN + 0.5f)) * step(v(START) - 1f)).toFloat()) else rf(0f)
                 set(TX, v(TX) + v(MOVE) * (rclamp(68f, maxX, v(TAPX)) - v(TX)) + v(ROAM) * (v(WX) - v(TX)) + rmax(v(INIT), hold) * (rf(restX) - v(TX)))

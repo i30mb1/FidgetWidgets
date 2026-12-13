@@ -195,9 +195,12 @@ object IslandDef : InkDef("island", 520f, 260f, IslandWidget::class.java, 1100, 
     const val START = LAST_DAY.toFloat()
 
     /** The island was just put on the home screen: it starts lush again, whatever the old count was. */
-    fun fresh(context: Context) {
-        save(context, START)
-        IslandRest.reset(context, START)
+    fun fresh(context: Context) = restart(context, START)
+
+    /** The count starts again at [level], from now. */
+    fun restart(context: Context, level: Float) {
+        save(context, level)
+        IslandRest.reset(context, level)
     }
 
     /** Minute ticks this far apart (minutes) or closer: the phone was awake in between. */
@@ -458,7 +461,8 @@ object IslandDef : InkDef("island", 520f, 260f, IslandWidget::class.java, 1100, 
         // document made those cards spring up again: the owner saw bushes and palms "jump", 29.11.2026)
         val from = kotlin.math.round(start)
         // the minute tick: it tells time in the phone from a dark screen, and sends the island again when the phone wakes
-        if (homeScreen && !fixed) InkWidgets.atNextMinute(context, IslandWidget::class.java, 1191)
+        // (a test level too: the tick is what ends it and sends the island again)
+        if (homeScreen) InkWidgets.atNextMinute(context, IslandWidget::class.java, 1191)
         // Glitch is drawn from encoded pictures: the document must be allowed them (without, WireBuffer fails on a null array)
         return InkDoc.build(profile.withEncodedImages(), w, h, "Island", SLOTS, draw(context), 0xFF4FA9A8.toInt(), if (homeScreen) touchActionId() else null,
             update = {
@@ -529,8 +533,15 @@ object IslandDef : InkDef("island", 520f, 260f, IslandWidget::class.java, 1100, 
      * The island is sent again when the level has moved by a whole card since it was last sent.
      */
     fun tick(context: Context) {
-        if (Real.islandDay(context) != 0) return
         InkWidgets.atNextMinute(context, IslandWidget::class.java, 1191)
+        val forced = Real.islandDay(context) != 0
+        if (prefs(context).getBoolean("forced", false) != forced) {
+            // a test level has just been set or has run out: the document must show it (or the count's own level again)
+            prefs(context).edit().putBoolean("forced", forced).putLong("tick", System.currentTimeMillis()).apply()
+            refresh(context)
+            return
+        }
+        if (forced) return
         val p = prefs(context)
         val now = System.currentTimeMillis()
         val gap = (now - p.getLong("tick", now)) / 60000f

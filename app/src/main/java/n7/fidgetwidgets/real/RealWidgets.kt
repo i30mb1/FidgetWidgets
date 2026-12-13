@@ -39,9 +39,25 @@ object Real {
     private fun prefs(context: Context) = context.getSharedPreferences("real", Context.MODE_PRIVATE)
     fun haptics(context: Context, key: String) = prefs(context).getBoolean("haptics_$key", true)
     fun setHaptics(context: Context, key: String, v: Boolean) = prefs(context).edit().putBoolean("haptics_$key", v).apply()
-    /** The island's day to show for testing (0: it grows by itself). */
-    fun islandDay(context: Context) = if (n7.fidgetwidgets.engine.WidgetEngine.debug(context)) prefs(context).getInt("island_day", 0) else 0
-    fun setIslandDay(context: Context, v: Int) = prefs(context).edit().putInt("island_day", v).putInt("island_seen", 0).apply()
+    /**
+     * The island's level to show for testing (0: it grows by itself). It lasts [ISLAND_DAY_MINUTES] and then goes back to
+     * "сам" by itself: left on, it froze the island for a week and it never went bare (the owner, 14.12.2026).
+     */
+    fun islandDay(context: Context): Int {
+        if (!n7.fidgetwidgets.engine.WidgetEngine.debug(context)) return 0
+        val p = prefs(context)
+        val v = p.getInt("island_day", 0)
+        if (v > 0 && System.currentTimeMillis() - p.getLong("island_day_at", 0L) > ISLAND_DAY_MINUTES * 60_000L) { setIslandDay(context, 0); return 0 }
+        return v
+    }
+    fun setIslandDay(context: Context, v: Int) {
+        val p = prefs(context)
+        val was = p.getInt("island_day", 0)
+        p.edit().putInt("island_day", v).putLong("island_day_at", System.currentTimeMillis()).putInt("island_seen", 0).apply()
+        // back to "сам": the count goes on from the level that was shown, from now (not from a week-old reading)
+        if (v == 0 && was > 0) IslandDef.restart(context, was.toFloat())
+    }
+    const val ISLAND_DAY_MINUTES = 10
     /** The last day whose new cards have been popped up by a tap. */
     fun islandSeen(context: Context) = prefs(context).getInt("island_seen", 0)
     fun setIslandSeen(context: Context, v: Int) = prefs(context).edit().putInt("island_seen", v).apply()

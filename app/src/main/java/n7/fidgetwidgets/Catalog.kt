@@ -419,7 +419,7 @@ object Catalog {
                 })
                 add(Ds.divider(context), top = 14, height = 1)
                 if (WidgetEngine.debug(context)) {
-                    add(Ds.label(context, "Уровень (для проверки): сколько карточек стоит"), top = 12)
+                    add(Ds.label(context, "Уровень (для проверки): сколько карточек стоит. Через ${Real.ISLAND_DAY_MINUTES} минут сам вернётся на «сам»"), top = 12)
                     val days = listOf(0, 1, 4, 8, 14, 21, 30)
                     add(Ds.segmented(context, days.map { if (it == 0) "сам" else it.toString() }, days.indexOf(Real.islandDay(context)).coerceAtLeast(0)) {
                         Real.setIslandDay(context, days[it])
