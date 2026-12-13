@@ -760,7 +760,8 @@ object Farm {
         val alarms = context.getSystemService(android.app.AlarmManager::class.java) ?: return
         val left = minutes(context) * 60f - elapsed(context)
         val at = android.os.SystemClock.elapsedRealtime() + (left * 1000).toLong()
-        val exact = alarms.canScheduleExactAlarms()
+        // (Android 11 has no such check and lets every app set exact alarms: calling it there crashed, Play vitals 09.12.2026)
+        val exact = android.os.Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms()
         if (running(context) && left > 0f) {
             if (exact) alarms.setExactAndAllowWhileIdle(android.app.AlarmManager.ELAPSED_REALTIME_WAKEUP, at, alarmIntent(context))
             else alarms.setAndAllowWhileIdle(android.app.AlarmManager.ELAPSED_REALTIME_WAKEUP, at, alarmIntent(context))

@@ -660,9 +660,14 @@ object RunnerDef : InkDef("runner", 520f, 260f, RunnerWidget::class.java, 1200, 
 
     /** Plays the game on from the last look to [now]: a kept tap on landing, stars taken, has he hit anything? */
     private fun sync(context: Context, now: Float) {
-        var x = maxOf(checked, now - 2f)
-        while (isAlive && x < now) {
-            x = minOf(x + 1f / 60f, now)
+        // steps counted, not summed: past ~6 days of uptime the Float clock no longer grows by 1/60 and a summing loop never
+        // ended (ANRs on taps, Play vitals 11.12.2026, version 12; the same fix as engine/steps for the ghost, 03.12)
+        val from = maxOf(checked, now - 2f)
+        val span = now - from
+        val n = if (span > 0f) kotlin.math.ceil(span * 60f).toInt().coerceAtLeast(1) else 0
+        for (i in 1..n) {
+            if (!isAlive) break
+            val x = if (i == n) now else from + span * i / n
             if (keptAt > jumpAt && keptAt > diveAt && x - keptAt < 0.35f && grounded(x)) jump(x)
             val run = x - startAt
             val d = distF(run)

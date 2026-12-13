@@ -58,7 +58,7 @@ object ScreenFx {
     fun settingsKey(context: Context) = listOf(permitted(context), enabled(context), everywhere(context), usageAllowed(context), exactAllowed(context))
 
     /** Exact alarms (Android 14+ has them off until the person turns them on): a moment at an exact time (the farm's herd) needs them. */
-    fun exactAllowed(context: Context): Boolean = try {
+    fun exactAllowed(context: Context): Boolean = android.os.Build.VERSION.SDK_INT < 31 || try {
         context.getSystemService(android.app.AlarmManager::class.java)?.canScheduleExactAlarms() == true
     } catch (t: Throwable) { false }
 

@@ -88,7 +88,10 @@ object PickerPictures {
         val small = if (k < 1f) Bitmap.createScaledBitmap(full, (full.width * k).toInt(), (full.height * k).toInt(), true) else full
         val picture = RemoteViews(context.packageName, R.layout.widget_classic).apply { setImageViewBitmap(R.id.image, small) }
         val extras = android.os.Bundle().apply { putParcelable(AppWidgetManager.EXTRA_APPWIDGET_PREVIEW, picture) }
-        context.getSystemService(AppWidgetManager::class.java).requestPinAppWidget(ComponentName(context, size.provider), extras, null)
+        // the pin waits for the launcher to settle (whenQuiet): if the person has left the app meanwhile, Android refuses it
+        // ("must have a foreground activity"), and that crashed the app (Play vitals 05.12.2026)
+        try { context.getSystemService(AppWidgetManager::class.java).requestPinAppWidget(ComponentName(context, size.provider), extras, null) }
+        catch (e: IllegalStateException) { Log.w("PickerPictures", "pin refused: the app is not in front", e) }
     }
 
     /** The longer side of the picture in the "add" sheet, px. */
