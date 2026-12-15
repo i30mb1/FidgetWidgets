@@ -1,18 +1,20 @@
-"""Store screenshots, variant "carousel": five 1080x1920 frames cut from ONE wide picture.
+"""Store screenshots, variant "carousel": six 1080x1920 frames cut from ONE wide picture.
 
 The background, Glitch's flight trail and big Glitches run across the frame borders, so in Google Play the row of
 screenshots reads as one scene and invites a swipe. Widget pictures are the same phone shots make_store.py uses
 (AdventCheck --es shots, see docs/release.md). Google's rules kept: real widget pictures in the first three frames,
 the title takes under 20% of a frame, no "best/#1/new", no calls to action, no device frames.
 
-    python make_carousel.py <folder with shot_*.png>     -> carousel_1.png ... carousel_5.png (+ carousel_wide.png)
+    python make_carousel.py shots     -> carousel_1.png ... carousel_6.png (+ carousel_wide.png)
+
+shots/ holds the cards at the size they stand here: replace one (AdventCheck --es shots) and run again.
 """
 import math, os, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from make_store import HERE, FG, font, rounded, wallpaper, _fg
 
-W, H, N = 1080, 1920, 5
+W, H, N = 1080, 1920, 6
 PW = W * N
 DIM = (196, 182, 222)
 
@@ -23,7 +25,7 @@ def background():
     base = np.stack([14 + 10 * t, 9 + 4 * t, 30 + 16 * t], -1)
     for gx, gy, r, col, a in ((700, 1500, 900, (122, 43, 255), .55), (1700, 500, 800, (255, 61, 190), .30),
                               (2700, 1300, 1000, (122, 43, 255), .45), (3800, 600, 850, (176, 61, 255), .40),
-                              (4700, 1500, 950, (255, 61, 190), .30), (5300, 300, 600, (122, 43, 255), .35)):
+                              (4700, 1500, 950, (255, 61, 190), .30), (5300, 300, 600, (122, 43, 255), .35), (6100, 1300, 900, (122, 43, 255), .40)):
         k = np.clip(1 - np.hypot(x - gx, y - gy) / r, 0, 1) ** 2 * a
         base = base * (1 - k[..., None]) + np.array(col) * k[..., None]
     im = Image.fromarray(base.astype(np.uint8), 'RGB')
@@ -88,10 +90,11 @@ def main(folder):
     im = background()
     # the flight trail is under the cards: it seems to dive behind them and come out
     # under the cards; through the free bottoms, the gap between rows and the corridor between frames 4 and 5
-    trail(im, [(160, 1880), (620, 1790), (1080, 1660), (1550, 1860), (2200, 1880), (2750, 1820), (3150, 1660),
-               (3500, 1426), (4000, 1426), (4318, 1300), (4320, 800), (4310, 470)])
+    trail(im, [(160, 1880), (520, 1800), (900, 1560), (1150, 1426), (1620, 1426), (2080, 1430), (2280, 1640), (2630, 1860),
+               (3280, 1880), (3830, 1820), (4230, 1660), (4580, 1426), (5080, 1426), (5398, 1300), (5400, 800), (5390, 470)])
     d = ImageDraw.Draw(im)
     titles = [('Глитч живёт\nна экране', 'Тапни — летит туда, часы за спиной'),
+              ('Антистресс\nпод пальцем', 'Домино, плазма, желе, маятник, магнитная капля'),
               ('Игры прямо\nна рабочем столе', 'Башня, Сапёр, Маршрут, крестики-нолики'),
               ('Не выходит?\nГлитч поможет', 'Сыграет вместо бота, подскажет мину'),
               ('Полезные\nкаждый день', 'Вода за день, конец смены, отдых'),
@@ -103,14 +106,15 @@ def main(folder):
         put(im, card(folder, a, 448), n * W + 72, top + r * row)
         put(im, card(folder, b, 448), n * W + 560, top + r * row)
     wide(0, 'ghostwide', 0); pair(0, 'ghost', 'watersq', 1)                 # 1: Glitch at home
-    wide(1, 'tower', 0); pair(1, 'minessq', 'routesq', 1)                   # 2: games
-    wide(2, 'tictacguest', 0); pair(2, 'minessqguest', 'towersqguest', 1)   # 3: Glitch visiting
-    wide(3, 'water', 0); wide(3, 'shift', 1); wide(3, 'island', 2)          # 4: useful
-    wide(4, 'runner', 0); wide(4, 'fluff', 1); pair(4, 'catch67sq', 'tictacsq', 2)   # 5: eggs
-    # big Glitches flying over the borders: half in one frame, half in the next
-    glitch(im, 1080, 1640, 600, 12)
-    glitch(im, 3150, 1650, 540, -10)
-    glitch(im, 4310, 380, 190, 6)       # the trail ends with him peeking between frames 4 and 5
+    wide(1, 'domino', 0); pair(1, 'plasma', 'jelly', 1); pair(1, 'newton', 'ferro', 2)   # 2: toys
+    wide(2, 'tower', 0); pair(2, 'minessq', 'routesq', 1)                   # 3: games
+    wide(3, 'tictacguest', 0); pair(3, 'minessqguest', 'towersqguest', 1)   # 4: Glitch visiting
+    wide(4, 'water', 0); wide(4, 'shift', 1); wide(4, 'island', 2)          # 5: useful
+    wide(5, 'runner', 0); wide(5, 'fluff', 1); pair(5, 'catch67sq', 'tictacsq', 2)   # 6: eggs
+    # big Glitches on the flight; the second one over the border: half in one frame, half in the next
+    glitch(im, 640, 1655, 560, 12)
+    glitch(im, 4230, 1650, 540, -10)
+    glitch(im, 5390, 380, 190, 6)       # the trail ends with him peeking between frames 5 and 6
     for n in range(N):
         im.crop((n * W, 0, (n + 1) * W, H)).save(os.path.join(HERE, f'carousel_{n + 1}.png'))
     im.resize((PW // 4, H // 4), Image.LANCZOS).save(os.path.join(HERE, 'carousel_wide.png'))
