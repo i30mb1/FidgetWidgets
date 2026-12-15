@@ -52,6 +52,43 @@ class JellyWidget : InkProvider(JellyDef) {
     override fun onDisabled(context: Context) { super.onDisabled(context); n7.fidgetwidgets.liquid.LiquidService.rest(context) }
 }
 
+/** The jelly's springs as the app works them out, for pictures: the same numbers as the document's memory. */
+class JellySprings {
+    var lean = 0f
+    var vl = 0f
+    var sq = 0f
+    var vs = 0f
+    var lag = 0f
+
+    fun still() { lean = 0f; vl = 0f; sq = 0f; vs = 0f; lag = 0f }
+
+    /** [STEP] seconds on; [goL], [goS]: where the phone's pull has them rest; [born]: the egg throws the new jelly on the plate. */
+    fun step(goL: Float, goS: Float, born: Boolean = false) {
+        vl += STEP * ((goL - lean) * K1 - vl * D1); lean = (lean + STEP * vl).coerceIn(-1.25f, 1.25f)
+        vs += STEP * ((goS - sq) * K2 - vs * D2); sq = (sq + STEP * vs).coerceIn(-0.35f, 0.52f)
+        lag += (lean - lag) * STEP * 13f
+        if (born) vs = 9f
+    }
+
+    /**
+     * On from [from] to [to]; returns the time reached. By the number of steps, never "until the time is reached": in a float
+     * clock of a phone switched on for days adding 0.012 changes nothing, and such a loop hung the app (15.12.2026, eight days).
+     */
+    fun run(from: Float, to: Float, goL: Float, goS: Float, born: (Float) -> Boolean = { false }): Float {
+        val steps = ((to - from) / STEP).toInt()
+        for (i in 1..steps) step(goL, goS, born(from + i * STEP))
+        return if (steps <= 0) from else from + steps * STEP
+    }
+
+    companion object {
+        const val STEP = 0.012f
+        const val K1 = 235f
+        const val D1 = 2.5f
+        const val K2 = 420f
+        const val D2 = 5.2f
+    }
+}
+
 object JellyDef : InkDef("jelly", 260f, 260f, JellyWidget::class.java, 1840, 4730), Tilting, ToyHost {
     private const val BG = 0xFF141416.toInt()
     const val EGG_LEN = 3.6f
@@ -64,10 +101,11 @@ object JellyDef : InkDef("jelly", 260f, 260f, JellyWidget::class.java, 1840, 473
     private val COLORS = listOf("violet", "pink", "lime", "orange")
 
     // ---- the springs: lean (1 = the top 46 units aside) and squash (1 = flat)
-    private const val K1 = 235f
-    private const val D1 = 2.5f
-    private const val K2 = 420f
-    private const val D2 = 5.2f
+    private const val K1 = JellySprings.K1
+    private const val D1 = JellySprings.D1
+    private const val K2 = JellySprings.K2
+    private const val D2 = JellySprings.D2
+    private const val STEP = JellySprings.STEP
     private const val POKE = 5.6f
 
     // ---- the look
@@ -285,11 +323,7 @@ object JellyDef : InkDef("jelly", 260f, 260f, JellyWidget::class.java, 1840, 473
     // ---- the app's copy: the springs are worked out here frame by frame for the picture on older phones
     private val chain = InkDoc.TapChain(NEED, GAP, EGG_LEN)
     private var upTo = -1f
-    private var sl = 0f
-    private var svl = 0f
-    private var ss = 0f
-    private var svs = 0f
-    private var slag = 0f
+    private val springs = JellySprings()
     private var color = 0
     private var changed = true
     private var first = 0
@@ -298,6 +332,7 @@ object JellyDef : InkDef("jelly", 260f, 260f, JellyWidget::class.java, 1840, 473
     private var goS = 0f
     private var slowY = 9f
     private var rested = false
+    private var debt = 0f
     private var live = false
 
     override fun playsItself(context: Context) = !Tilt.on(context, key)
@@ -314,8 +349,15 @@ object JellyDef : InkDef("jelly", 260f, 260f, JellyWidget::class.java, 1840, 473
             goS = ((ay - slowY) * 0.05f + ((ay - 3f) * 0.02f).coerceAtMost(0f)).coerceIn(-0.3f, 0.46f)
         }
         val t = now()
-        run(t)
-        val busy = guest || chain.playing(t) || kotlin.math.abs(sl - goL) + kotlin.math.abs(svl) * 0.1f + kotlin.math.abs(ss - goS) + kotlin.math.abs(svs) * 0.1f + kotlin.math.abs(slag - sl) > 0.02f
+        // by the service's own ticks, not the clock: the service may live for months, and the clock grows coarse with the days
+        synchronized(this) {
+            debt = (debt + dt).coerceAtMost(0.2f)
+            val egg = t - chain.eggAt
+            debt -= springs.run(0f, debt, goL, goS) { egg in GATHER..(GATHER + dt) }
+            upTo = t
+            recolour(t)
+        }
+        val busy = guest || chain.playing(t) || kotlin.math.abs(springs.lean - goL) + kotlin.math.abs(springs.vl) * 0.1f + kotlin.math.abs(springs.sq - goS) + kotlin.math.abs(springs.vs) * 0.1f + kotlin.math.abs(springs.lag - springs.lean) > 0.02f
         if (busy || !rested) pushFrame(context, 1.8f)
         rested = !busy
         return busy
@@ -324,25 +366,20 @@ object JellyDef : InkDef("jelly", 260f, 260f, JellyWidget::class.java, 1840, 473
     override fun ink(context: Context) = draw(context)
 
     @Synchronized private fun run(t: Float) {
-        if (upTo < 0f || t - upTo > 4f) { sl = 0f; svl = 0f; ss = 0f; svs = 0f; slag = 0f; upTo = t }
-        while (upTo < t) {
-            val dt = 0.012f
-            svl += dt * ((goL - sl) * K1 - svl * D1); sl = (sl + dt * svl).coerceIn(-1.25f, 1.25f)
-            svs += dt * ((goS - ss) * K2 - svs * D2); ss = (ss + dt * svs).coerceIn(-0.35f, 0.52f)
-            slag += (sl - slag) * dt * 13f
-            upTo += dt
-            if (chain.playing(upTo) && upTo - chain.eggAt in GATHER..(GATHER + dt)) svs = 9f
-        }
-        if (!changed && t - chain.eggAt > POP + 0.35f) { changed = true; color = (color + 1) % COLORS.size }
+        val from = if (upTo < 0f || t < upTo || t - upTo > 4f) { springs.still(); t } else upTo
+        upTo = springs.run(from, t, goL, goS) { at -> at - chain.eggAt in GATHER..(GATHER + STEP * 1.01f) }
+        recolour(t)
     }
+
+    private fun recolour(t: Float) { if (!changed && t - chain.eggAt > POP + 0.35f) { changed = true; color = (color + 1) % COLORS.size } }
 
     override fun env(context: Context, t: Float): FloatArray {
         // the gallery's picture: in the middle of a sway
         if (still) return floatArrayOf(t, 0.30f, 0.04f, 0.14f, 0f, 100f).guest()
-        run(t)
-        return floatArrayOf(t, sl, ss, slag, color.toFloat(), t - chain.eggAt) + ToyGuest.env(this, t, live)
+        if (!live) run(t)
+        return floatArrayOf(t, springs.lean, springs.sq, springs.lag, color.toFloat(), t - chain.eggAt) + ToyGuest.env(this, t, live)
     }
-    override fun moving(t: Float) = chain.playing(t) || kotlin.math.abs(sl) + kotlin.math.abs(svl) * 0.1f + kotlin.math.abs(ss) > 0.02f
+    override fun moving(t: Float) = chain.playing(t) || kotlin.math.abs(springs.lean) + kotlin.math.abs(springs.vl) * 0.1f + kotlin.math.abs(springs.sq) > 0.02f
 
     private var eggTold = false
     override fun tapWith(context: Context, x: Float, y: Float, extra: FloatArray) {
@@ -357,7 +394,7 @@ object JellyDef : InkDef("jelly", 260f, 260f, JellyWidget::class.java, 1840, 473
         val t = now()
         if (chain.playing(t)) return
         run(t)
-        svl += (if (x > CX) -1f else 1f) * POKE; svs += 2.6f
+        springs.vl += (if (x > CX) -1f else 1f) * POKE; springs.vs += 2.6f
         val egg = chain.hit(t) || (eggTold && chain.told(t))
         if (egg) changed = false
         if (egg) ToyGuest.farewell(context, this, POP + 1.5f)

@@ -149,7 +149,11 @@ abstract class InkDef(
     private val generation = AtomicInteger()
 
     companion object {
-        fun now() = SystemClock.elapsedRealtime() / 1000f
+        // counted from the app's start, not the phone's: in a float, seconds since a switch-on a week ago move in steps of 0.06 s
+        // (clicks off the beat, springs in jerks, and a loop that added 0.012 never ended: 15.12.2026). It begins well above 0,
+        // so that "0 = long ago" still holds. Not to be stored: it starts again with the app.
+        private val start = SystemClock.elapsedRealtime() - 10_000_000L
+        fun now() = (SystemClock.elapsedRealtime() - start) / 1000f
     }
 }
 
