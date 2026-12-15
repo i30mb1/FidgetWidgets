@@ -18,6 +18,16 @@
     <string name="widget_ten">Ровно 10</string>
     <string name="widget_reaction">Реакция</string>
     <string name="widget_memory">Мемори</string>
+    <string name="widget_domino">Домино</string>
+    <string name="widget_desc_domino">Толкни любую — и волна пойдёт в обе стороны</string>
+    <string name="widget_plasma">Плазменный шар</string>
+    <string name="widget_desc_plasma">Молнии тянутся к пальцу</string>
+    <string name="widget_ferro">Магнитная капля</string>
+    <string name="widget_desc_ferro">Шипы растут под пальцем</string>
+    <string name="widget_newton">Маятник Ньютона</string>
+    <string name="widget_desc_newton">Отпусти один, два или три шара</string>
+    <string name="widget_jelly">Желе</string>
+    <string name="widget_desc_jelly">Ткни — задрожит</string>
     <string name="widget_coin">Монетка с характером</string>
     <string name="widget_ghost">Глитч</string>
     <string name="widget_water">Вода</string>

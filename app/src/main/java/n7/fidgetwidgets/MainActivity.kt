@@ -52,7 +52,8 @@ class MainActivity : Activity() {
 
     private fun build() {
         val live = WidgetEngine.remoteComposeAvailable()
-        val groups = listOf("Все") + Catalog.groups
+        // opens on the latest ones (the owner, 15.12.2026)
+        val groups = listOf("Новые", "Все") + Catalog.groups
         val fromTop = tabPicked; tabPicked = false
         val restore = restoreScroll; restoreScroll = 0
         Ds.screen(this, maxWidthDp = GALLERY_WIDTH, keepScroll = !fromTop, restoreScroll = restore) {
@@ -95,7 +96,7 @@ class MainActivity : Activity() {
                 marginEnd = -dp(Ds.PAGE)
             })
 
-            val shown = Catalog.entries.filter { group == 0 || it.group == groups[group] }
+            val shown = when (group) { 0 -> Catalog.newest; 1 -> Catalog.entries; else -> Catalog.entries.filter { it.group == groups[group] } }
             // Two tiles on a phone; one with a very large system font, more on a tablet.
             val perLine = Ds.columns(this@MainActivity, Ds.contentWidth(this@MainActivity, GALLERY_WIDTH))
             // two tiles in a line, all with the same window (4:3): a wide picture is cropped a little at the sides, a square one above and below

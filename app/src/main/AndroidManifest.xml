@@ -344,6 +344,66 @@
         </receiver>
 
         <receiver
+            android:name=".toys.DominoWidget"
+            android:enabled="true"
+            android:exported="true"
+            android:label="@string/widget_domino">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/info_dominowidget" />
+        </receiver>
+        <receiver
+            android:name=".toys.PlasmaWidget"
+            android:enabled="true"
+            android:exported="true"
+            android:label="@string/widget_plasma">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/info_plasmawidget" />
+        </receiver>
+        <receiver
+            android:name=".toys.FerroWidget"
+            android:enabled="true"
+            android:exported="true"
+            android:label="@string/widget_ferro">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/info_ferrowidget" />
+        </receiver>
+        <receiver
+            android:name=".toys.NewtonWidget"
+            android:enabled="true"
+            android:exported="true"
+            android:label="@string/widget_newton">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/info_newtonwidget" />
+        </receiver>
+        <receiver
+            android:name=".toys.JellyWidget"
+            android:enabled="true"
+            android:exported="true"
+            android:label="@string/widget_jelly">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/info_jellywidget" />
+        </receiver>
+        <receiver
             android:name=".toys.CoinWidget"
             android:enabled="true"
             android:exported="true"

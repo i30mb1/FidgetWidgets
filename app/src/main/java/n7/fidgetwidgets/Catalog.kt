@@ -26,6 +26,16 @@ import n7.fidgetwidgets.advent.AdventScene
 import n7.fidgetwidgets.advent.AdventWidget
 import n7.fidgetwidgets.advent.Gifts
 import n7.fidgetwidgets.toys.CoinWidget
+import n7.fidgetwidgets.toys.DominoDef
+import n7.fidgetwidgets.toys.DominoWidget
+import n7.fidgetwidgets.toys.FerroDef
+import n7.fidgetwidgets.toys.FerroWidget
+import n7.fidgetwidgets.toys.JellyDef
+import n7.fidgetwidgets.toys.JellyWidget
+import n7.fidgetwidgets.toys.NewtonDef
+import n7.fidgetwidgets.toys.NewtonWidget
+import n7.fidgetwidgets.toys.PlasmaDef
+import n7.fidgetwidgets.toys.PlasmaWidget
 import n7.fidgetwidgets.toys.CoinDef
 import n7.fidgetwidgets.toys.Toys
 import n7.fidgetwidgets.toys.Coins
@@ -104,7 +114,7 @@ object Catalog {
      */
 
     /** Glitch, the mascot, always first (the owner, 30.11.2026); then the newest. */
-    private val FRESH = listOf("ghost", "water", "tower", "mines", "route", "tictac", "catch67", "shift", "fluff", "runner", "coin")
+    private val FRESH = listOf("ghost", "domino", "plasma", "ferro", "newton", "jelly", "water", "tower", "mines", "route", "tictac", "catch67", "shift", "fluff", "runner", "coin")
     /** Not offered any more, but a placed copy still finds its page: the aquarium, replaced by Water (the owner, 30.11.2026). */
     private val RETIRED = setOf("aquarium")
     val entries: List<CatalogEntry> get() = LabHook.entries + all.filter { (it.id != "advent" || adventSeason()) && it.id !in RETIRED }.sortedBy { e -> FRESH.indexOf(e.id).let { if (it < 0) FRESH.size else it } }
@@ -744,6 +754,78 @@ object Catalog {
             },
         ),
         CatalogEntry(
+            id = "domino", name = "Домино", group = "Антистресс",
+            hint = "Толкни любую костяшку: волна побежит в обе стороны, а потом встанет новый узор. Устрой пять волн подряд.",
+            sizes = listOf(WidgetSize("4×2", DominoWidget::class.java, 2f)),
+            picture = { context, _ -> DominoDef.preview(context) },
+            document = { context, _, _ -> DominoDef.document(context, WidgetEngine.profile(), homeScreen = false) },
+            catchTap = false,
+            settings = { changed ->
+                add(Ds.switchRow(context, "Вибрация", "Треск костяшек", Toys.haptics(context, "domino")) {
+                    Toys.setHaptics(context, "domino", it)
+                    changed()
+                })
+            },
+        ),
+        CatalogEntry(
+            id = "plasma", name = "Плазменный шар", group = "Антистресс",
+            hint = "Приложи палец к стеклу и веди вверх-вниз: молнии сбегутся и пойдут за ним. Поиграй подольше, чтобы раскалился, и коснись ещё раз.",
+            sizes = listOf(WidgetSize("2×2", PlasmaWidget::class.java, 1f)),
+            picture = { context, _ -> PlasmaDef.preview(context) },
+            document = { context, _, _ -> PlasmaDef.document(context, WidgetEngine.profile(), homeScreen = false) },
+            catchTap = false,
+            settings = { changed ->
+                add(Ds.switchRow(context, "Вибрация", "Сухой треск под пальцем", Toys.haptics(context, "plasma")) {
+                    Toys.setHaptics(context, "plasma", it)
+                    changed()
+                })
+                add(Ds.divider(context), top = 14, height = 1)
+                screenFxRows("На весь экран", "Когда шар перегреется, молнии бьют по всему экрану", changed)
+            },
+        ),
+        CatalogEntry(
+            id = "ferro", name = "Магнитная капля", group = "Антистресс",
+            hint = "Чёрное масло тянется к пальцу шипами, а от тапа по нему бежит кольцо. Тапни восемь раз подряд.",
+            sizes = listOf(WidgetSize("2×2", FerroWidget::class.java, 1f)),
+            picture = { context, _ -> FerroDef.preview(context) },
+            document = { context, _, _ -> FerroDef.document(context, WidgetEngine.profile(), homeScreen = false) },
+            catchTap = false,
+            settings = { changed ->
+                add(Ds.switchRow(context, "Вибрация", "Толчок и затихающая волна", Toys.haptics(context, "ferro")) {
+                    Toys.setHaptics(context, "ferro", it)
+                    changed()
+                })
+            },
+        ),
+        CatalogEntry(
+            id = "newton", name = "Маятник Ньютона", group = "Антистресс",
+            hint = "Тапни по крайнему шару — полетит один, по второму — два, по среднему — три. Тапай ещё, и раскачается до предела.",
+            sizes = listOf(WidgetSize("2×2", NewtonWidget::class.java, 1f)),
+            picture = { context, _ -> NewtonDef.preview(context) },
+            document = { context, _, _ -> NewtonDef.document(context, WidgetEngine.profile(), homeScreen = false) },
+            catchTap = false,
+            settings = { changed ->
+                add(Ds.switchRow(context, "Вибрация", "Щелчок на каждый удар шаров", Toys.haptics(context, "newton")) {
+                    Toys.setHaptics(context, "newton", it)
+                    changed()
+                })
+            },
+        ),
+        CatalogEntry(
+            id = "jelly", name = "Желе", group = "Антистресс",
+            hint = "Ткни в бок, потяни вниз и отпусти. Внутри что-то застряло. Если долго тыкать, желе не выдержит.",
+            sizes = listOf(WidgetSize("2×2", JellyWidget::class.java, 1f)),
+            picture = { context, _ -> JellyDef.preview(context) },
+            document = { context, _, _ -> JellyDef.document(context, WidgetEngine.profile(), homeScreen = false) },
+            catchTap = false,
+            settings = { changed ->
+                add(Ds.switchRow(context, "Вибрация", "Мягкая дрожь", Toys.haptics(context, "jelly")) {
+                    Toys.setHaptics(context, "jelly", it)
+                    changed()
+                })
+            },
+        ),
+        CatalogEntry(
             id = "coin", name = "Монетка с характером", group = "Оракулы",
             hint = "Спроси и тапни: да или нет. Иногда встаёт на ребро.",
             sizes = listOf(WidgetSize("2×2", CoinWidget::class.java, 1f)),
@@ -887,8 +969,12 @@ object Catalog {
     fun find(id: String?): CatalogEntry? = everything.firstOrNull { it.id == id }
     val everything: List<CatalogEntry> get() = LabHook.entries + all
 
+    /** The latest batch: the tab the app opens on (the owner, 15.12.2026). They stay in their own groups too. The next batch takes their place here. */
+    private val NEW = listOf("domino", "plasma", "ferro", "newton", "jelly")
+    val newest: List<CatalogEntry> get() = LabHook.entries + entries.filter { it.id in NEW }
+
     /** Order of the groups on the gallery's filter. */
-    val groups = (if (LabHook.entries.isNotEmpty()) listOf("Новые") else emptyList()) + listOf("Игры", "Живые", "Время", "Оракулы", "Антистресс")
+    val groups = listOf("Игры", "Живые", "Время", "Оракулы", "Антистресс")
 }
 
 /**
