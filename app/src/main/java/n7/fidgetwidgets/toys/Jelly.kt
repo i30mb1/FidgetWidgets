@@ -104,7 +104,8 @@ object JellyDef : InkDef("jelly", 260f, 260f, JellyWidget::class.java, 1840, 473
     private const val PX = FIRST + 15    // the finger a frame ago: a jump is another finger, not a pull
     private const val PY = FIRST + 16
     private const val BORN = FIRST + 17  // when Glitch came (ToyGuest)
-    private const val SLOTS = 18
+    private const val EGGS = FIRST + 18  // 1 while the egg plays: told to the app with a tap
+    private const val SLOTS = 19
 
     /** [guest]: Glitch is stuck inside instead of the thing. [first]: the colour it starts with. */
     private fun draw(context: Context, guest: Boolean = ToyGuest.here(context, this), first: Int = 0): Ink = Ink().apply {
@@ -165,7 +166,7 @@ object JellyDef : InkDef("jelly", 260f, 260f, JellyWidget::class.java, 1840, 473
             }
             // ---- the thing inside: behind the sway, in the middle of it
             at(lean * 17f + (lag - lean) * 52f + CX, k(FOOT) - tall * 62f, lag * 26f + sin(t * 0.9f) * 2f, fat * 0.5f + 0.5f, tall * 0.5f + 0.5f) {
-                if (!guest) for (c in COLORS.indices) pick(which, c) { shiny(a("item_${COLORS[c]}"), 0f, 0f, 62f) }
+                only(if (guest) ToyGuest.gone(et, POP, go) else k(1f)) { for (c in COLORS.indices) pick(which, c) { shiny(a("item_${COLORS[c]}"), 0f, 0f, 62f) } }
             }
         }
         if (guest) stuck(tall, burst)
@@ -182,7 +183,8 @@ object JellyDef : InkDef("jelly", 260f, 260f, JellyWidget::class.java, 1840, 473
                     for (c in COLORS.indices) pick(which, c) { shiny(a("drop_${COLORS[c]}"), 0f, 0f, r * 2f) }
                 }
             }
-            if (!guest) for (c in COLORS.indices) pick(which, c) { at(k(CX), k(FOOT - 72f), null, away * -0.15f + 0.9f) { shiny(a("item_${COLORS[c]}"), 0f, 0f, 62f) } }
+            // (Glitch flies out: the new thing comes with the new jelly)
+            only(if (guest) step(u - 0.6f) else k(1f)) { for (c in COLORS.indices) pick(which, c) { at(k(CX), k(FOOT - 72f), null, away * -0.15f + 0.9f) { shiny(a("item_${COLORS[c]}"), 0f, 0f, 62f) } } }
         }
         val ringU = clamp01((et - POP) / 0.4f)
         only(window(et, POP, POP + 0.4f)) { ring(k(CX), k(FOOT - 72f), ringU * 120f + 40f, 3f, 0x80FFFFFF.toInt()); ring(k(CX), k(FOOT - 72f), max(ringU * 150f, 0f) + 24f, 1.6f, 0x50FFFFFF) }
@@ -201,7 +203,7 @@ object JellyDef : InkDef("jelly", 260f, 260f, JellyWidget::class.java, 1840, 473
         val jolt = clamp01(abs(bend) * 2.6f - 0.12f)
         // every seven seconds he comes close to the wall and knocks on it
         val knock = window(t % 7f, 4.6f, 5.8f) * (1f - step(go))
-        only(window(et, POP, 90f) * -1f + 1f) {
+        only(1f - ToyGuest.gone(et, POP, go)) {
             at(lean * 19f + bend * 52f + CX + sin(t * 0.55f) * 9f * wet, k(FOOT) - tall * 62f - fall * 230f - off * 250f, lag * 24f + sin(t * 0.9f) * 4f) {
                 val big = knock * 0.04f + 0.6f
                 val high = big * (tall * 0.5f + 0.5f)
@@ -263,6 +265,7 @@ object JellyDef : InkDef("jelly", 260f, 260f, JellyWidget::class.java, 1840, 473
             val kicked = d(step(left) * step(left * -1f + 0.04f) * 3f)
             val plop = d(if (guest) landed + kicked else c.rf(0f))
             with(ToyGuest) { arrival(BORN) }
+            set(EGGS, over * -1f + 1f)
             val vl = d(v(VL) + dt * ((goL - v(LEAN)) * K1 - v(VL) * D1) + v(POKED) * side * POKE)
             val vs = d((v(VS) + dt * ((goS - v(SQ)) * K2 - v(VS) * D2) + v(POKED) * 2.6f + plop) * (born * -1f + 1f) + born * 9f)
             set(VL, vl)
@@ -276,7 +279,7 @@ object JellyDef : InkDef("jelly", 260f, 260f, JellyWidget::class.java, 1840, 473
             set(COL, (v(COL) + turned * v(ARM)) % 4f)
         },
         values = { arrayOf(clock, v(LEAN), v(SQ), v(LAG), v(COL), stored(clock - v(EGG) + SHIFT + back)) + with(ToyGuest) { times(BORN) } },
-        fps = 45,
+        extra = intArrayOf(EGGS), fps = 45,
     )
 
     // ---- the app's copy: the springs are worked out here frame by frame for the picture on older phones
@@ -341,6 +344,12 @@ object JellyDef : InkDef("jelly", 260f, 260f, JellyWidget::class.java, 1840, 473
     }
     override fun moving(t: Float) = chain.playing(t) || kotlin.math.abs(sl) + kotlin.math.abs(svl) * 0.1f + kotlin.math.abs(ss) > 0.02f
 
+    private var eggTold = false
+    override fun tapWith(context: Context, x: Float, y: Float, extra: FloatArray) {
+        eggTold = extra.isNotEmpty() && extra[0] > 0.5f
+        try { tap(context, x, y) } finally { eggTold = false }
+    }
+
     override fun tap(context: Context, x: Float, y: Float) {
         ToyGuest.touch(context, this)
         rested = false
@@ -349,9 +358,9 @@ object JellyDef : InkDef("jelly", 260f, 260f, JellyWidget::class.java, 1840, 473
         if (chain.playing(t)) return
         run(t)
         svl += (if (x > CX) -1f else 1f) * POKE; svs += 2.6f
-        val egg = chain.hit(t)
+        val egg = chain.hit(t) || (eggTold && chain.told(t))
         if (egg) changed = false
-        if (egg) ToyGuest.homeIn(context, key, POP + 1.5f)
+        if (egg) ToyGuest.farewell(context, this, POP + 1.5f)
         if (!Toys.haptics(context, key)) return
         if (egg) InkWidgets.buzz(context, List(9) { Triple(it * 0.1f, 10L, 40 + it * 16) } + listOf(Triple(POP, 45L, 255), Triple(GATHER, 24L, 190), Triple(GATHER + 0.16f, 14L, 100), Triple(GATHER + 0.32f, 10L, 60)))
         // a soft wobble dying away with the sway

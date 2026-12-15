@@ -82,7 +82,8 @@ object FerroDef : InkDef("ferro", 260f, 260f, FerroWidget::class.java, 1860, 474
     private const val CHAIN = FIRST + 7
     private const val EGG = FIRST + 8
     private const val BORN = FIRST + 9   // when Glitch came (ToyGuest)
-    private const val SLOTS = 10
+    private const val EGGS = FIRST + 10  // 1 while the egg plays: told to the app with a tap
+    private const val SLOTS = 11
 
     /** Where the spikes stand: a honeycomb inside the pool, the far ones first. */
     private val SPOTS: List<Pair<Float, Float>> = buildList {
@@ -209,6 +210,7 @@ object FerroDef : InkDef("ferro", 260f, 260f, FerroWidget::class.java, 1860, 474
             val over = d(step(clock - v(EGG) + (SHIFT - EGG_LEN)))
             val warm = d(step(v(WARM) - 6f))
             with(ToyGuest) { arrival(BORN) }
+            set(EGGS, over * -1f + 1f)
             // the finger is told only when it moves: the spikes stay up a while after
             val play = d(step(v(EVT_AT) + 0.9f - clock) * warm)
             set(Q, v(Q) + (play * over - v(Q)) * clamp(0f, 1f, dt * (play * 8f + 3f)))
@@ -220,7 +222,7 @@ object FerroDef : InkDef("ferro", 260f, 260f, FerroWidget::class.java, 1860, 474
             eggChain(HIT, EAT, NEAR, CHAIN, EGG, NEED, GAP, EGG_LEN)
         },
         values = { arrayOf(clock, v(Q), v(FX), v(FY), stored(clock - v(AT) + SHIFT + back), stored(clock - v(EGG) + SHIFT + back)) + with(ToyGuest) { times(BORN) } },
-        fps = 30,
+        extra = intArrayOf(EGGS), fps = 30,
     )
 
     // ---- the app's copy
@@ -289,6 +291,12 @@ object FerroDef : InkDef("ferro", 260f, 260f, FerroWidget::class.java, 1860, 474
     }
     override fun moving(t: Float) = t - lastTap < 2f || chain.playing(t)
 
+    private var eggTold = false
+    override fun tapWith(context: Context, x: Float, y: Float, extra: FloatArray) {
+        eggTold = extra.isNotEmpty() && extra[0] > 0.5f
+        try { tap(context, x, y) } finally { eggTold = false }
+    }
+
     override fun tap(context: Context, x: Float, y: Float) {
         ToyGuest.touch(context, this)
         if (Tilt.on(context, key)) n7.fidgetwidgets.liquid.LiquidService.wake(context)
@@ -296,8 +304,8 @@ object FerroDef : InkDef("ferro", 260f, 260f, FerroWidget::class.java, 1860, 474
         if (chain.playing(t) || t - lastTap < 0.25f) return
         x0 = x; y0 = y; lastTap = t
         shaken = -100f
-        val egg = chain.hit(t)
-        if (egg) ToyGuest.homeIn(context, key, FALL + 1.2f)
+        val egg = chain.hit(t) || (eggTold && chain.told(t))
+        if (egg) ToyGuest.farewell(context, this, FALL + 1.2f)
         if (!Toys.haptics(context, key)) return
         if (egg) InkWidgets.buzz(context, listOf(Triple(0f, 20L, 160), Triple(0.5f, 30L, 70), Triple(0.65f, 30L, 90), Triple(0.8f, 30L, 110), Triple(1.5f, 12L, 230), Triple(2.2f, 12L, 200), Triple(FALL, 50L, 255), Triple(FALL + 0.15f, 20L, 130), Triple(FALL + 0.3f, 14L, 80)))
         // the ring running out: a purr that fades

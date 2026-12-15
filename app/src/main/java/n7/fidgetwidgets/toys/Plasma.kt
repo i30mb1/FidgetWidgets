@@ -158,7 +158,8 @@ object PlasmaDef : InkDef("plasma", 260f, 260f, PlasmaWidget::class.java, 1820, 
                 at(gx + CX, gy + CY, null, q * (sin(t * 23f) * 0.12f + 1f)) { shiny(a("glow"), 0f, 0f, 104f); shiny(a("hot"), 0f, 0f, 52f) }
                 at(k(CX), k(CY), null, sin(t * 11f) * 0.05f + 1f + over * 2.2f + heat * 0.25f) { shiny(a("glow"), 0f, 0f, 96f); if (!guest) shiny(a("hot"), 0f, 0f, 60f) }
             }
-            if (guest) charged(over, dx, dy) else shiny(a("core"), CX, CY, 25f)
+            if (guest) charged(over, dx, dy)
+            only(if (guest) ToyGuest.gone(et, BREAK, go) else k(1f)) { shiny(a("core"), CX, CY, 25f) }
             shiny(a("glass"), CX, CY, R * 2f + 2f)
         }
         // ---- the egg: the lightning breaks out
@@ -207,7 +208,7 @@ object PlasmaDef : InkDef("plasma", 260f, 260f, PlasmaWidget::class.java, 1820, 
         val come = easeOut(gt / 0.5f)
         val off = easeIn(go / 0.9f)
         val zap = q * (sin(t * 37f) * 0.5f + 0.5f)
-        only(window(et, BREAK, 90f) * -1f + 1f) {
+        only(1f - ToyGuest.gone(et, BREAK, go)) {
             // a dark room behind him, or the light of the bolts would eat his outline
             at(k(CX), k(CY), null, come * (1f - off)) { circle(0f, -4f, 19f, 0x50080410); circle(0f, -4f, 14f, 0x50080410) }
             toyGhost(GhostArt.NEON, sin(t * 0.9f) * 2f + CX, sin(t * 1.4f) * 2.4f + (CY - 23f), come * (1f - off) * 0.40f + 0.001f, t, deg = sin(t * 0.7f) * 5f + q * sin(t * 29f) * 5f,
@@ -279,7 +280,7 @@ object PlasmaDef : InkDef("plasma", 260f, 260f, PlasmaWidget::class.java, 1820, 
         if (if (extra.isNotEmpty()) heatNow >= 0.95f else wasHot) {
             eggAt = t
             heatNow = 0f
-            ToyGuest.homeIn(context, key, BREAK + 1.3f)
+            ToyGuest.farewell(context, this, BREAK + 1.3f)
             val app = context.applicationContext
             WidgetSpot.of(app, key)?.let { spot ->
                 android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ ScreenFx.show(app, kind = "plasma") { PlasmaStorm(spot) } }, (BREAK * 1000 - 60).toLong())

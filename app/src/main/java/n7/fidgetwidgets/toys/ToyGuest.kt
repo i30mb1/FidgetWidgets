@@ -21,6 +21,7 @@ import n7.fidgetwidgets.ink.InkDoc
 import n7.fidgetwidgets.ink.X
 import n7.fidgetwidgets.ink.clamp01
 import n7.fidgetwidgets.ink.k
+import n7.fidgetwidgets.ink.max
 import n7.fidgetwidgets.ink.minus
 import n7.fidgetwidgets.ink.plus
 import n7.fidgetwidgets.ink.sin
@@ -60,11 +61,14 @@ object ToyGuest {
     private val came = java.util.concurrent.ConcurrentHashMap<String, Float>()
     private val touched = java.util.concurrent.ConcurrentHashMap<String, Float>()
 
+    private val leaving = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+
     /** He came or went ([Visits]): the toy's new document. He is counted from here, and goes home when nobody plays. */
     fun send(context: Context, def: InkDef) {
         if (here(context, def)) {
             val t = InkDef.now()
             came[def.key] = t; touched[def.key] = t
+            leaving.remove(def.key)
             homeIn(context, def.key, LEAVE + OUT + 0.6f)
         }
         def.refresh(context)
@@ -74,17 +78,28 @@ object ToyGuest {
     fun touch(context: Context, def: InkDef) {
         Visits.touch(context, def.key)
         if (!here(context, def)) return
+        // (the egg has already sent him home: one more tap does not keep him)
+        if (leaving.containsKey(def.key)) return
         touched[def.key] = InkDef.now()
         homeIn(context, def.key, LEAVE + OUT + 0.6f)
     }
 
-    /** Home in [sec]: after his farewell there (the egg blew him out), or when nobody plays. A later call replaces it. */
-    fun homeIn(context: Context, key: String, sec: Float) {
+    /** The egg blew him out: home in [sec], when he has flown off, whatever is tapped meanwhile. */
+    fun farewell(context: Context, def: InkDef, sec: Float) {
+        if (!here(context, def)) return
+        leaving[def.key] = true
+        homeIn(context, def.key, sec)
+    }
+
+    private fun homeIn(context: Context, key: String, sec: Float) {
         val app = context.applicationContext
         val token = tokens.getOrPut(key) { Any() }
         handler.removeCallbacksAndMessages(token)
         handler.postAtTime({ if (Visits.at(app, key)) Visits.comeHome(app) }, token, SystemClock.uptimeMillis() + (sec * 1000).toLong())
     }
+
+    /** The egg blew him out at [blown] (its [et]), or he has gone by himself: the toy's own thing is back in its place. */
+    fun gone(et: X, blown: Float, go: X): X = max(window(et, blown, 90f), step(go - OUT))
 
     /** The two numbers for a picture: [live] = it is drawn frame by frame (the service), else he is simply there. */
     fun env(def: InkDef, t: Float, live: Boolean = false): FloatArray {

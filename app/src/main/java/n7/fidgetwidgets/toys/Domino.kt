@@ -366,7 +366,7 @@ object DominoDef : InkDef("domino", 520f, 260f, DominoWidget::class.java, 1880, 
         count++
         at = t
         val egg = chain.hit(t)
-        if (egg) ToyGuest.homeIn(context, key, EGG_LEN + 0.2f)
+        if (egg) ToyGuest.farewell(context, this, EGG_LEN + 0.2f)
         if (!Toys.haptics(context, key)) return
         // a click for every domino, the two waves together
         val far = maxOf(j0, N - 1 - j0)

@@ -101,6 +101,15 @@ object InkDoc {
             if (hits.size >= need && t - eggAt > len + 1f) { hits.clear(); eggAt = t; return true }
             return false
         }
+        /**
+         * The document says its egg plays (a slot that is 1 meanwhile, sent as `extra`): the home screen does not tell the app
+         * of every quick tap (6 of 12 came, 15.12.2026), so the app's own count may fall behind. True when it starts the egg here.
+         */
+        fun told(t: Float): Boolean {
+            if (t - eggAt <= len + 1f) return false
+            hits.clear(); eggAt = t
+            return true
+        }
         fun playing(t: Float) = t - eggAt in 0f..len
     }
 
