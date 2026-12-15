@@ -105,15 +105,16 @@ object ScreenFx {
     /**
      * Whether a moment may be shown right now, and how: null = not (no permission, screen off or locked, a call, or not
      * the home screen when only that was chosen); true = over the home screen, playing with the finger; false = over
-     * another app ("everywhere"), letting every touch through to it.
+     * another app ("everywhere"), letting every touch through to it. [over]: the moment is meant for other apps and has its
+     * own switch (sick/Doomscroll.kt), so this one's two settings do not count.
      */
-    fun allowed(context: Context): Boolean? {
-        if (!enabled(context) || !permitted(context)) return null
+    fun allowed(context: Context, over: Boolean = false): Boolean? {
+        if (!(over || enabled(context)) || !permitted(context)) return null
         val power = context.getSystemService(PowerManager::class.java)
         val lock = context.getSystemService(KeyguardManager::class.java)
         if (power?.isInteractive != true || lock?.isKeyguardLocked == true || inCall(context)) return null
         if (onHome(context)) return true
-        return if (everywhere(context)) false else null
+        return if (over || everywhere(context)) false else null
     }
 
     private var current: Layer? = null
@@ -125,8 +126,8 @@ object ScreenFx {
      * Plays [scene] over the screen from [startAt] seconds in. False when it may not ([allowed]), or when a moment of the
      * same [kind] was shown less than [every] seconds ago (it must stay a treat, not a nuisance). Any thread.
      */
-    fun show(context: Context, startAt: Float = 0f, kind: String = "", every: Float = 0f, scene: () -> Scene): Boolean {
-        val touchable = allowed(context) ?: return false
+    fun show(context: Context, startAt: Float = 0f, kind: String = "", every: Float = 0f, over: Boolean = false, scene: () -> Scene): Boolean {
+        val touchable = allowed(context, over) ?: return false
         val now = SystemClock.elapsedRealtime()
         synchronized(lastShown) {
             val before = lastShown[kind]

@@ -20,7 +20,7 @@ import android.view.View
 @SuppressLint("ViewConstructor")
 class SickView(context: Context, hero: Int, private val haptics: Boolean) : View(context), SensorEventListener {
     private val sim = Seasick(hero)
-    private val scene = SickScene()
+    private val scene = SickScene().apply { ink = SickInk.ALL[Seasick.ink(context)] }
     private val shake = Shake()
     private var last = 0L
 

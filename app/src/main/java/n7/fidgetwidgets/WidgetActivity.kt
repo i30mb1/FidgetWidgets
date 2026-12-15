@@ -134,6 +134,9 @@ open class WidgetActivity : Activity() {
                         build()
                     }, top = 8)
                 }
+                // "add" stands before the settings: at the end of a long page (Glitch's) it was below the fold and easy to miss
+                // (the form, 07.12.2026: «виджет не загружается на рабочий стол»)
+                if (!placed) addButton(size)
                 entry.settings?.let { settings ->
                     add(Ds.divider(context), top = 14, height = 1)
                     add(LinearLayout(context).apply {
@@ -150,20 +153,35 @@ open class WidgetActivity : Activity() {
                     add(Ds.divider(context), top = 14, height = 1)
                     add(block, top = 14)
                 }
-                // Android cannot swap a placed widget for another size (or take one off) from the app: the other size goes next
-                // to it, the old one is removed by hand.
-                val here = n7.fidgetwidgets.ink.InkWidgets.placed(context, size.provider)
-                val otherHere = entry.sizes.filter { it.provider != size.provider && n7.fidgetwidgets.ink.InkWidgets.placed(context, it.provider) }
-                if (!placed && !here && otherHere.isNotEmpty())
-                    add(Ds.text(context, "На экране уже стоит ${otherHere.joinToString { it.label }}. Этот размер встанет рядом, старый убери долгим нажатием на нём.", 12f, Ds.MUTED), top = 14)
-                fun pin() = PickerPictures.whenQuiet { if (!isFinishing && !isDestroyed) PickerPictures.pin(context, entry, size) }
-                // always the one button (the owner, 01.12.2026): the Nothing launcher sometimes takes a widget (it counts as placed)
-                // but never puts it on the home screen, and "Уже на экране" then left no way to add it but a small link
-                val action = if (placed) Ds.pill(context, "Готово", filled = true) { finish() }
-                else Ds.pill(context, "Добавить на экран", filled = true) { pin() }
-                add(Ds.atEnd(context, action), top = 18)
+                if (placed) add(Ds.atEnd(context, Ds.pill(context, "Готово", filled = true) { finish() }), top = 18)
             }, top = Ds.GAP_M)
         }
+    }
+
+    private fun LinearLayout.addButton(size: WidgetSize) {
+        // Android cannot swap a placed widget for another size (or take one off) from the app: the other size goes next
+        // to it, the old one is removed by hand.
+        val here = n7.fidgetwidgets.ink.InkWidgets.placed(context, size.provider)
+        val otherHere = entry.sizes.filter { it.provider != size.provider && n7.fidgetwidgets.ink.InkWidgets.placed(context, it.provider) }
+        if (!here && otherHere.isNotEmpty())
+            add(Ds.text(context, "На экране уже стоит ${otherHere.joinToString { it.label }}. Этот размер встанет рядом, старый убери долгим нажатием на нём.", 12f, Ds.MUTED), top = 14)
+        // always the one button (the owner, 01.12.2026): the Nothing launcher sometimes takes a widget (it counts as placed)
+        // but never puts it on the home screen, and "Уже на экране" then left no way to add it but a small link
+        val byHand = Ds.text(context, "Этот рабочий стол не даёт добавить виджет отсюда. Нажми и держи пустое место на нём → «Виджеты» → Fidget.", 12f, Ds.MUTED)
+            .apply { visibility = View.GONE }
+        lateinit var button: android.widget.TextView
+        button = Ds.pill(context, ADD, filled = true) {
+            // the launcher may need a few seconds first (PickerPictures.whenQuiet): the button says it heard the tap
+            button.isEnabled = false
+            button.text = "Секунду…"
+            PickerPictures.whenQuiet {
+                button.isEnabled = true
+                button.text = ADD
+                if (!isFinishing && !isDestroyed && !PickerPictures.pin(this@WidgetActivity, entry, size)) byHand.visibility = View.VISIBLE
+            }
+        }
+        add(Ds.atEnd(context, button), top = 16)
+        add(byHand, top = 8)
     }
 
     /**
@@ -190,5 +208,6 @@ open class WidgetActivity : Activity() {
     companion object {
         const val EXTRA_ID = "widget"
         private const val STATE_SIZE = "size"
+        private const val ADD = "Добавить на экран"
     }
 }

@@ -55,7 +55,17 @@ object Feedback {
     private fun vote(context: Context, widget: String): Int =
         runCatching { prefs(context).getInt("vote_$widget", -1) }.getOrDefault(-1).takeIf { it in VOTES.indices } ?: -1
 
+    /**
+     * Not a person: Google's checks of a new build (a Test Lab phone, the monkey) press every button, and votes that look
+     * like theirs were nearly half of the form (15.12.2026: 130 of 290). The block works as usual, nothing is sent.
+     */
+    private fun robot(context: Context): Boolean = runCatching {
+        android.provider.Settings.System.getString(context.contentResolver, "firebase.test.lab") == "true" ||
+            android.app.ActivityManager.isUserAMonkey() || android.app.ActivityManager.isRunningInUserTestHarness()
+    }.getOrDefault(false)
+
     private fun send(context: Context, widget: String, vote: Int, text: String) {
+        if (robot(context)) { prefs(context).edit().putInt("vote_$widget", vote).apply(); return }
         try {
             val queue = queue(context)
             queue.put(JSONObject().apply {

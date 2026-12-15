@@ -118,6 +118,9 @@ class Seasick(val hero: Int) {
         lastState = now
     }
 
+    /** Holds it just short of throwing up (the face that comes out over another app, [Doomscroll]). */
+    fun queasy() { sick = 0.9f }
+
     /** A tap: a good shake of the face. */
     fun poke() {
         vx += (if (random.nextBoolean()) 1 else -1) * (18f + random.nextFloat() * 10f)
@@ -382,6 +385,9 @@ class Seasick(val hero: Int) {
         fun setHero(context: Context, value: Int) = prefs(context).edit().putInt("hero", value).apply()
         fun haptics(context: Context) = prefs(context).getBoolean("haptics", true)
         fun setHaptics(context: Context, value: Boolean) = prefs(context).edit().putBoolean("haptics", value).apply()
+        /** The colour it throws up in: a place in [SickInk.ALL]. */
+        fun ink(context: Context) = prefs(context).getInt("ink", 0).coerceIn(0, SickInk.ALL.lastIndex)
+        fun setInk(context: Context, value: Int) = prefs(context).edit().putInt("ink", value).apply()
         /** Shaking the phone makes the widget sick always; off (the default): only after a tap, until it throws up once. */
         fun shakeAlways(context: Context) = prefs(context).getBoolean("shake_always", false)
         fun setShakeAlways(context: Context, value: Boolean) = prefs(context).edit().putBoolean("shake_always", value).apply()

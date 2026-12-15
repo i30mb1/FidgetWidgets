@@ -27,9 +27,13 @@ import kotlin.random.Random
  *
  * Everything is a formula of the time since the start, so a frame needs no memory of the one before.
  *
- * [spot]: the widget on the screen (pixels); [mouthX], [mouthY]: the mouth in the widget's 260 design units.
+ * [spot]: the widget on the screen (pixels); [mouthX], [mouthY]: the mouth in the widget's 260 design units. [dose]: how
+ * many gobs, 1 = as ever ([Doomscroll] throws more and more).
  */
-class SickSplash(private val spot: Rect, private val mouthX: Float, private val mouthY: Float, seed: Int) : ScreenFx.Scene {
+class SickSplash(
+    private val spot: Rect, private val mouthX: Float, private val mouthY: Float, seed: Int,
+    private val ink: SickInk = SickInk.ALL[0], private val dose: Float = 1f,
+) : ScreenFx.Scene {
     override val duration = 5.2f
 
     private class Lump(val dx: Float, val dy: Float, val r: Float)
@@ -45,7 +49,7 @@ class SickSplash(private val spot: Rect, private val mouthX: Float, private val 
         val u = unit
         val list = ArrayList<Gob>()
         for (heave in 0 until HEAVES) {
-            val count = 9 - heave * 2 + random.nextInt(3)
+            val count = ((9 - heave * 2 + random.nextInt(3)) * dose).toInt()
             repeat(count) { i ->
                 // spread over the glass: a loose grid of the screen with a shake, so nowhere stays clean and nothing piles up
                 val tx = (random.nextFloat() * 1.1f - 0.05f) * width
@@ -154,10 +158,10 @@ class SickSplash(private val spot: Rect, private val mouthX: Float, private val 
             val x = mx + (g.tx - mx) * z
             val y = my + (g.ty - my) * z - sin(z * 3.1416f) * unit * 18f     // a little arc up out of the mouth
             val r = g.r * (0.3f + 2.75f * z * z)
-            paint.shader = RadialGradient(x - r * 0.35f, y - r * 0.4f, r * 1.35f, intArrayOf(LIGHT, TOP, DEEP), floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP)
+            paint.shader = RadialGradient(x - r * 0.35f, y - r * 0.4f, r * 1.35f, intArrayOf(ink.light, ink.top, ink.deep), floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP)
             c.drawCircle(x, y, r, paint)
             paint.shader = null
-            if (g.chunk) { paint.color = CHUNK; c.drawCircle(x + r * 0.2f, y + r * 0.15f, r * 0.35f, paint) }
+            if (g.chunk) { paint.color = ink.chunk; c.drawCircle(x + r * 0.2f, y + r * 0.15f, r * 0.35f, paint) }
             paint.color = GLINT
             dst.set(x - r * 0.62f, y - r * 0.62f, x - r * 0.2f, y - r * 0.35f); c.drawOval(dst, paint)
         }
@@ -207,7 +211,7 @@ class SickSplash(private val spot: Rect, private val mouthX: Float, private val 
         val layer = c.saveLayerAlpha(full, 236)
         c.drawBitmap(m, null, full, smooth)
         inside.color = Color.BLACK         // opaque: the gradient takes the paint's alpha (a glint's, left from the last frame, paled it)
-        inside.shader = LinearGradient(0f, 0f, width.toFloat(), height.toFloat(), TOP, DEEP, Shader.TileMode.CLAMP)
+        inside.shader = LinearGradient(0f, 0f, width.toFloat(), height.toFloat(), ink.top, ink.deep, Shader.TileMode.CLAMP)
         c.drawRect(full, inside)
         inside.shader = null
         for (g in landed) {
@@ -218,7 +222,7 @@ class SickSplash(private val spot: Rect, private val mouthX: Float, private val 
                 if (r < 4f * unit) continue
                 val x = g.tx + l.dx
                 val y = y0 + l.dy
-                if (g.chunk && i == 1) { inside.color = CHUNK; c.drawCircle(x + r * 0.1f, y + r * 0.1f, r * 0.45f, inside) }
+                if (g.chunk && i == 1) { inside.color = ink.chunk; c.drawCircle(x + r * 0.1f, y + r * 0.1f, r * 0.45f, inside) }
                 inside.color = SHEEN
                 c.drawCircle(x - r * 0.22f, y - r * 0.26f, r * 0.7f, inside)
                 if (i == 0) {
@@ -239,7 +243,7 @@ class SickSplash(private val spot: Rect, private val mouthX: Float, private val 
             if (j - i == 1) path.lineTo(wipes[i][0] + 0.1f, wipes[i][1])
             val k = life * (1f - ((t - wipes[i][2]) / 2.5f).coerceIn(0f, 0.6f))
             smear.strokeWidth = wipeR * 1.7f
-            smear.color = ((0x34 * k).toInt() shl 24) or (TOP and 0xFFFFFF)
+            smear.color = ((0x34 * k).toInt() shl 24) or (ink.top and 0xFFFFFF)
             c.drawPath(path, smear)
             smear.strokeWidth = unit * 1.2f
             smear.color = ((0x40 * k).toInt() shl 24) or 0xFFFFFF
@@ -256,11 +260,7 @@ class SickSplash(private val spot: Rect, private val mouthX: Float, private val 
         const val DRY = 3.4f
         /** The field is worked out at 1 / SCALE of the screen. */
         const val SCALE = 4
-        private const val LIGHT = 0xFFF2FFC2.toInt()
-        private const val TOP = 0xFFB9D85A.toInt()
-        private const val DEEP = 0xFF55801A.toInt()
         private const val SHEEN = 0x3CFFFFF0
         private const val GLINT = 0xE0FFFFFF.toInt()
-        private const val CHUNK = 0x80A06E1A.toInt()
     }
 }

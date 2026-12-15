@@ -121,6 +121,8 @@ class LiquidService : Service(), SensorEventListener {
     private val sickIds = Slow { SickWidget.ids(this) }
     private val hero = Slow { Seasick.hero(this) }
     private val sickHaptics = Slow { Seasick.haptics(this) }
+    private val sickInk = Slow { n7.fidgetwidgets.sick.SickInk.ALL[Seasick.ink(this)] }
+    private val doomscroll = n7.fidgetwidgets.sick.Doomscroll.Watch()
     private val sickShakeAlways = Slow { Seasick.shakeAlways(this) }
     /** The sand copy Glitch is visiting now (-1: none): asked of the visits once a second. */
     private val sandHost = Slow {
@@ -133,7 +135,7 @@ class LiquidService : Service(), SensorEventListener {
         val host = n7.fidgetwidgets.ghost.Visits.host(this, n7.fidgetwidgets.ghost.Visits.SAND)
         LiquidWidget.copies(this).firstOrNull { it.sand && it.provider == host }?.id ?: -1
     }
-    private fun forgetSlow() = listOf(copies, sandLook, sandHost, sandHome, waterLook, tankSensors, sickIds, hero, sickHaptics, sickShakeAlways).forEach { it.forget() }
+    private fun forgetSlow() = listOf(copies, sandLook, sandHost, sandHome, waterLook, tankSensors, sickIds, hero, sickHaptics, sickInk, sickShakeAlways).forEach { it.forget() }
 
     private val tick = object : Runnable {
         override fun run() {
@@ -194,6 +196,8 @@ class LiquidService : Service(), SensorEventListener {
             val hero = hero.get(now)
             val buzz = sickHaptics.get(now)
             val shakeAlways = sickShakeAlways.get(now)
+            sickScene.ink = sickInk.get(now)
+            if (sickIds.get(now).isNotEmpty()) doomscroll.look(context, now)
             for (id in sickIds.get(now)) {
                 val sick = sickOf(id, hero)
                 // the phone's shaking makes it sick always, or (the default) only after a tap on it, until it throws up once: a copy
@@ -211,7 +215,7 @@ class LiquidService : Service(), SensorEventListener {
                         ?: android.graphics.Rect(dm.widthPixels / 4, dm.heightPixels * 2 / 5, dm.widthPixels * 3 / 4, dm.heightPixels * 2 / 5 + dm.widthPixels / 2)
                     val (mx, my) = sick.sim.mouth()
                     // over the screen every time (the owner, 01.12.2026: it was once in 90 s, then 30; "there is a switch to turn it off")
-                    val shown = n7.fidgetwidgets.engine.ScreenFx.show(context, kind = "sick") { n7.fidgetwidgets.sick.SickSplash(spot, mx, my, (now % 100000).toInt()) }
+                    val shown = n7.fidgetwidgets.engine.ScreenFx.show(context, kind = "sick") { n7.fidgetwidgets.sick.SickSplash(spot, mx, my, (now % 100000).toInt(), sickInk.get(now)) }
                     Log.i(TAG, "sick $id throws up, over the screen: $shown at $spot")
                     // every third time Glitch at home on his clock throws up too (ghost/GhostVomit.kt)
                     n7.fidgetwidgets.ghost.GhostVomit.onSick(context, shown)

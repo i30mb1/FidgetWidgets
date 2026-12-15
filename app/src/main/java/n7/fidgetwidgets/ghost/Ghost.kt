@@ -55,6 +55,8 @@ import androidx.compose.remote.creation.sin as rsin
  * The mascot: always first in the app's list; 2×2 and 4×2 (the wide one has the whole width to fly and roam).
  */
 class GhostWidget : InkProvider(GhostDef) {
+    override fun onEnabled(context: Context) { if (!InkWidgets.placed(context, GhostWideWidget::class.java)) Visits.moveIn(context) }
+
     override fun onReceive(context: android.content.Context, intent: android.content.Intent) {
         if (intent.action == Visits.ACTION_TICK) return Visits.tick(context)
         super.onReceive(context, intent)
@@ -63,6 +65,8 @@ class GhostWidget : InkProvider(GhostDef) {
     }
 }
 class GhostWideWidget : InkProvider(GhostWideDef) {
+    override fun onEnabled(context: Context) { if (!InkWidgets.placed(context, GhostWidget::class.java)) Visits.moveIn(context) }
+
     override fun onReceive(context: android.content.Context, intent: android.content.Intent) {
         super.onReceive(context, intent)
         if (intent.action == android.appwidget.AppWidgetManager.ACTION_APPWIDGET_UPDATE) Visits.schedule(context)

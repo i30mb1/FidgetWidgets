@@ -203,6 +203,9 @@ object Visits {
             else -> game                              // he goes where you play
         }
 
+        /** He is in his own widget: [placed] any of them is on the home screen; [here]: this is the copy he lives in. */
+        fun inside(placed: Boolean, away: String, peeking: Boolean, here: Boolean) = !placed || (away.isEmpty() && !peeking && here)
+
         /** Time to come back home from the game. */
         fun returns(now: Long, gameTap: Long, gamePlaced: Boolean) = !gamePlaced || now - gameTap > STAY_IDLE
     }
@@ -247,7 +250,12 @@ object Visits {
     /** Debug self-check (DocSim) only: he counts as present in any copy, whatever stands on the phone's home screen. */
     @Volatile var anywhere = false
     /** He is in this ghost widget now ([provider]): at home, not out, and it is his home copy. */
-    fun inside(context: Context, provider: Class<*>) = away(context).isEmpty() && !peeking(context) && (anywhere || home(context) == provider)
+    // none of his widgets on the home screen: there is nowhere to be out from, he is in every one of them. Without this his page
+    // in the app met everyone new with "я к воде!", an empty clock and "Глитч в соседнем окне" (found 15.12.2026)
+    fun inside(context: Context, provider: Class<*>) = Rules.inside(ghostPlaced(context), away(context), peeking(context), anywhere || home(context) == provider)
+
+    /** The first of his widgets is put on the home screen: whatever visit was left from before is over. */
+    fun moveIn(context: Context) = prefs(context).edit().putString("away", "").remove("peekUntil").apply()
 
     /** What the sign in his own widget says while he is out. */
     fun where(context: Context, provider: Class<*>): String = when {

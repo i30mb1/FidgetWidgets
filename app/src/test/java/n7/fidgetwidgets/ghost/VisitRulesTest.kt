@@ -15,6 +15,15 @@ class VisitRulesTest {
         return games.map { (game, lost) -> Rules.count(last, kept, game, lost).also { kept = it.first; last = game }.second }
     }
 
+    @Test fun heIsOnHisPageBeforeAnyWidgetIsPlaced() {
+        // a new person opens his page: no widget of his stands anywhere, and he must be there, whatever was left from before
+        assertTrue(Rules.inside(placed = false, away = "", peeking = false, here = false))
+        assertTrue(Rules.inside(placed = false, away = "water", peeking = true, here = false))
+        assertTrue(Rules.inside(placed = true, away = "", peeking = false, here = true))
+        assertFalse(Rules.inside(placed = true, away = "", peeking = false, here = false))
+        assertFalse(Rules.inside(placed = true, away = "water", peeking = false, here = true))
+    }
+
     @Test fun threeLossesInARowCallHim() {
         assertEquals(listOf(1, 2, 3), play(1 to true, 2 to true, 3 to true))
     }

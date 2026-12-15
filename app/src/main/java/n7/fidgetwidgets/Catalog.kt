@@ -646,7 +646,7 @@ object Catalog {
             sizes = listOf(WidgetSize("2×2", SickWidget::class.java, 1f)),
             picture = { context, _ -> SickScene().render(480, Seasick(Seasick.hero(context))) },
             liveView = { context, _ -> SickView(context, Seasick.hero(context), Seasick.haptics(context)) },
-            layoutKey = { Triple(Seasick.hero(it), Seasick.haptics(it), Seasick.shakeAlways(it)) },
+            layoutKey = { listOf(Seasick.hero(it), Seasick.haptics(it), Seasick.shakeAlways(it)) },
             // The live view takes the finger itself.
             catchTap = false,
             settings = { changed ->
@@ -654,6 +654,11 @@ object Catalog {
                 add(Ds.segmented(context, Seasick.HEROES, Seasick.hero(context)) {
                     Seasick.setHero(context, it)
                     SickWidget.refresh(context)
+                    changed()
+                }, top = 8)
+                add(Ds.label(context, "Цвет рвоты"), top = 14)
+                add(Ds.segmented(context, n7.fidgetwidgets.sick.SickInk.ALL.map { it.name }, Seasick.ink(context)) {
+                    Seasick.setInk(context, it)
                     changed()
                 }, top = 8)
                 add(Ds.divider(context), top = 14, height = 1)
@@ -669,6 +674,8 @@ object Catalog {
                     changed()
                 }, top = 12)
                 screenFxRows("На весь экран", "Тошнит прямо на стекло телефона", changed)
+                add(Ds.divider(context), top = 14, height = 1)
+                doomscrollRows()
             },
         ),
         CatalogEntry(
@@ -887,6 +894,63 @@ private fun LinearLayout.screenFxRows(title: String, subtitle: String, changed: 
     fill()
 }
 
+/** One thing a setting needs from the phone: a mark when it is there, else a button to the system's page. */
+private fun LinearLayout.need(name: String, why: String, ok: Boolean, open: () -> Unit) {
+    val line = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
+    line.addView(LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        addView(Ds.text(context, name, 14f))
+        addView(Ds.text(context, why, 12f, Ds.MUTED))
+    }, LinearLayout.LayoutParams(0, -2, 1f))
+    line.addView(if (ok) Ds.text(context, "✓ есть", 14f, Ds.ACCENT) else Ds.pill(context, "Включить", filled = true) { open() },
+        LinearLayout.LayoutParams(-2, -2).apply { marginStart = context.dp(12) })
+    add(line, top = 8)
+}
+
+/** «Против залипания» (sick/Doomscroll.kt): its switch, the limit, what it needs, and a look at how it will be. */
+private fun LinearLayout.doomscrollRows() {
+    val doom = n7.fidgetwidgets.sick.Doomscroll
+    val fx = n7.fidgetwidgets.engine.ScreenFx
+    val box = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+    add(box, top = 0)
+    fun fill() {
+        box.removeAllViews()
+        with(box) {
+            val on = doom.enabled(context)
+            add(Ds.switchRow(context, "Против залипания", "Засиделся в ленте — заблюёт экран прямо поверх неё, и дальше всё чаще, пока не отложишь телефон", on) {
+                doom.setEnabled(context, it)
+                fill()
+            }, top = 12)
+            if (!on) return
+            add(Ds.label(context, "Сколько минут терпит"), top = 14)
+            add(Ds.segmented(context, doom.LIMITS.map { it.toString() }, doom.LIMITS.indexOf(doom.limit(context))) { doom.setLimit(context, doom.LIMITS[it]) }, top = 8)
+            add(Ds.text(context, "Считает время подряд в TikTok, YouTube, Instagram, VK, X, Reddit, Pinterest и похожих. Отдохнул ${doom.BREAK_MIN} минут — счёт заново. " +
+                "Всё считается на телефоне, ничего не сохраняется и не отправляется.", 12f, Ds.MUTED), top = 8)
+            add(Ds.text(context, "Что нужно", 12f, Ds.MUTED), top = 14)
+            need("«Укачало» на рабочем столе", "пока он стоит, счёт идёт", SickWidget.ids(context).isNotEmpty()) {
+                val entry = Catalog.find("seasick") ?: return@need
+                PickerPictures.whenQuiet { PickerPictures.pin(context, entry, entry.sizes[0]) }
+            }
+            need("Поверх других приложений", "рисовать поверх ленты", fx.permitted(context)) {
+                try { context.startActivity(fx.askIntent(context)) } catch (t: Throwable) { android.util.Log.w("ScreenFx", "no overlay settings page", t) }
+            }
+            need("Данные об использовании", "видеть, что открыта лента", fx.usageAllowed(context)) {
+                // before the system's page: what is read and why, in plain words (Google Play asks for this for sensitive access)
+                android.app.AlertDialog.Builder(context, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                    .setTitle("Против залипания")
+                    .setMessage("Чтобы понять, что ты засиделся в ленте, приложению нужно знать, какое приложение открыто и как долго.\n\n" +
+                        "Для этого оно просит «Доступ к данным об использовании». Из этих данных оно считает только время подряд в лентах: TikTok, YouTube, Instagram, VK и похожих. " +
+                        "Ничего не сохраняется и никуда не отправляется.")
+                    .setPositiveButton("Понятно") { _, _ -> try { context.startActivity(fx.usageIntent()) } catch (t: Throwable) { android.util.Log.w("ScreenFx", "no usage access page", t) } }
+                    .setNegativeButton("Не надо") { _, _ -> }
+                    .show()
+            }
+            if (fx.permitted(context)) add(Ds.link(context, "Показать, как это будет") { doom.show(context, doom.limit(context), 0) }, top = 6)
+        }
+    }
+    fill()
+}
+
 private fun LinearLayout.screenFxFill(title: String, subtitle: String, exact: Boolean, changed: () -> Unit) {
     val fx = n7.fidgetwidgets.engine.ScreenFx
     val permitted = fx.permitted(context)
@@ -908,17 +972,6 @@ private fun LinearLayout.screenFxFill(title: String, subtitle: String, exact: Bo
     // everything he saw and the herd still never came: the two small links below the switch went unnoticed)
     val home = !fx.everywhere(context)
     add(Ds.text(context, "Что нужно", 12f, Ds.MUTED), top = 14)
-    fun need(name: String, why: String, ok: Boolean, open: () -> Unit) {
-        val line = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
-        line.addView(LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(Ds.text(context, name, 14f))
-            addView(Ds.text(context, why, 12f, Ds.MUTED))
-        }, LinearLayout.LayoutParams(0, -2, 1f))
-        line.addView(if (ok) Ds.text(context, "✓ есть", 14f, Ds.ACCENT) else Ds.pill(context, "Включить", filled = true) { open() },
-            LinearLayout.LayoutParams(-2, -2).apply { marginStart = context.dp(12) })
-        add(line, top = 8)
-    }
     need("Поверх других приложений", "рисовать на весь экран", permitted) {
         try { context.startActivity(fx.askIntent(context)) } catch (t: Throwable) { android.util.Log.w("ScreenFx", "no overlay settings page", t) }
     }

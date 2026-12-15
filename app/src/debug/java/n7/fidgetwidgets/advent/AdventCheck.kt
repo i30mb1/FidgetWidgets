@@ -139,6 +139,13 @@ class AdventCheck : BroadcastReceiver() {
             }
             return
         }
+        // --el doomlimit <ms>: «Против залипания» on, with this short limit until the app dies (0: the real one again)
+        if (intent.hasExtra("doomlimit")) {
+            n7.fidgetwidgets.sick.Doomscroll.testLimitMs = intent.getLongExtra("doomlimit", 0L)
+            n7.fidgetwidgets.sick.Doomscroll.setEnabled(context, true)
+            Log.i(TAG, "doomscroll limit ${n7.fidgetwidgets.sick.Doomscroll.testLimitMs} ms")
+            return
+        }
         // --ez farmend true: the farm timer really runs with 12 s left (its alarms, the herd's pre-alarm, the widget's finale)
         if (intent.getBooleanExtra("farmend", false)) {
             n7.fidgetwidgets.real.Farm.setLeft(context, 12f)
@@ -163,7 +170,11 @@ class AdventCheck : BroadcastReceiver() {
             val dm = context.resources.displayMetrics
             val fallback = android.graphics.Rect(dm.widthPixels / 10, dm.heightPixels / 2, dm.widthPixels * 9 / 10, dm.heightPixels / 2 + dm.widthPixels * 2 / 5)
             val spot: android.graphics.Rect
-            val scene = if (what == "farm") {
+            // doom [--ei min 60] [--ei times 0]: the seasick face over another app (sick/Doomscroll.kt)
+            val scene = if (what == "doom") {
+                spot = android.graphics.Rect()
+                n7.fidgetwidgets.sick.Doomscroll.scene(context, intent.getIntExtra("min", 60), intent.getIntExtra("times", 0))
+            } else if (what == "farm") {
                 val (key, s) = n7.fidgetwidgets.engine.WidgetSpot.latest(context, "farm", "farm_wide") ?: ("farm_wide" to fallback)
                 spot = s
                 (if (key == "farm") n7.fidgetwidgets.real.FarmDef else n7.fidgetwidgets.real.FarmWideDef).rush(context, s)
@@ -201,7 +212,7 @@ class AdventCheck : BroadcastReceiver() {
                 Log.i(TAG, "screenfx sheet $file spot=$spot")
                 return
             }
-            val shown = n7.fidgetwidgets.engine.ScreenFx.show(context) { scene }
+            val shown = n7.fidgetwidgets.engine.ScreenFx.show(context, over = what == "doom") { scene }
             Log.i(TAG, "screenfx $what shown=$shown permitted=${n7.fidgetwidgets.engine.ScreenFx.permitted(context)}")
             return
         }

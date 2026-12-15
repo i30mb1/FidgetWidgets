@@ -29,6 +29,8 @@ object PickerPictures {
 
     @Volatile private var publishing = false
     @Volatile private var lastSent = 0L
+    /** Someone is waiting to add a widget: the rest of the pictures go out another time. */
+    @Volatile private var hold = false
 
     fun publish(context: Context) {
         if (Build.VERSION.SDK_INT < 35) return
@@ -38,14 +40,16 @@ object PickerPictures {
         if (prefs.getString("pictures", null) == stamp || publishing) return
         publishing = true
         Thread {
-            try { send(app); prefs.edit().putString("pictures", stamp).apply() } finally { publishing = false }
+            try { if (send(app)) prefs.edit().putString("pictures", stamp).apply() } finally { publishing = false }
         }.apply { name = "picker-pictures"; priority = Thread.MIN_PRIORITY }.start()
     }
 
-    private fun send(context: Context) {
+    /** False: stopped halfway ([hold]), the rest goes out the next time the app is opened. */
+    private fun send(context: Context): Boolean {
         val manager = context.getSystemService(AppWidgetManager::class.java)
         val sums = context.getSharedPreferences("picker_sums", Context.MODE_PRIVATE)
         for (entry in Catalog.entries) for (size in entry.sizes) {
+            if (hold) return false
             try {
                 val picture = entry.picture(context, size)
                 val key = size.provider.name
@@ -60,6 +64,7 @@ object PickerPictures {
                 Log.w("PickerPictures", "widget picture not set for ${entry.id} ${size.label}", t)
             }
         }
+        return true
     }
 
     private fun checksum(bitmap: Bitmap): Long {
@@ -71,18 +76,21 @@ object PickerPictures {
     /** Runs [action] on the main thread once the launcher has had time to take the pictures sent last. */
     fun whenQuiet(action: () -> Unit) {
         val main = Handler(Looper.getMainLooper())
+        hold = true
         fun attempt() {
-            val wait = if (publishing) 500L else lastSent + SETTLE_MS - SystemClock.elapsedRealtime()
-            if (wait <= 0) action() else main.postDelayed({ attempt() }, wait)
+            val wait = if (publishing) 100L else lastSent + SETTLE_MS - SystemClock.elapsedRealtime()
+            if (wait <= 0) { hold = false; action() } else main.postDelayed({ attempt() }, wait)
         }
         attempt()
     }
 
     /**
      * Asks the launcher to put [size] of [entry] on the home screen. Its "add" sheet shows this picture of the widget as it
-     * is now. Kept small: the picture travels to the launcher in one parcel, and a big one sometimes did not show (30.11.2026).
+     * is now. False: this home screen cannot be asked, the person has to add the widget by hand. Kept small: the picture travels to the launcher in one parcel, and a big one sometimes did not show (30.11.2026).
      */
-    fun pin(context: Context, entry: CatalogEntry, size: WidgetSize) {
+    fun pin(context: Context, entry: CatalogEntry, size: WidgetSize): Boolean {
+        val manager = context.getSystemService(AppWidgetManager::class.java)
+        if (!manager.isRequestPinAppWidgetSupported) return false
         val full = entry.picture(context, size)
         val k = minOf(1f, PIN_PICTURE / maxOf(full.width, full.height))
         val small = if (k < 1f) Bitmap.createScaledBitmap(full, (full.width * k).toInt(), (full.height * k).toInt(), true) else full
@@ -90,8 +98,8 @@ object PickerPictures {
         val extras = android.os.Bundle().apply { putParcelable(AppWidgetManager.EXTRA_APPWIDGET_PREVIEW, picture) }
         // the pin waits for the launcher to settle (whenQuiet): if the person has left the app meanwhile, Android refuses it
         // ("must have a foreground activity"), and that crashed the app (Play vitals 05.12.2026)
-        try { context.getSystemService(AppWidgetManager::class.java).requestPinAppWidget(ComponentName(context, size.provider), extras, null) }
-        catch (e: IllegalStateException) { Log.w("PickerPictures", "pin refused: the app is not in front", e) }
+        return try { manager.requestPinAppWidget(ComponentName(context, size.provider), extras, null) }
+        catch (e: IllegalStateException) { Log.w("PickerPictures", "pin refused: the app is not in front", e); true }
     }
 
     /** The longer side of the picture in the "add" sheet, px. */

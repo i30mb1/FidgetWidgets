@@ -26,6 +26,8 @@ import kotlin.math.sin
  * corner to a deep one, and gets a sheen and a glint on every lump, so it reads as thick liquid.
  */
 class SickScene {
+    /** The colour of the sick. */
+    var ink = SickInk.ALL[0]
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var field: Bitmap? = null
     private var mask: Bitmap? = null
@@ -107,12 +109,12 @@ class SickScene {
             val y = g.y
             paint.shader = RadialGradient(
                 x - r * 0.35f, y - r * 0.4f, r * 1.35f,
-                intArrayOf(COLOR_LIGHT, COLOR_TOP, COLOR_DEEP), floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP,
+                intArrayOf(ink.light, ink.top, ink.deep), floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP,
             )
             c.drawCircle(x, y, r, paint)
             paint.shader = null
             if (g.chunk) {
-                paint.color = COLOR_CHUNK
+                paint.color = ink.chunk
                 c.drawCircle(x + r * 0.2f, y + r * 0.15f, r * 0.35f, paint)
             }
             paint.color = COLOR_GLINT
@@ -168,7 +170,7 @@ class SickScene {
         c.drawBitmap(m, 0f, 0f, null)
         c.translate(ox, oy)
         c.scale(s, s)
-        inside.shader = LinearGradient(40f, 30f, 220f, 250f, COLOR_TOP, COLOR_DEEP, Shader.TileMode.CLAMP)
+        inside.shader = LinearGradient(40f, 30f, 220f, 250f, ink.top, ink.deep, Shader.TileMode.CLAMP)
         c.drawRect(-20f, -20f, Seasick.SIZE + 20f, Seasick.SIZE + 40f, inside)
         inside.shader = null
         for (st in sim.stains) {
@@ -179,7 +181,7 @@ class SickScene {
                 val x = st.x + b.dx
                 val y = st.y + b.dy
                 if (st.chunk && i == 1) {
-                    inside.color = COLOR_CHUNK
+                    inside.color = ink.chunk
                     c.drawCircle(x + r * 0.1f, y + r * 0.1f, r * 0.45f, inside)
                 }
                 // Every lump is a little dome: a soft sheen and a sharp glint towards the light.
@@ -207,11 +209,7 @@ class SickScene {
     companion object {
         private const val COLOR_BG = 0xFF141416.toInt()
         private val DOT_COLORS = intArrayOf(0, 0xFFF4F4F5.toInt(), 0xFF6E6E77.toInt(), 0xFFB03DFF.toInt(), 0xFF2A2A30.toInt())
-        private const val COLOR_LIGHT = 0xFFF2FFC2.toInt()
-        private const val COLOR_TOP = 0xFFB9D85A.toInt()
-        private const val COLOR_DEEP = 0xFF55801A.toInt()
         private const val COLOR_SHEEN = 0x3CFFFFF0
         private const val COLOR_GLINT = 0xE0FFFFFF.toInt()
-        private const val COLOR_CHUNK = 0x80A06E1A.toInt()
     }
 }
