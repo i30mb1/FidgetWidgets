@@ -180,11 +180,14 @@ object DominoDef : InkDef("domino", 520f, 260f, DominoWidget::class.java, 1880, 
             val tip = back + face
             val col = tint(i)
             val body = Ink().apply {
-                box(back, k(-WID / 2f), face, k(WID), 2.2f, col)
-                at(back, k(0f), null, face, k(1f)) { image(gloss.bmp, gloss.enc, 0f, -WID / 2f, 1f, WID) }
-                // pips by the tip: the part the next domino leaves in sight
-                val pip = tip - s * 6f
-                circle(pip, k(-6.2f), s * 2f, 0xE6FFFFFF.toInt()); circle(pip, k(6.2f), s * 2f, 0xE6FFFFFF.toInt())
+                // a standing one shows no face: nothing to draw there
+                only(step(s - 0.004f)) {
+                    box(back, k(-WID / 2f), face, k(WID), 2.2f, col)
+                    at(back, k(0f), null, face, k(1f)) { image(gloss.bmp, gloss.enc, 0f, -WID / 2f, 1f, WID) }
+                    // pips by the tip: the part the next domino leaves in sight
+                    val pip = tip - s * 6f
+                    circle(pip, k(-6.2f), s * 2f, 0xE6FFFFFF.toInt()); circle(pip, k(6.2f), s * 2f, 0xE6FFFFFF.toInt())
+                }
                 box(tip, k(-WID / 2f), c * THICK + 0.5f, k(WID), 1.6f, Ink.shade(col, 0.42f))
                 box(tip + 0.6f, k(-WID / 2f + 1.6f), k(0.9f), k(WID - 3.2f), 0.45f, 0xB0FFFFFF.toInt())
             }.ops
@@ -193,18 +196,19 @@ object DominoDef : InkDef("domino", 520f, 260f, DominoWidget::class.java, 1880, 
             val shade = Ink().apply { line(k(0f), k(0f), sh, sh * 0.62f, 16f, 0x48000000); line(k(0f), k(0f), sh * 0.6f, sh * 0.37f, 19f, 0x30000000) }.ops
             Tile(size, step(from - (i + 0.5f)), shade, body)
         }
-        fun tile(i: Int, spot: Spot, turned: Boolean) {
-            at(k(spot.x), k(spot.y), k(if (turned) spot.deg + 180f else spot.deg), tiles[i].size) { ops += tiles[i].body }
+        // the pattern only says where each one stands: the row is in the document once, not once for every pattern
+        val shown = List(PATTERNS.size) { n -> clamp01(1f - abs(pattern - n.toFloat()) * 2f) }
+        fun placed(of: (List<Spot>) -> Float): X = PATTERNS.indices.drop(1).fold(shown[0] * of(PATTERNS[0])) { sum, n -> sum + shown[n] * of(PATTERNS[n]) }
+        val xs = List(N) { i -> placed { it[i].x } }
+        val ys = List(N) { i -> placed { it[i].y } }
+        val turns = List(N) { i -> placed { it[i].deg } }
+        fun tile(i: Int, turned: Boolean) {
+            at(xs[i], ys[i], if (turned) turns[i] + 180f else turns[i], tiles[i].size) { ops += tiles[i].body }
         }
-        val forward = tiles.map { 1f - it.ahead }
-        PATTERNS.forEachIndexed { p, spots ->
-            pick(pattern, p) {
-                for (i in 0 until N) at(k(spots[i].x), k(spots[i].y), null, tiles[i].size) { ops += tiles[i].shade }
-                // those before the pushed one fall back, each on the one before it; the rest fall on
-                for (i in 0 until N) only(tiles[i].ahead) { tile(i, spots[i], true) }
-                for (i in N - 1 downTo 0) only(forward[i]) { tile(i, spots[i], false) }
-            }
-        }
+        for (i in 0 until N) at(xs[i], ys[i], null, tiles[i].size) { ops += tiles[i].shade }
+        // those before the pushed one fall back, each on the one before it; the rest fall on
+        for (i in 0 until N) only(tiles[i].ahead) { tile(i, true) }
+        for (i in N - 1 downTo 0) only(1f - tiles[i].ahead) { tile(i, false) }
         if (guest) itching(gone)
         // ---- the egg: a giant falls on the viewer
         val g = et - GIANT

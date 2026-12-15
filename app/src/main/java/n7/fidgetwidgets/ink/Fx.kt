@@ -161,32 +161,72 @@ private fun X.eval0(env: FloatArray, frame: Int): Float = when (this) {
     }
 }
 
-/** Turns [X]es into the document's formulas, each worked out once per frame and shared. */
+/**
+ * Turns [X]es into the document's formulas. The home screen works every formula out afresh each frame, and one costs it far more
+ * than a few numbers more inside it, so a step that only one place needs is written inside that place's formula ([plan]); only
+ * what is shared (or too long) becomes a formula of its own. Until 15.12.2026 each "+" was one: 2352 of them in the plasma ball.
+ */
 class DocFx(private val c: RemoteComposeContextAndroid, private val vars: Array<RFloat>) {
     private val made = IdentityHashMap<X, RFloat>()
+    /** In how many places each step is needed; [ROOT] added for one a drawing call takes itself. Empty: every step is kept apart. */
+    private val uses = IdentityHashMap<X, Int>()
     /** How many formulas the drawing has asked for so far (a document holds only so many: see InkDoc). */
-    val count get() = made.size
+    var count = 0
+        private set
+
+    /** Told beforehand all the numbers the drawing calls will take, it knows which steps are shared. */
+    fun plan(roots: List<X>) {
+        for (x in roots) { if (x !in uses) walk(x); uses[x] = (uses[x] ?: 0) + ROOT }
+    }
+
+    private fun walk(x: X) {
+        fun child(a: X) { val seen = a in uses; uses[a] = (uses[a] ?: 0) + 1; if (!seen) walk(a) }
+        when (x) {
+            is Clamp -> child(x.a)
+            is Un -> child(x.a)
+            is Bin -> { child(x.a); child(x.b) }
+            else -> {}
+        }
+    }
 
     /** The value to hand to a drawing call: a plain number, or the id of a formula. */
-    fun f(x: X): Float = if (x is K) x.v else r(x).toFloat()
+    fun f(x: X): Float = if (x is K) x.v else kept(x).toFloat()
 
-    fun r(x: X): RFloat = made.getOrPut(x) {
-        with(c) {
-            val out: RFloat = when (x) {
-                is K -> { check(!x.v.isNaN() && !x.v.isInfinite()) { "a formula holds a number that is not a number" }; rf(x.v) }
-                is V -> vars[x.slot]
-                is Clamp -> clamp(x.lo, x.hi, r(x.a))
-                is Un -> when (x.op) {
-                    X.SIN -> sin(r(x.a))
-                    X.COS -> cos(r(x.a))
-                    X.ABS -> abs(r(x.a))
-                    else -> floor(r(x.a))
-                }
-                is Bin -> {
-                    val a = r(x.a)
-                    val b = x.b
-                    if (b is K) check(!b.v.isNaN() && !b.v.isInfinite()) { "a formula holds a number that is not a number (op ${x.op})" }
-                    if (b is K) when (x.op) {
+    /** [x] as one number: a formula of its own, if it is not one yet. */
+    private fun kept(x: X): RFloat {
+        val r = r(x)
+        if (r.array.size == 1) return r
+        return c.rf(r.toFloat()).also { made[x] = it; count++; spy?.invoke(x, r.array, it.array[0]) }
+    }
+
+    fun r(x: X): RFloat {
+        made[x]?.let { return it }
+        val out = written(x)
+        made[x] = out
+        if (x is V) return kept(x).also { spy?.invoke(x, null, it.array[0]) }
+        if (x is K) return out
+        // written again in each place it is needed, or worked out once: whichever is less for the home screen
+        val n = uses[x] ?: ROOT
+        return if (n < ROOT && out.array.size <= ROOM && (n - 1) * (out.array.size - 1) <= AGAIN) out else kept(x)
+    }
+
+    private fun written(x: X): RFloat = with(c) {
+        when (x) {
+            is K -> { check(!x.v.isNaN() && !x.v.isInfinite()) { "a formula holds a number that is not a number" }; rf(x.v) }
+            is V -> vars[x.slot]
+            is Clamp -> clamp(x.lo, x.hi, r(x.a))
+            is Un -> when (x.op) {
+                X.SIN -> sin(r(x.a))
+                X.COS -> cos(r(x.a))
+                X.ABS -> abs(r(x.a))
+                else -> floor(r(x.a))
+            }
+            is Bin -> {
+                val b = x.b
+                if (b is K) {
+                    check(!b.v.isNaN() && !b.v.isInfinite()) { "a formula holds a number that is not a number (op ${x.op})" }
+                    val a = if (x.op == X.MOD) kept(x.a) else r(x.a)
+                    when (x.op) {
                         X.ADD -> a + b.v
                         X.SUB -> a - b.v
                         X.MUL -> a * b.v
@@ -195,22 +235,37 @@ class DocFx(private val c: RemoteComposeContextAndroid, private val vars: Array<
                         X.MIN -> min(a, rf(b.v))
                         X.MAX -> max(a, rf(b.v))
                         else -> pow(a, b.v)
-                    } else {
-                        val rb = r(b)
-                        when (x.op) {
-                            X.ADD -> a + rb
-                            X.SUB -> a - rb
-                            X.MUL -> a * rb
-                            X.DIV -> { val some = clamp(0f, 1f, abs(rb) * 1e30f); a / (rb - some + 1f) * some }   // a / 0 is 0, as in the picture
-                            X.MOD -> a - floor(a / rb) * rb
-                            X.MIN -> min(a, rb)
-                            X.MAX -> max(a, rb)
-                            else -> pow(a, rb)
-                        }
+                    }
+                } else if (x.op == X.DIV || x.op == X.MOD) {
+                    // these take a number more than once
+                    val a = kept(x.a)
+                    val rb = kept(b)
+                    if (x.op == X.MOD) a - floor(a / rb) * rb
+                    else { val some = clamp(0f, 1f, abs(rb) * 1e30f); a / (rb - some + 1f) * some }   // a / 0 is 0, as in the picture
+                } else {
+                    var a = r(x.a)
+                    var rb = r(b)
+                    if (a.array.size + rb.array.size > ROOM + 1) { if (a.array.size >= rb.array.size) a = kept(x.a) else rb = kept(b) }
+                    when (x.op) {
+                        X.ADD -> a + rb
+                        X.SUB -> a - rb
+                        X.MUL -> a * rb
+                        X.MIN -> min(a, rb)
+                        X.MAX -> max(a, rb)
+                        else -> pow(a, rb)
                     }
                 }
             }
-            if (x is V) out else rf(out.toFloat())
         }
+    }
+
+    companion object {
+        private const val ROOT = 1 shl 20
+        /** The longest a formula may be and still go inside another one (the player takes 32 numbers and signs at most). */
+        private const val ROOM = 28
+        /** So many numbers and signs more are still cheaper than a formula of its own. */
+        private const val AGAIN = 8
+        /** Debug self-check only: every formula made (RPN; null for a number from outside), and its id. */
+        @Volatile var spy: ((X, FloatArray?, Float) -> Unit)? = null
     }
 }

@@ -245,6 +245,21 @@ class AdventCheck : BroadcastReceiver() {
             n7.fidgetwidgets.toys.Tilt.set(context, n7.fidgetwidgets.ink.InkRegistry.all.first { it.key == key }, intent.getBooleanExtra("on", true))
             return
         }
+        // --es page route: that widget's page in the app, its document playing (with the app open: from the background Android refuses)
+        intent.getStringExtra("page")?.let { id ->
+            context.startActivity(Intent(context, n7.fidgetwidgets.WidgetActivity::class.java).putExtra(n7.fidgetwidgets.WidgetActivity.EXTRA_ID, id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            return
+        }
+        // --es blank jelly,domino: those widgets show a plain card until --es wake <keys>: what each costs the home screen (top, gfxinfo)
+        intent.getStringExtra("blank")?.let { keys ->
+            val card = android.graphics.Bitmap.createBitmap(8, 8, android.graphics.Bitmap.Config.ARGB_8888)
+            for (d in n7.fidgetwidgets.ink.InkRegistry.all) if (d.key in keys.split(",")) n7.fidgetwidgets.ink.InkWidgets.pushPicture(context, d.provider, card, 90_000, card = true)
+            return
+        }
+        intent.getStringExtra("wake")?.let { keys ->
+            for (d in n7.fidgetwidgets.ink.InkRegistry.all) if (d.key in keys.split(",")) d.refresh(context)
+            return
+        }
         // --es visit <game>|home: Glitch really goes there now (documents are sent), or comes home
         intent.getStringExtra("visit")?.let {
             if (it == "home") n7.fidgetwidgets.ghost.Visits.comeHome(context) else n7.fidgetwidgets.ghost.Visits.goTo(context, it)
@@ -306,7 +321,8 @@ class AdventCheck : BroadcastReceiver() {
                 for (def in n7.fidgetwidgets.ink.InkRegistry.all.filter { only == null || it.key == only }) {
                     try {
                         val t0 = System.nanoTime()
-                        val bytes = def.document(context, WidgetEngine.profile(), homeScreen = true)
+                        val written = WrittenCheck()
+                        val bytes = written.during { def.document(context, WidgetEngine.profile(), homeScreen = true) }
                         Log.i(TAG, "${def.key}: document ${bytes.size} bytes in ${(System.nanoTime() - t0) / 1_000_000} ms")
                         val samples = def.samples(context)
                         val fw = (def.w * 0.8f).toInt()
@@ -329,6 +345,7 @@ class AdventCheck : BroadcastReceiver() {
                         } catch (t: Throwable) {
                             Log.e(TAG, "${def.key}: BAD FORMULA: ${t.message}")
                         } finally { Strict.on = false }
+                        written.compare(samples).let { (n, bad) -> if (bad == null) Log.i(TAG, "${def.key}: $n formulas written right") else Log.e(TAG, "${def.key}: BAD WRITTEN: $bad") }
                         samples.forEachIndexed { i, (name, env) ->
                             cv.save()
                             cv.translate((i % cols) * (fw + 4f), (i / cols) * (fh + 4f))

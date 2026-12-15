@@ -149,20 +149,24 @@ class Ink {
             }
         }
         // every formula is worked out up front, each frame: one first met inside a shut gate would not be, and would go stale for the rest
-        for (op in ops) when (op) {
-            is Circle -> { fx.f(op.x); fx.f(op.y); fx.f(op.rr) }
-            is Ring -> { fx.f(op.x); fx.f(op.y); fx.f(op.rr) }
-            is Line -> { fx.f(op.x1); fx.f(op.y1); fx.f(op.x2); fx.f(op.y2) }
-            is Box -> { fx.f(op.x); fx.f(op.y); fx.f(op.right); fx.f(op.bottom) }
-            is Number -> { fx.f(op.value); fx.f(op.x); fx.f(op.y) }
-            is Push -> { fx.f(op.tx); fx.f(op.ty); op.deg?.let { fx.f(it) }; fx.f(op.sx); fx.f(op.sy) }
-            is Skew -> fx.f(op.ky)
-            is Gate -> fx.f(op.on)
-            is Only -> fx.f(op.on)
-            is Pick -> fx.f(op.value)
-            is Image -> op.alpha?.let { fx.f(it) }
-            else -> {}
+        val needed = ops.flatMap { op ->
+            when (op) {
+                is Circle -> listOf(op.x, op.y, op.rr)
+                is Ring -> listOf(op.x, op.y, op.rr)
+                is Line -> listOf(op.x1, op.y1, op.x2, op.y2)
+                is Box -> listOf(op.x, op.y, op.right, op.bottom)
+                is Number -> listOf(op.value, op.x, op.y)
+                is Push -> listOfNotNull(op.tx, op.ty, op.deg, op.sx, op.sy)
+                is Skew -> listOf(op.ky)
+                is Gate -> listOf(op.on)
+                is Only -> listOf(op.on)
+                is Pick -> listOf(op.value)
+                is Image -> listOfNotNull(op.alpha)
+                else -> emptyList()
+            }
         }
+        fx.plan(needed)
+        for (x in needed) fx.f(x)
         // which open groups are gates: a shut gate's drawing is skipped by the player altogether (not drawn at size 0)
         val gates = ArrayList<Boolean>()
         for (op in ops) when (op) {

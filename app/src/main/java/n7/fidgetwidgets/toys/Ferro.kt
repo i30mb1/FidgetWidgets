@@ -217,7 +217,8 @@ object FerroDef : InkDef("ferro", 260f, 260f, FerroWidget::class.java, 1860, 474
             val pull = d(clamp(0f, 1f, dt * 14f + step(v(Q) * -1f + 0.06f)) * play)
             set(FX, v(FX) + (v(TAPX) - v(FX)) * pull)
             set(FY, v(FY) + (v(TAPY) - v(FY)) * pull)
-            set(HIT, v(T1) * over * step(clock - v(AT) + (SHIFT - 0.3f)))
+            // a little sooner than the app (0.25 s): were it later, the app would count eight quick taps, and send Glitch home, before the egg came
+            set(HIT, v(T1) * over * step(clock - v(AT) + (SHIFT - 0.2f)))
             set(AT, v(AT) + v(HIT) * (clock + SHIFT - v(AT)) - v(BACK))
             eggChain(HIT, EAT, NEAR, CHAIN, EGG, NEED, GAP, EGG_LEN)
         },
