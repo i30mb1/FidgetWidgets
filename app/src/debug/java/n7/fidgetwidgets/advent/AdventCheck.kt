@@ -227,6 +227,7 @@ class AdventCheck : BroadcastReceiver() {
                         "spinner" -> SpinnerGuestCheck.run(context)
                         "crack" -> CrackGuestCheck.run(context)
                         "island" -> IslandGuestCheck.run(context)
+                        "jelly", "plasma", "newton", "domino", "ferro" -> ToyGuestCheck.run(context, game)
                         "sickmock" -> SickGuestMock.run(context)
                         "ghostvomit" -> GhostVomitMock.run(context)
                         "ghostvomit2" -> GhostVomitCheck.run(context)

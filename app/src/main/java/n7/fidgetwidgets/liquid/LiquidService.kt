@@ -118,6 +118,7 @@ class LiquidService : Service(), SensorEventListener {
     private val sandLook = Slow { SandScene.Look.load(this) }
     private val waterLook = Slow { LiquidScene.Look.load(this) }
     private val tankSensors = Slow { n7.fidgetwidgets.aquarium.AquariumDef.needsSensors(this) }
+    private val tiltToys = Slow { n7.fidgetwidgets.toys.Tilt.placed(this) }
     private val sickIds = Slow { SickWidget.ids(this) }
     private val hero = Slow { Seasick.hero(this) }
     private val sickHaptics = Slow { Seasick.haptics(this) }
@@ -135,7 +136,7 @@ class LiquidService : Service(), SensorEventListener {
         val host = n7.fidgetwidgets.ghost.Visits.host(this, n7.fidgetwidgets.ghost.Visits.SAND)
         LiquidWidget.copies(this).firstOrNull { it.sand && it.provider == host }?.id ?: -1
     }
-    private fun forgetSlow() = listOf(copies, sandLook, sandHost, sandHome, waterLook, tankSensors, sickIds, hero, sickHaptics, sickInk, sickShakeAlways).forEach { it.forget() }
+    private fun forgetSlow() = listOf(copies, sandLook, sandHost, sandHome, waterLook, tankSensors, tiltToys, sickIds, hero, sickHaptics, sickInk, sickShakeAlways).forEach { it.forget() }
 
     private val tick = object : Runnable {
         override fun run() {
@@ -193,6 +194,8 @@ class LiquidService : Service(), SensorEventListener {
             }
             // idle: ticks are already 2.5 times rarer, so the tank draws on each
             if (tankSensors.get(now)) n7.fidgetwidgets.aquarium.AquariumDef.sensed(context, ax, dt, if (idle) 0 else frames)
+            // the jelly and the magnetic drop with the phone's tilt on (toys/Tilt.kt)
+            for (toy in tiltToys.get(now)) if (toy.sensed(context, ax, ay, dt)) { busy = true; pushes++ }
             val hero = hero.get(now)
             val buzz = sickHaptics.get(now)
             val shakeAlways = sickShakeAlways.get(now)
@@ -258,7 +261,7 @@ class LiquidService : Service(), SensorEventListener {
         val notification = Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notify)
             .setContentTitle("Живой виджет работает")
-            .setContentText("Двигает виджеты по наклону телефона: вода и песок, «Укачало», аквариум")
+            .setContentText("Двигает виджеты по наклону телефона: вода и песок, «Укачало», аквариум, желе и капля")
             .build()
         try {
             startForeground(1, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
@@ -377,7 +380,7 @@ class LiquidService : Service(), SensorEventListener {
         /** True while some widget on the home screen needs this service to draw it. */
         fun needed(context: Context): Boolean =
             LiquidWidget.copies(context).any { !LiquidWidget.playsItself(context, it) } || SickWidget.ids(context).isNotEmpty() ||
-                n7.fidgetwidgets.aquarium.AquariumDef.needsSensors(context)
+                n7.fidgetwidgets.aquarium.AquariumDef.needsSensors(context) || n7.fidgetwidgets.toys.Tilt.placed(context).isNotEmpty()
 
         /** Starts the service if a widget needs it and it is not running (Android allows this only at some moments: from the app, after a tap). */
         fun wake(context: Context) {

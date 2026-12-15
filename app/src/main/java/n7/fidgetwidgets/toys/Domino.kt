@@ -17,7 +17,13 @@ import n7.fidgetwidgets.ink.InkDoc.TAPX
 import n7.fidgetwidgets.ink.InkDoc.TAPY
 import n7.fidgetwidgets.ink.InkProvider
 import n7.fidgetwidgets.ink.InkWidgets
+import n7.fidgetwidgets.ghost.GhostArt
+import n7.fidgetwidgets.ink.InkDoc.EVT_AT
+import n7.fidgetwidgets.ink.InkDoc.WARM
 import n7.fidgetwidgets.ink.V
+import n7.fidgetwidgets.ink.clamp
+import n7.fidgetwidgets.ink.min
+import n7.fidgetwidgets.ink.plus
 import n7.fidgetwidgets.ink.X
 import n7.fidgetwidgets.ink.abs
 import n7.fidgetwidgets.ink.clamp01
@@ -47,7 +53,7 @@ import kotlin.math.sin
  */
 class DominoWidget : InkProvider(DominoDef)
 
-object DominoDef : InkDef("domino", 520f, 260f, DominoWidget::class.java, 1880, 4750) {
+object DominoDef : InkDef("domino", 520f, 260f, DominoWidget::class.java, 1880, 4750), ToyHost {
     private const val BG = 0xFF141416.toInt()
     const val EGG_LEN = 5.2f
     private const val NEED = 5
@@ -67,11 +73,15 @@ object DominoDef : InkDef("domino", 520f, 260f, DominoWidget::class.java, 1880, 
     private const val THICK = 5.4f
     private const val TALL = 36f
 
-    private object E { const val T = 0; const val SINCE = 1; const val J = 2; const val PAT = 3; const val ET = 4 }
+    private object E { const val T = 0; const val SINCE = 1; const val J = 2; const val PAT = 3; const val ET = 4; const val MINE = 5; const val GT = 6; const val GO = 7 }
     private val since = V(E.SINCE)
     private val from = V(E.J)
     private val pattern = V(E.PAT)
     private val et = V(E.ET)
+    private val mine = V(E.MINE)
+    private val gt = V(E.GT)
+    private val go = V(E.GO)
+    private val t = V(E.T)
 
     private const val HIT = FIRST
     private const val AT = FIRST + 1      // when the last push was
@@ -83,7 +93,18 @@ object DominoDef : InkDef("domino", 520f, 260f, DominoWidget::class.java, 1880, 
     private const val CHAIN = FIRST + 7
     private const val EGG = FIRST + 8
     private const val TOLD = FIRST + 9    // the count from before the push, kept a while: the tap is told to the app only when the finger is up
-    private const val SLOTS = 10
+    // Glitch's visit (ToyGuest): when he came, his own push this frame, whose the last push was, the owner's push alone
+    private const val BORN = FIRST + 10
+    private const val OWN = FIRST + 11
+    private const val MINE = FIRST + 12
+    private const val UHIT = FIRST + 13
+    private const val SLOTS = 14
+
+    /** He holds out this long after the last round (or after he came), then pushes one himself. */
+    private const val HOLDS = 7.5f
+    /** Where he stands by each pattern, and the domino he pushes there. */
+    private val STANDS = listOf(90f to 176f, 468f to 84f, 260f to 138f, 252f to 198f)
+    private val HIS = intArrayOf(1, 1, 34, 34)
 
     // ------------------------------------------------------------------ the patterns
 
@@ -136,7 +157,8 @@ object DominoDef : InkDef("domino", 520f, 260f, DominoWidget::class.java, 1880, 
     /** When the wave has run out, if domino [j] was pushed. */
     private fun waveEnd(j: Float) = maxOf(j, N - 1 - j) * RUN + DROP
 
-    private fun draw(context: Context): Ink = Ink().apply {
+    /** [guest]: Glitch, of the same plastic, stands by the row and cannot keep his hands off it. */
+    private fun draw(context: Context, guest: Boolean = ToyGuest.here(context, this)): Ink = Ink().apply {
         val gloss = Shiny.of(context, "domino/gloss")
         box(0f, 0f, w, h, 0f, BG)
         val gone = since - (max(from, (N - 1f) - from) * RUN + (DROP + REST))     // counted from when they start to go
@@ -183,6 +205,7 @@ object DominoDef : InkDef("domino", 520f, 260f, DominoWidget::class.java, 1880, 
                 for (i in N - 1 downTo 0) only(forward[i]) { tile(i, spots[i], false) }
             }
         }
+        if (guest) itching(gone)
         // ---- the egg: a giant falls on the viewer
         val g = et - GIANT
         only(window(et, GIANT, EGG_LEN - 0.35f)) {
@@ -200,18 +223,86 @@ object DominoDef : InkDef("domino", 520f, 260f, DominoWidget::class.java, 1880, 
         }
     }
 
+    /**
+     * Glitch by the row: looks at it, at you, says he will not touch it, leans closer and closer, and pushes one. Then he looks
+     * the other way: it was not him. Your own push he watches with his mouth open. The giant scares him off.
+     */
+    private fun Ink.itching(gone: X) {
+        fun by(p: X, of: (Int) -> Float): X = (1 until 4).fold(clamp01(1f - abs(p) * 2f) * of(0)) { sum, n -> sum + clamp01(1f - abs(p - n.toFloat()) * 2f) * of(n) }
+        // the pattern has just changed: on his way from the last one's place
+        val moves = 1f - smooth((gone - GO) / 0.7f) * step(gone - GO)
+        val going = step(gone - GO) * moves
+        val prev = (pattern + 3f) % 4f
+        val x0 = by(pattern) { STANDS[it].first }
+        val y0 = by(pattern) { STANDS[it].second }
+        val sx = x0 + (by(prev) { STANDS[it].first } - x0) * going
+        val sy = y0 + (by(prev) { STANDS[it].second } - y0) * going
+        // how long he has been holding out
+        val held = min(since, gt)
+        val lean = smooth((held - (HOLDS - 1.3f)) / 1.3f) * step(HOLDS + 0.1f - held)
+        val his = mine * window(since, 0f, 4f)
+        val back = his * clamp01(1f - since * 2.4f)
+        val toX = by(pattern) { PATTERNS[it][HIS[it]].x - STANDS[it].first }
+        val toY = by(pattern) { PATTERNS[it][HIS[it]].y - STANDS[it].second }
+        val reach = max(lean * 0.45f, back * 0.75f)
+        val come = easeOut(gt / 0.8f)
+        val off = easeIn(go / 0.9f)
+        val scared = easeIn((et - (GIANT - 0.05f)) / 0.45f) * window(et, GIANT - 0.05f, 90f)
+        // glad of a wave that is not his: hops
+        val hop = abs(sin(t * 9f)) * (1f - mine) * window(since, 0.1f, 1.6f) * 9f
+        val x = sx + toX * reach
+        val y = sy + toY * reach + sin(t * 1.5f) * 2f - (1f - come) * 240f - off * 260f - scared * 320f - hop
+        only(window(et, GIANT + 0.45f, 90f) * -1f + 1f) {
+            at(sx + toX * reach + 8f, sy + toY * reach + 30f, null, come * (1f - off) * (1f - scared), k(0.45f)) { circle(0f, 0f, 26f, 0x50000000); circle(0f, 0f, 18f, 0x50000000) }
+            // he looks at you (4..5.6), then at the one he is after; having done it, up and away
+            val shy = window(held, 3.6f, 5.4f)
+            val away = his * step(since - 0.35f)
+            toyGhost(GhostArt.PLASTIC, x, y - 36f, k(0.5f), t, deg = clamp(toX * 0.1f, -10f, 10f) * lean + away * sin(since * 3f) * 4f, glitch = back * 0.5f + scared * 0.6f + off * 0.3f,
+                gx = clamp(toX * 0.03f, -1f, 1f) * (1f - shy) * (1f - away) + away * clamp(toX * -0.05f, -1f, 1f), gy = clamp(toY * 0.03f, -1f, 1f) * (1f - shy) * (1f - away) - away,
+                mouth = max(max(window(since, 0.05f, 1.6f) * (1f - mine), away * 0.45f), max(window(et, GIANT - 0.6f, 90f), window(held, 3.9f, 4.9f) * (sin(t * 18f) * 0.5f + 0.5f))))
+        }
+        val quiet = (1f - window(et, -1f, 90f)) * step(go * -1f)
+        val bx = clamp(x, 70f, 450f)
+        val above = y - 56f + step(16f - (y - 56f)) * 118f
+        toySay("я не трогаю…", bx, above, window(held, 3.7f, 5.6f) * quiet)
+        toySay("это не я", bx, above, his * window(since, 0.7f, 2.6f) * quiet)
+    }
+
     // ------------------------------------------------------------------ the document
 
-    override fun document(context: Context, profile: Profile, homeScreen: Boolean): ByteArray = InkDoc.build(
-        profile.withEncodedImages(), w, h, "Domino", SLOTS, draw(context), BG, if (homeScreen) touchActionId() else null,
+    override fun document(context: Context, profile: Profile, homeScreen: Boolean): ByteArray = build(context, profile, homeScreen, ToyGuest.here(context, this))
+
+    private fun build(context: Context, profile: Profile, homeScreen: Boolean, guest: Boolean): ByteArray = InkDoc.build(
+        profile.withEncodedImages(), w, h, "Domino", SLOTS, draw(context, guest), BG, if (homeScreen) touchActionId() else null,
         update = {
-            set(HIT, v(T1) * step(clock - v(EGG) + (SHIFT - EGG_LEN)) * step(clock - v(AT) + (SHIFT - LONG)))
+            fun d(x: RFloat) = c.rf(x.toFloat())
+            val calm = d(step(clock - v(EGG) + (SHIFT - EGG_LEN)))
+            val over = d(calm * step(clock - v(AT) + (SHIFT - LONG)))
+            if (guest) {
+                with(ToyGuest) { arrival(BORN) }
+                // he pushes one himself, unless he is on his way out
+                val held = d(clock - androidx.compose.remote.creation.max(v(AT) - SHIFT, v(BORN)))
+                val stays = d(step(androidx.compose.remote.creation.max(v(EVT_AT), v(BORN)) + (ToyGuest.LEAVE - 1f) - clock) * step(v(WARM) - 6f))
+                val own = d(step(held - HOLDS) * stays * over * (v(HIT) * -1f + 1f))
+                set(OWN, own)
+                set(HIT, androidx.compose.remote.creation.max(v(T1) * over, own))
+                set(UHIT, v(T1) * over * (own * -1f + 1f))
+                set(MINE, v(MINE) + v(HIT) * (v(OWN) - v(MINE)))
+                val met = d(v(COUNT) % 4f)
+                val on = List(4) { n -> d(eq(met, n.toFloat())) }
+                fun his(of: (Spot) -> Float) = d((0 until 4).map { n -> on[n] * of(PATTERNS[n][HIS[n]]) }.reduce { a, b -> a + b })
+                set(HX, v(HX) + v(HIT) * (v(TAPX) + v(OWN) * (his { it.x } - v(TAPX)) - v(HX)))
+                set(HY, v(HY) + v(HIT) * (v(TAPY) + v(OWN) * (his { it.y } - v(TAPY)) - v(HY)))
+            } else {
+                set(HIT, v(T1) * over)
+                set(UHIT, v(T1) * over)
+                set(HX, v(HX) + v(HIT) * (v(TAPX) - v(HX)))
+                set(HY, v(HY) + v(HIT) * (v(TAPY) - v(HY)))
+            }
             set(AT, v(AT) + v(HIT) * (clock + SHIFT - v(AT)) - v(BACK))
-            set(HX, v(HX) + v(HIT) * (v(TAPX) - v(HX)))
-            set(HY, v(HY) + v(HIT) * (v(TAPY) - v(HY)))
             set(COUNT, (v(COUNT) + v(HIT)) % 400f)
             set(TOLD, v(TOLD) + step(clock - v(AT) + (SHIFT - 1.2f)) * (v(COUNT) - v(TOLD)))
-            eggChain(HIT, EAT, NEAR, CHAIN, EGG, NEED, GAP, EGG_LEN)
+            eggChain(UHIT, EAT, NEAR, CHAIN, EGG, NEED, GAP, EGG_LEN)
         },
         values = {
             val age = stored(clock - v(AT) + SHIFT + back)
@@ -221,7 +312,7 @@ object DominoDef : InkDef("domino", 520f, 260f, DominoWidget::class.java, 1880, 
             val end = stored(androidx.compose.remote.creation.max(j, j * -1f + (N - 1f)) * RUN + (DROP + REST + GO))
             val next = stored(androidx.compose.remote.creation.clamp(0f, 1f, (age - end) * 1000f))
             // before the first push the count is 0 and the moment long ago: the first pattern stands
-            arrayOf(clock, age, j, stored((met + next) % 4f), stored(clock - v(EGG) + SHIFT + back))
+            arrayOf(clock, age, j, stored((met + next) % 4f), stored(clock - v(EGG) + SHIFT + back), v(MINE)) + with(ToyGuest) { times(BORN) }
         },
         extra = intArrayOf(TOLD), fps = 45,
     )
@@ -255,17 +346,18 @@ object DominoDef : InkDef("domino", 520f, 260f, DominoWidget::class.java, 1880, 
     override fun ink(context: Context) = draw(context)
     override fun env(context: Context, t: Float): FloatArray {
         // the gallery's picture: the wave half way through the first pattern
-        if (still) return floatArrayOf(t, 0.95f, 1f, 0f, 100f)
+        if (still) return floatArrayOf(t, 0.95f, 1f, 0f, 100f, 0f).guest()
         val age = t - at
         val met = (count + 3) % 4
         val next = age > waveEnd(j0.toFloat()) + REST + GO
-        return floatArrayOf(t, age, j0.toFloat(), ((if (next) met + 1 else met) % 4).toFloat(), t - chain.eggAt)
+        return floatArrayOf(t, age, j0.toFloat(), ((if (next) met + 1 else met) % 4).toFloat(), t - chain.eggAt, 0f) + ToyGuest.env(this, t)
     }
     override fun moving(t: Float) = t - at < LONG + 0.3f || chain.playing(t)
 
     override fun tap(context: Context, x: Float, y: Float) = tapWith(context, x, y, floatArrayOf())
 
     override fun tapWith(context: Context, x: Float, y: Float, extra: FloatArray) {
+        ToyGuest.touch(context, this)
         val t = now()
         if (t - at < LONG || chain.playing(t)) return
         // the home screen tells which pattern stands (the count from before this push)
@@ -274,12 +366,19 @@ object DominoDef : InkDef("domino", 520f, 260f, DominoWidget::class.java, 1880, 
         count++
         at = t
         val egg = chain.hit(t)
+        if (egg) ToyGuest.homeIn(context, key, EGG_LEN + 0.2f)
         if (!Toys.haptics(context, key)) return
         // a click for every domino, the two waves together
         val far = maxOf(j0, N - 1 - j0)
         val hits = List(far + 1) { Triple(it * RUN + 0.02f, 6L, (70 + 110 * it / N).coerceAtMost(200)) }.toMutableList()
         if (egg) { hits.removeAll { it.first > GIANT + 0.5f }; hits += listOf(Triple(GIANT + 0.62f, 70L, 255), Triple(GIANT + 0.8f, 20L, 120)) }
         InkWidgets.buzz(context, hits)
+    }
+
+    override fun guestSamples(): List<Pair<String, FloatArray>> {
+        fun e(since: Float, p: Float, j: Float = 1f, et: Float = 100f, mine: Float = 0f, gt: Float = 100f, go: Float = -1f, t: Float = 5f) = floatArrayOf(t, since, j, p, et, mine).guest(gt, go)
+        return listOf("прилетает" to e(100f, 0f, gt = 0.4f), "смотрит" to e(100f, 0f, gt = 2f), "не трогаю" to e(100f, 0f, gt = 4.4f), "тянется" to e(100f, 0f, gt = 7.4f), "толкнул" to e(0.1f, 0f, mine = 1f), "не я" to e(1f, 0f, mine = 1f),
+            "спираль" to e(4.2f, 1f, t = 6f), "сердце" to e(4.2f, 2f, 34f, t = 7f), "восьмёрка" to e(4.2f, 3f, 34f, t = 8f), "чужая волна" to e(0.6f, 2f, 20f), "испугался" to e(1.8f, 0f, et = 1.8f), "уходит" to e(100f, 1f, go = 0.6f))
     }
 
     override fun samples(context: Context): List<Pair<String, FloatArray>> {

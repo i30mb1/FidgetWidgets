@@ -863,9 +863,9 @@ object Ghosts {
     fun eye(style: Int): Int = when (style) {
         GhostArt.RGB -> 0xFF10131C.toInt(); GhostArt.SLIME -> 0xFF2A1240.toInt(); GhostArt.STATIC -> 0xFF05070C.toInt()
         GhostArt.PAPER, GhostArt.GLOSS -> 0xFF2B2420.toInt(); GhostArt.GOLD -> 0xFF3A2405.toInt(); GhostArt.HOLO -> 0xFF1A1035.toInt()
-        GhostArt.NEON -> 0xFFF0DCFF.toInt(); GhostArt.NEG -> 0xFFF4F1FF.toInt(); else -> 0xFF0B1B2C.toInt()
+        GhostArt.NEON -> 0xFFF0DCFF.toInt(); GhostArt.NEG, GhostArt.CHROME, GhostArt.OIL, GhostArt.PLASTIC -> 0xFFF4F1FF.toInt(); else -> 0xFF0B1B2C.toInt()
     }
-    fun glint(style: Int): Int = when (style) { GhostArt.NEON -> 0xFFB03DFF.toInt(); GhostArt.NEG -> 0xFF0E0C16.toInt(); else -> 0xFFFFFFFF.toInt() }
+    fun glint(style: Int): Int = when (style) { GhostArt.NEON -> 0xFFB03DFF.toInt(); GhostArt.NEG, GhostArt.CHROME, GhostArt.OIL -> 0xFF0E0C16.toInt(); GhostArt.PLASTIC -> 0xFF4A149E.toInt(); else -> 0xFFFFFFFF.toInt() }
 
     /** Draws every look's sprites and every clock face in the background (each is drawn once, then kept). */
     fun prewarm(context: Context) {

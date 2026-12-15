@@ -20,7 +20,9 @@ import n7.fidgetwidgets.ink.InkDoc.T1
 import n7.fidgetwidgets.ink.InkDoc.TAPX
 import n7.fidgetwidgets.ink.InkProvider
 import n7.fidgetwidgets.ink.InkWidgets
+import n7.fidgetwidgets.ghost.GhostArt
 import n7.fidgetwidgets.ink.V
+import n7.fidgetwidgets.ink.clamp
 import n7.fidgetwidgets.ink.X
 import n7.fidgetwidgets.ink.clamp01
 import n7.fidgetwidgets.ink.easeIn
@@ -48,7 +50,7 @@ import kotlin.math.min
  */
 class NewtonWidget : InkProvider(NewtonDef)
 
-object NewtonDef : InkDef("newton", 260f, 260f, NewtonWidget::class.java, 1800, 4710) {
+object NewtonDef : InkDef("newton", 260f, 260f, NewtonWidget::class.java, 1800, 4710), ToyHost {
     private const val BG = 0xFF141416.toInt()
     const val EGG_LEN = 4.7f
     private const val NEED = 7
@@ -72,13 +74,15 @@ object NewtonDef : InkDef("newton", 260f, 260f, NewtonWidget::class.java, 1800, 
     private const val LEN = 116f
     private const val FLOOR = 204f
 
-    private object E { const val T = 0; const val PT = 1; const val AMP = 2; const val N = 3; const val DIR = 4; const val ET = 5 }
+    private object E { const val T = 0; const val PT = 1; const val AMP = 2; const val N = 3; const val DIR = 4; const val ET = 5; const val GT = 6; const val GO = 7 }
     private val t = V(E.T)
     private val pt = V(E.PT)
     private val amp = V(E.AMP)
     private val n = V(E.N)
     private val dir = V(E.DIR)
     private val et = V(E.ET)
+    private val gt = V(E.GT)
+    private val go = V(E.GO)
 
     private const val HIT = FIRST
     private const val PH = FIRST + 1      // when the swing began (its phase is counted from here)
@@ -93,9 +97,11 @@ object NewtonDef : InkDef("newton", 260f, 260f, NewtonWidget::class.java, 1800, 
     private const val NEAR = FIRST + 10
     private const val CHAIN = FIRST + 11
     private const val EGG = FIRST + 12
-    private const val SLOTS = 13
+    private const val BORN = FIRST + 13    // when Glitch came (ToyGuest)
+    private const val SLOTS = 14
 
-    private fun draw(context: Context): Ink = Ink().apply {
+    /** [guest]: Glitch, chrome, hangs on the last thread instead of its ball. */
+    private fun draw(context: Context, guest: Boolean = ToyGuest.here(context, this)): Ink = Ink().apply {
         val ball = Shiny.of(context, "newton/ball")
         val big = Shiny.of(context, "newton/big")
         box(0f, 0f, w, h, 0f, BG)
@@ -110,6 +116,13 @@ object NewtonDef : InkDef("newton", 260f, 260f, NewtonWidget::class.java, 1800, 
         val far = easeOut(et / 0.42f) * egg * step(0.46f - et) * -52f
         val gone = window(et, 0.46f, 3.25f)
         val newY = (1f - easeOut((et - 3.25f) / 0.5f)) * step(et - 3.25f) * egg * -190f + spring(et - 3.7f, 17f, 5f) * egg * 5f
+        // ---- the clicks: one every half period; how long since the last, 0..1 of the way to the next
+        val half = pt * (2f / PERIOD)
+        val since = half - floor(half)
+        // Glitch on his thread: let down when he comes, pulled up when he goes
+        val hung = if (guest) (1f - easeOut(gt / 0.7f)) * -200f + spring(gt - 0.7f, 15f, 4f) * 6f - easeIn(go / 0.9f) * 220f else k(0f)
+        val blow = clamp01(1f - since * 3.2f) * clamp01((amp - 3f) / 12f) * step(pt - PERIOD * 0.4f)
+        val braced = step(since - 0.7f) * step(amp - 4f)
         val angles = Array(5) { i ->
             val l = step(n - (i + 0.5f)) * left
             val r = step(n - (4 - i + 0.5f)) * right
@@ -125,16 +138,18 @@ object NewtonDef : InkDef("newton", 260f, 260f, NewtonWidget::class.java, 1800, 
         fun balls(mirror: Boolean) {
             for (i in 0 until 5) {
                 val x = 130f + (i - 2) * STEP
-                val y: X = if (i == 4) newY + TOP else k(TOP)
+                val y: X = if (i == 4) newY + hung + TOP else k(TOP)
                 fun one() = at(k(x), y, angles[i]) {
                     if (!mirror) {
                         line(k(-0.6f), k(0f), k(0f), k(LEN - R), 0.9f, 0xFF8E8E9C.toInt())
                         line(k(0.5f), k(0f), k(0f), k(LEN - R), 0.5f, 0xB0F4F4F5.toInt())
                     }
                     // turned back: a mirror ball swings, the room in it stays upright
-                    at(k(0f), k(LEN), angles[i] * -1f) { shiny(ball, 0f, 0f, R * 2f, alpha = if (mirror) k(0.34f) else null) }
+                    if (i == 4 && guest) toyGhost(GhostArt.CHROME, k(0f), k(LEN - R - 1f), k(R / GhostArt.U), t, glitch = blow * 0.5f, gx = clamp(right * 0.12f, -1f, 1f) - clamp(left * 0.1f, 0f, 0.9f), gy = k(0f),
+                        squeeze = braced, mouth = clamp01(right * 0.07f - 0.1f) * (1f - braced) + blow, alpha = if (mirror) k(0.34f) else null, face = !mirror)
+                    else at(k(0f), k(LEN), angles[i] * -1f) { shiny(ball, 0f, 0f, R * 2f, alpha = if (mirror) k(0.34f) else null) }
                 }
-                if (i == 4) only(1f - gone) { one() } else one()
+                if (i == 4) only(if (guest) 1f - window(et, 0.46f, 90f) else 1f - gone) { one() } else one()
             }
         }
         // ---- the base: polished, the balls show in it
@@ -145,8 +160,6 @@ object NewtonDef : InkDef("newton", 260f, 260f, NewtonWidget::class.java, 1800, 
         for (i in 0 until 5) at(k(130f + (i - 2) * STEP), k(FLOOR + 5f), null, k(1f), k(0.22f)) { circle(0f, 0f, 13f, 0x50000000) }
         balls(false)
         // ---- a glint where the balls meet, at every click
-        val half = pt * (2f / PERIOD)
-        val since = half - floor(half)
         val odd = floor(half) % 2f                             // 1: those that went first have just come back
         val back = (odd * 2f - 1f) * dir
         val flash = clamp01(1f - since * 5f) * clamp01((amp - 2f) / 10f) * step(pt - PERIOD * 0.4f) * (1f - egg)
@@ -170,7 +183,13 @@ object NewtonDef : InkDef("newton", 260f, 260f, NewtonWidget::class.java, 1800, 
         val r = lerp(k(R), k(92f), u * u) + spring(hit, 34f, 9f) * -9f
         only(window(et, 0.46f, 3.1f)) {
             at(bx + r * 0.10f, by + r * 0.16f, null, r) { circle(0f, 0f, 1.04f, 0x66000000) }
-            at(bx, by, spring(hit, 30f, 7f) * 3f, r * 2f) { shiny(big, 0f, 0f, 1f) }
+            if (guest) {
+                // Glitch against the glass: flat for a moment, his eyes screwed up, then he slides down it
+                val flat = clamp01(1f - hit * 2.2f) * step(hit)
+                at(bx, by, (1f - u) * 200f + spring(hit, 30f, 7f) * 4f, r * (flat * 0.16f + 1.1f) / GhostArt.U, r * (1.1f - flat * 0.2f) / GhostArt.U) {
+                    toyGhost(GhostArt.CHROME, k(0f), k(-GhostArt.U * 1.1f), k(1f), t, glitch = flat * 0.5f + slide * 0.0012f, squeeze = step(hit + 0.2f) * step(0.75f - hit), mouth = k(1f))
+                }
+            } else at(bx, by, spring(hit, 30f, 7f) * 3f, r * 2f) { shiny(big, 0f, 0f, 1f) }
         }
         // the glass rings: two thin circles run out from the blow
         for (j in 0..1) {
@@ -197,9 +216,10 @@ object NewtonDef : InkDef("newton", 260f, 260f, NewtonWidget::class.java, 1800, 
             set(N, v(N) + max(calm, step(phase * v(PS) * -1f)) * (v(NN) - v(N)))
             set(DIR, v(DIR) + v(HIT) * calm * (step(v(TAPX) - 130f) * -2f + 1f - v(DIR)))
             set(PS, phase)
+            with(ToyGuest) { arrival(BORN) }
             eggChain(HIT, EAT, NEAR, CHAIN, EGG, NEED, GAP, EGG_LEN)
         },
-        values = { arrayOf(clock, stored(clock - v(PH) + back), v(AMP), v(N), v(DIR), stored(clock - v(EGG) + SHIFT + back)) },
+        values = { arrayOf(clock, stored(clock - v(PH) + back), v(AMP), v(N), v(DIR), stored(clock - v(EGG) + SHIFT + back)) + with(ToyGuest) { times(BORN) } },
         fps = 45,
     )
 
@@ -219,8 +239,8 @@ object NewtonDef : InkDef("newton", 260f, 260f, NewtonWidget::class.java, 1800, 
     override fun ink(context: Context) = draw(context)
     override fun env(context: Context, t: Float) =
         // the gallery's picture: caught in mid-swing
-        if (still) floatArrayOf(t, PERIOD * 0.25f, 23f, 1f, 1f, 100f)
-        else floatArrayOf(t, t - ph, ampAt(t), countAt(t).toFloat(), side, t - chain.eggAt)
+        if (still) floatArrayOf(t, PERIOD * 0.25f, 23f, 1f, 1f, 100f).guest()
+        else floatArrayOf(t, t - ph, ampAt(t), countAt(t).toFloat(), side, t - chain.eggAt) + ToyGuest.env(this, t)
     /** One zone to a ball, the outer ones out to the edge. */
     override fun tapZones(context: Context) = List(5) { i ->
         val x = 130f + (i - 2) * STEP
@@ -230,6 +250,7 @@ object NewtonDef : InkDef("newton", 260f, 260f, NewtonWidget::class.java, 1800, 
     override fun moving(t: Float) = chain.playing(t) || ampAt(t) > 1f
 
     override fun tap(context: Context, x: Float, y: Float) {
+        ToyGuest.touch(context, this)
         val t = now()
         if (chain.playing(t)) return
         val before = ampAt(t)
@@ -240,7 +261,7 @@ object NewtonDef : InkDef("newton", 260f, 260f, NewtonWidget::class.java, 1800, 
         else pendingAt = ph + (floor((t - ph) / (PERIOD / 2f)) + 1f) * PERIOD / 2f
         a1 = min(before, MAX - ADD); at = t
         val egg = chain.hit(t)
-        if (egg) { a1 = 0f; at = -100f }
+        if (egg) { a1 = 0f; at = -100f; ToyGuest.homeIn(context, key, 3.15f) }
         if (!Toys.haptics(context, key)) return
         if (egg) return InkWidgets.buzz(context, listOf(Triple(0f, 12L, 150), Triple(0.46f, 14L, 220), Triple(1.08f, 60L, 255), Triple(1.2f, 20L, 120), Triple(3.7f, 12L, 160)))
         // the clicks to come, each as strong as the swing then
@@ -255,6 +276,12 @@ object NewtonDef : InkDef("newton", 260f, 260f, NewtonWidget::class.java, 1800, 
             i += 1f
         }
         InkWidgets.buzz(context, hits)
+    }
+
+    override fun guestSamples(): List<Pair<String, FloatArray>> {
+        fun e(t: Float, pt: Float = 10f, amp: Float = 0f, n: Float = 1f, dir: Float = -1f, et: Float = 100f, gt: Float = 100f, go: Float = -1f) = floatArrayOf(t, pt, amp, n, dir, et).guest(gt, go)
+        return listOf("спускается" to e(3f, gt = 0.25f), "висит" to e(4f), "летит" to e(5f, 0.29f, 25f), "перед ударом" to e(5.2f, 0.5f, 25f), "удар" to e(5.3f, 0.6f, 25f), "слева" to e(5.5f, 0.87f, 24f), "двое" to e(6f, 0.29f, 18f, 2f),
+            "летит в стекло" to e(7f, et = 0.8f), "об стекло" to e(7.2f, et = 1.12f), "приплюснут" to e(7.4f, et = 1.5f), "сползает" to e(8.2f, et = 2.4f), "уходит" to e(9f, go = 0.6f))
     }
 
     override fun samples(context: Context): List<Pair<String, FloatArray>> {

@@ -60,6 +60,12 @@ object Visits {
     const val CRACK = "crack"
     /** «Остров»: a bare one (time in the phone folded its cards); he waters a sprout and asks for a rest (real/Island.kt, IslandCare). */
     const val ISLAND = "island"
+    /** The five toys of 15.12.2026, bored ones; what he does in each is in the toy, the common part in toys/ToyGuest.kt. */
+    const val JELLY = "jelly"
+    const val PLASMA = "plasma"
+    const val NEWTON = "newton"
+    const val DOMINO = "domino"
+    const val FERRO = "ferro"
 
     /**
      * Every widget he visits, in one place: to connect a new one, add its line here (see [Place]) and, in the widget
@@ -95,6 +101,16 @@ object Visits {
             n7.fidgetwidgets.spinner.SpinnerWidget.refresh(it) },
         Place(CRACK, "зашивает трещины", n7.fidgetwidgets.crack.CrackWidget::class.java, n7.fidgetwidgets.crack.CrackWidget::class.java, Come.BORED, stay = 80_000L) {
             n7.fidgetwidgets.crack.CrackWidget.refresh(it) },
+        Place(JELLY, "застрял в желе", n7.fidgetwidgets.toys.JellyWidget::class.java, n7.fidgetwidgets.toys.JellyWidget::class.java, Come.BORED) {
+            n7.fidgetwidgets.toys.ToyGuest.send(it, n7.fidgetwidgets.toys.JellyDef) },
+        Place(PLASMA, "сидит в молниях", n7.fidgetwidgets.toys.PlasmaWidget::class.java, n7.fidgetwidgets.toys.PlasmaWidget::class.java, Come.BORED) {
+            n7.fidgetwidgets.toys.ToyGuest.send(it, n7.fidgetwidgets.toys.PlasmaDef) },
+        Place(NEWTON, "висит на маятнике", n7.fidgetwidgets.toys.NewtonWidget::class.java, n7.fidgetwidgets.toys.NewtonWidget::class.java, Come.BORED) {
+            n7.fidgetwidgets.toys.ToyGuest.send(it, n7.fidgetwidgets.toys.NewtonDef) },
+        Place(DOMINO, "роняет домино", n7.fidgetwidgets.toys.DominoWidget::class.java, n7.fidgetwidgets.toys.DominoWidget::class.java, Come.BORED) {
+            n7.fidgetwidgets.toys.ToyGuest.send(it, n7.fidgetwidgets.toys.DominoDef) },
+        Place(FERRO, "купается в масле", n7.fidgetwidgets.toys.FerroWidget::class.java, n7.fidgetwidgets.toys.FerroWidget::class.java, Come.BORED) {
+            n7.fidgetwidgets.toys.ToyGuest.send(it, n7.fidgetwidgets.toys.FerroDef) },
         Place(FLUFF, "прячется в пуху", n7.fidgetwidgets.fluff.FluffWidget::class.java, n7.fidgetwidgets.fluff.FluffWidget::class.java, Come.HELP) {
             n7.fidgetwidgets.fluff.FluffDef.refresh(it) },
         Place(ISLAND, "поливает остров", n7.fidgetwidgets.real.IslandWidget::class.java, n7.fidgetwidgets.real.IslandWidget::class.java, Come.HELP,
@@ -160,7 +176,7 @@ object Visits {
         if (!ghostPlaced(context) || !placed(context, game)) return
         prefs(context).edit().putString("away", game).putLong("since", now).putLong("gameTap", now).putLong("been_$game", now).apply()
         android.util.Log.i("Visits", "Glitch moves from $here to $game")
-        sendAll(context)
+        send(context, here, game)
     }
 
     /** A game's own reason to call him (the sand: its treasure is buried), in the daytime only: he sleeps at night. */
@@ -273,9 +289,10 @@ object Visits {
     fun summon(context: Context): Boolean {
         if (away(context).isEmpty() || away(context) == WATER) return false
         val now = System.currentTimeMillis()
+        val from = away(context)
         prefs(context).edit().putString("away", "").putLong("peekAt", now).putLong("peekUntil", now + 2_600L).putLong("calledAt", now).apply()
         android.util.Log.i("Visits", "Glitch leaves the game for the water")
-        sendAll(context)
+        send(context, from)
         val app = context.applicationContext
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
             prefs(app).edit().putLong("homeAt", System.currentTimeMillis()).apply()
@@ -304,22 +321,28 @@ object Visits {
         val now = System.currentTimeMillis()
         prefs(context).edit().putString("away", game).putLong("since", now).putLong("gameTap", now).putLong("been_$game", now).apply()
         android.util.Log.i("Visits", "Glitch goes to $game")
-        sendAll(context)
+        send(context, game)
     }
 
     /** Debug self-check only: says where he is without sending anything. */
     fun pretend(context: Context, game: String) = prefs(context).edit().putString("away", game).apply()
 
     fun comeHome(context: Context) {
-        if (away(context).isEmpty()) return
+        val from = away(context)
+        if (from.isEmpty()) return
         prefs(context).edit().putString("away", "").putLong("ghostTap", System.currentTimeMillis()).putLong("homeAt", System.currentTimeMillis()).apply()
         android.util.Log.i("Visits", "Glitch is home")
-        sendAll(context)
+        send(context, from)
     }
 
-    private fun sendAll(context: Context) {
+    /**
+     * New documents for his own widgets and for the [games] he left or came to; the water too, which looks whether he is
+     * free. Only these (15.12.2026; it was every widget he visits): a new document starts a widget afresh, so each of his
+     * visits elsewhere cut a game, reset the dominoes' pattern and the jelly's colour, and built a dozen documents.
+     */
+    private fun send(context: Context, vararg games: String) {
         GhostDef.refresh(context); GhostWideDef.refresh(context)
-        for (sp in SPOTS) sp.send(context)
+        for (sp in SPOTS) if (sp.key == WATER || sp.key in games) sp.send(context)
     }
 
     /** The alarm: maybe go, maybe come back; then the next one. */

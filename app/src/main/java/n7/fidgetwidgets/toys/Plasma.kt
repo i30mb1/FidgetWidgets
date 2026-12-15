@@ -26,12 +26,15 @@ import n7.fidgetwidgets.ink.InkDoc.TAPY
 import n7.fidgetwidgets.ink.InkDoc.WARM
 import n7.fidgetwidgets.ink.InkProvider
 import n7.fidgetwidgets.ink.InkWidgets
+import n7.fidgetwidgets.ghost.GhostArt
 import n7.fidgetwidgets.ink.V
 import n7.fidgetwidgets.ink.X
 import n7.fidgetwidgets.ink.bump
 import n7.fidgetwidgets.ink.clamp01
 import n7.fidgetwidgets.ink.cos
 import n7.fidgetwidgets.ink.easeIn
+import n7.fidgetwidgets.ink.easeOut
+import n7.fidgetwidgets.ink.clamp
 import n7.fidgetwidgets.ink.k
 import n7.fidgetwidgets.ink.max
 import n7.fidgetwidgets.ink.min
@@ -54,7 +57,7 @@ import kotlin.random.Random
  */
 class PlasmaWidget : InkProvider(PlasmaDef)
 
-object PlasmaDef : InkDef("plasma", 260f, 260f, PlasmaWidget::class.java, 1820, 4720) {
+object PlasmaDef : InkDef("plasma", 260f, 260f, PlasmaWidget::class.java, 1820, 4720), ToyHost {
     private const val BG = 0xFF141416.toInt()
     const val EGG_LEN = 3.9f
     /** The bolts break out this long after the egg began. */
@@ -71,20 +74,23 @@ object PlasmaDef : InkDef("plasma", 260f, 260f, PlasmaWidget::class.java, 1820, 
     private const val ARCS = 7
     private const val PTS = 8
 
-    private object E { const val T = 0; const val Q = 1; const val FX = 2; const val FY = 3; const val HEAT = 4; const val ET = 5 }
+    private object E { const val T = 0; const val Q = 1; const val FX = 2; const val FY = 3; const val HEAT = 4; const val ET = 5; const val GT = 6; const val GO = 7 }
     private val t = V(E.T)
     private val q = V(E.Q)
     private val fx = V(E.FX)
     private val fy = V(E.FY)
     private val heat = V(E.HEAT)
     private val et = V(E.ET)
+    private val gt = V(E.GT)
+    private val go = V(E.GO)
 
     private const val Q = FIRST          // how much the lightning gives in to the finger, 0..1
     private const val FX = FIRST + 1     // the finger, a little behind
     private const val FY = FIRST + 2
     private const val HEAT = FIRST + 3
     private const val EGG = FIRST + 4
-    private const val SLOTS = 5
+    private const val BORN = FIRST + 5   // when Glitch came (ToyGuest)
+    private const val SLOTS = 6
 
     private val INSIDE = intArrayOf(0xFFB34DFF.toInt(), 0xFFFF5FD0.toInt(), 0xFF8F5BFF.toInt(), 0xFFD457FF.toInt(), 0xFFFF6FB8.toInt(), 0xFF7C5CFF.toInt(), 0xFFC24DFF.toInt())
     private val OUTSIDE = intArrayOf(0xFFB34DFF.toInt(), 0xFFFF5FD0.toInt(), 0xFF7C5CFF.toInt())
@@ -99,7 +105,8 @@ object PlasmaDef : InkDef("plasma", 260f, 260f, PlasmaWidget::class.java, 1820, 
         for (i in 1 until p.size) line(p[i - 1].first, p[i - 1].second, p[i].first, p[i].second, width, col)
     }
 
-    private fun draw(context: Context): Ink = Ink().apply {
+    /** [guest]: Glitch sits in the middle instead of the metal core, and the lightning comes out of him. */
+    private fun draw(context: Context, guest: Boolean = ToyGuest.here(context, this)): Ink = Ink().apply {
         fun a(n: String) = Shiny.of(context, "plasma/$n")
         box(0f, 0f, w, h, 0f, BG)
         val egg = window(et, 0f, EGG_LEN)
@@ -149,9 +156,9 @@ object PlasmaDef : InkDef("plasma", 260f, 260f, PlasmaWidget::class.java, 1820, 
                 // where they touch the glass
                 for (j in 0 until ARCS) at(bolts[j][PTS].first, bolts[j][PTS].second, null, sin(t * 17f + j * 2f) * 0.18f + 0.8f) { shiny(a("hot"), 0f, 0f, 26f) }
                 at(gx + CX, gy + CY, null, q * (sin(t * 23f) * 0.12f + 1f)) { shiny(a("glow"), 0f, 0f, 104f); shiny(a("hot"), 0f, 0f, 52f) }
-                at(k(CX), k(CY), null, sin(t * 11f) * 0.05f + 1f + over * 2.2f + heat * 0.25f) { shiny(a("glow"), 0f, 0f, 96f); shiny(a("hot"), 0f, 0f, 60f) }
+                at(k(CX), k(CY), null, sin(t * 11f) * 0.05f + 1f + over * 2.2f + heat * 0.25f) { shiny(a("glow"), 0f, 0f, 96f); if (!guest) shiny(a("hot"), 0f, 0f, 60f) }
             }
-            shiny(a("core"), CX, CY, 25f)
+            if (guest) charged(over, dx, dy) else shiny(a("core"), CX, CY, 25f)
             shiny(a("glass"), CX, CY, R * 2f + 2f)
         }
         // ---- the egg: the lightning breaks out
@@ -174,12 +181,38 @@ object PlasmaDef : InkDef("plasma", 260f, 260f, PlasmaWidget::class.java, 1820, 
         }
         only(window(et, BREAK, BREAK + 0.07f)) { box(-60f, -60f, w + 120f, h + 120f, 0f, 0xD0FFF2FF.toInt()) }
         only(window(et, BREAK + 0.22f, BREAK + 0.28f)) { box(-60f, -60f, w + 120f, h + 120f, 0f, 0x70F0D0FF) }
+        if (guest) {
+            // blown out of the glass with the lightning: past the viewer and away
+            val f = et - BREAK
+            only(window(f, 0f, 1.15f)) {
+                at(k(CX) + sin(f * 5f) * 26f, k(CY) - f * f * 170f + f * 40f, easeOut(f / 0.8f) * 360f) {
+                    toyGhost(GhostArt.NEON, k(0f), easeOut(f / 0.6f) * -50f - 18f, easeOut(f / 0.6f) * 0.85f + 0.38f, t, glitch = clamp01(0.5f - f) * 0.5f, hair = clamp01(0.9f - f) * 0.6f, squeeze = step(0.45f - f), mouth = k(1f))
+                }
+            }
+        }
         // burnt out: a wisp of smoke
         only(window(et, 1.25f, 3.3f)) {
             for (i in 0 until 6) {
                 val age = et - 1.25f - i * 0.16f
                 at(sin(age * 3f + i) * 7f + CX, max(age, 0f) * -46f + (CY - 14f), null, bump(age, 0f, 0.35f, 0.6f, 1.2f)) { circle(0f, 0f, 9f + i, 0x20BDB4CC) }
             }
+        }
+    }
+
+    /**
+     * Glitch as the core: he appears out of a flash, floats, follows the finger with his eyes; the touch makes his strips stand
+     * on end and him screw up his eyes; hot, he trembles with the ball.
+     */
+    private fun Ink.charged(over: X, dx: X, dy: X) {
+        val come = easeOut(gt / 0.5f)
+        val off = easeIn(go / 0.9f)
+        val zap = q * (sin(t * 37f) * 0.5f + 0.5f)
+        only(window(et, BREAK, 90f) * -1f + 1f) {
+            // a dark room behind him, or the light of the bolts would eat his outline
+            at(k(CX), k(CY), null, come * (1f - off)) { circle(0f, -4f, 19f, 0x50080410); circle(0f, -4f, 14f, 0x50080410) }
+            toyGhost(GhostArt.NEON, sin(t * 0.9f) * 2f + CX, sin(t * 1.4f) * 2.4f + (CY - 23f), come * (1f - off) * 0.40f + 0.001f, t, deg = sin(t * 0.7f) * 5f + q * sin(t * 29f) * 5f,
+                glitch = clamp01(1f - gt * 1.6f) + zap * 0.35f + over * 0.5f + off, hair = clamp01(q * 1.1f + over), gx = clamp(dx * 0.02f, -1f, 1f) * step(q - 0.03f), gy = clamp(dy * 0.02f, -1f, 1f) * step(q - 0.03f),
+                squeeze = max(step(q - 0.45f) * step(sin(t * 5f) + 0.5f), step(over - 0.55f)), mouth = clamp01(q * 0.8f + over))
         }
     }
 
@@ -193,6 +226,7 @@ object PlasmaDef : InkDef("plasma", 260f, 260f, PlasmaWidget::class.java, 1820, 
             val dt = d(clamp(0f, 0.05f, clock - v(CLK)))
             val over = d(step(clock - v(EGG) + (SHIFT - EGG_LEN)))
             val warm = d(step(v(WARM) - 6f))
+            with(ToyGuest) { arrival(BORN) }
             // the finger is told only when it moves: the charge holds on for a while after
             val play = d(step(v(EVT_AT) + 1.1f - clock) * warm)
             set(Q, v(Q) + (play * over - v(Q)) * clamp(0f, 1f, dt * (play * 9f + 2.2f)))
@@ -209,7 +243,7 @@ object PlasmaDef : InkDef("plasma", 260f, 260f, PlasmaWidget::class.java, 1820, 
             val blow = d(step(min(v(HEAT) - 1f, clock - v(EGG) + (SHIFT - EGG_LEN))) * max(press, step(v(HEAT) - (MOST - 0.02f))))
             set(EGG, v(EGG) + blow * (clock + SHIFT - v(EGG)) - v(BACK))
         },
-        values = { arrayOf(clock, v(Q), v(FX), v(FY), v(HEAT), stored(clock - v(EGG) + SHIFT + back)) },
+        values = { arrayOf(clock, v(Q), v(FX), v(FY), v(HEAT), stored(clock - v(EGG) + SHIFT + back)) + with(ToyGuest) { times(BORN) } },
         extra = intArrayOf(HEAT), fps = 30,
     )
 
@@ -223,16 +257,17 @@ object PlasmaDef : InkDef("plasma", 260f, 260f, PlasmaWidget::class.java, 1820, 
     override fun ink(context: Context) = draw(context)
     override fun env(context: Context, t: Float): FloatArray {
         // in the gallery it is shown at play: the lightning gathered at a point
-        if (still) return floatArrayOf(4.2f, 0.9f, 186f, 62f, 0.2f, 100f)
+        if (still) return floatArrayOf(4.2f, 0.9f, 186f, 62f, 0.2f, 100f).guest()
         val since = t - lastTap
         val pull = if (t - eggAt in 0f..EGG_LEN) 0f else (since / 0.15f).coerceIn(0f, 1f) * (1f - ((since - 1.1f) / 0.9f).coerceIn(0f, 1f))
-        return floatArrayOf(t, pull, x0, y0, heatNow, t - eggAt)
+        return floatArrayOf(t, pull, x0, y0, heatNow, t - eggAt) + ToyGuest.env(this, t)
     }
     override fun moving(t: Float) = t - lastTap < 3f || t - eggAt < EGG_LEN
 
     override fun tap(context: Context, x: Float, y: Float) = tapWith(context, x, y, floatArrayOf())
 
     override fun tapWith(context: Context, x: Float, y: Float, extra: FloatArray) {
+        ToyGuest.touch(context, this)
         val t = now()
         if (t - eggAt < EGG_LEN) return
         val gap = t - lastTap
@@ -244,6 +279,7 @@ object PlasmaDef : InkDef("plasma", 260f, 260f, PlasmaWidget::class.java, 1820, 
         if (if (extra.isNotEmpty()) heatNow >= 0.95f else wasHot) {
             eggAt = t
             heatNow = 0f
+            ToyGuest.homeIn(context, key, BREAK + 1.3f)
             val app = context.applicationContext
             WidgetSpot.of(app, key)?.let { spot ->
                 android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ ScreenFx.show(app, kind = "plasma") { PlasmaStorm(spot) } }, (BREAK * 1000 - 60).toLong())
@@ -257,6 +293,12 @@ object PlasmaDef : InkDef("plasma", 260f, 260f, PlasmaWidget::class.java, 1820, 
         val r = Random(System.nanoTime())
         var at = 0f
         InkWidgets.buzz(context, List(9) { at += 0.02f + r.nextFloat() * 0.05f; Triple(at, 4L + r.nextInt(5), 60 + r.nextInt(130)) })
+    }
+
+    override fun guestSamples(): List<Pair<String, FloatArray>> {
+        fun e(t: Float, q: Float = 0f, x: Float = 190f, y: Float = 70f, heat: Float = 0f, et: Float = 100f, gt: Float = 100f, go: Float = -1f) = floatArrayOf(t, q, x, y, heat, et).guest(gt, go)
+        return listOf("появляется" to e(3f, gt = 0.15f), "парит" to e(4f), "парит" to e(6.2f), "палец" to e(5f, 1f), "палец" to e(5.4f, 1f, 70f, 170f), "отпускает" to e(7f, 0.3f, 190f, 100f), "раскалён" to e(8f, 0.6f, heat = 1.2f),
+            "накал" to e(8.3f, et = 0.3f), "вылет" to e(8.5f, et = 0.5f), "вылет" to e(8.8f, et = 0.8f), "вылет" to e(9.2f, et = 1.2f), "уходит" to e(5f, go = 0.5f))
     }
 
     override fun samples(context: Context): List<Pair<String, FloatArray>> {

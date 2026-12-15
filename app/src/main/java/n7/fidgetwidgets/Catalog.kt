@@ -760,6 +760,7 @@ object Catalog {
             picture = { context, _ -> DominoDef.preview(context) },
             document = { context, _, _ -> DominoDef.document(context, WidgetEngine.profile(), homeScreen = false) },
             catchTap = false,
+            visited = true,
             settings = { changed ->
                 add(Ds.switchRow(context, "Вибрация", "Треск костяшек", Toys.haptics(context, "domino")) {
                     Toys.setHaptics(context, "domino", it)
@@ -774,6 +775,7 @@ object Catalog {
             picture = { context, _ -> PlasmaDef.preview(context) },
             document = { context, _, _ -> PlasmaDef.document(context, WidgetEngine.profile(), homeScreen = false) },
             catchTap = false,
+            visited = true,
             settings = { changed ->
                 add(Ds.switchRow(context, "Вибрация", "Сухой треск под пальцем", Toys.haptics(context, "plasma")) {
                     Toys.setHaptics(context, "plasma", it)
@@ -790,7 +792,13 @@ object Catalog {
             picture = { context, _ -> FerroDef.preview(context) },
             document = { context, _, _ -> FerroDef.document(context, WidgetEngine.profile(), homeScreen = false) },
             catchTap = false,
+            visited = true,
             settings = { changed ->
+                add(Ds.switchRow(context, "От наклона телефона", "Масло перетекает на нижнюю сторону, от тряски идут кольца. Виджет тогда рисует само приложение: остаются тапы, вести пальцем нельзя, работает фоновая служба", n7.fidgetwidgets.toys.Tilt.on(context, "ferro")) {
+                    n7.fidgetwidgets.toys.Tilt.set(context, FerroDef, it)
+                    changed()
+                })
+                add(Ds.divider(context), top = 14, height = 1)
                 add(Ds.switchRow(context, "Вибрация", "Толчок и затихающая волна", Toys.haptics(context, "ferro")) {
                     Toys.setHaptics(context, "ferro", it)
                     changed()
@@ -804,6 +812,7 @@ object Catalog {
             picture = { context, _ -> NewtonDef.preview(context) },
             document = { context, _, _ -> NewtonDef.document(context, WidgetEngine.profile(), homeScreen = false) },
             catchTap = false,
+            visited = true,
             settings = { changed ->
                 add(Ds.switchRow(context, "Вибрация", "Щелчок на каждый удар шаров", Toys.haptics(context, "newton")) {
                     Toys.setHaptics(context, "newton", it)
@@ -818,7 +827,13 @@ object Catalog {
             picture = { context, _ -> JellyDef.preview(context) },
             document = { context, _, _ -> JellyDef.document(context, WidgetEngine.profile(), homeScreen = false) },
             catchTap = false,
+            visited = true,
             settings = { changed ->
+                add(Ds.switchRow(context, "От наклона телефона", "Желе качается и трясётся вместе с телефоном. Виджет тогда рисует само приложение: остаются тапы, вести пальцем нельзя, работает фоновая служба", n7.fidgetwidgets.toys.Tilt.on(context, "jelly")) {
+                    n7.fidgetwidgets.toys.Tilt.set(context, JellyDef, it)
+                    changed()
+                })
+                add(Ds.divider(context), top = 14, height = 1)
                 add(Ds.switchRow(context, "Вибрация", "Мягкая дрожь", Toys.haptics(context, "jelly")) {
                     Toys.setHaptics(context, "jelly", it)
                     changed()

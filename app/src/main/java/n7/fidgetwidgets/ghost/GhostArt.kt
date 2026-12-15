@@ -53,6 +53,10 @@ object GhostArt {
     const val HOLO = 7
     const val NEON = 8
     const val NEG = 9
+    /** Of the toys' own materials, for his visits there (toys/ToyGuest.kt, 15.12.2026): the cradle's chrome, the magnetic oil, the dominoes' plastic. */
+    const val CHROME = 10
+    const val OIL = 11
+    const val PLASTIC = 12
 
     private val cache = HashMap<Int, Look>()
 
@@ -72,6 +76,9 @@ object GhostArt {
         HOLO -> Look(listOf(slices(body(::holoBody))), listOf(List(4) { k -> bar(k, 1f) { cv, w, h -> holoBar(cv, w, h, k) } }))
         NEON -> Look(listOf(slices(body(::neonBody))), listOf(List(4) { k -> bar(k, 1f) { cv, w, h -> neonBar(cv, w, h) } }))
         NEG -> Look(listOf(slices(body(::negBody))), listOf(List(4) { k -> bar(k, 1f) { cv, w, h -> negBar(cv, w, h) } }))
+        CHROME -> Look(listOf(slices(body { mirrorBody(it, 1f) })), listOf(List(4) { k -> bar(k, 1.2f) { cv, w, h -> mirrorBar(cv, w, h, 1f) } }))
+        OIL -> Look(listOf(slices(body { mirrorBody(it, 0.62f) })), listOf(List(4) { k -> bar(k, 1.2f) { cv, w, h -> mirrorBar(cv, w, h, 0.62f) } }))
+        PLASTIC -> Look(listOf(slices(body(::plasticBody))), listOf(List(4) { k -> bar(k, 1.15f) { cv, w, h -> plasticBar(cv, w, h) } }))
         GLOSS -> Look(listOf(slices(body(::glossBody))), listOf(List(4) { k -> bar(k, 1.15f) { cv, w, h -> glossBar(cv, w, h) } }))
         else -> Look(listOf(slices(body(::linesBody))), listOf(List(4) { k -> bar(k, 1f) { cv, w, h -> linesBar(cv, w, h) } }))
     }
@@ -309,6 +316,66 @@ object GhostArt {
         cv.drawRoundRect(r, h / 2f, h / 2f, paint().apply { color = GLOSS_MID; setShadowLayer(2.5f * SC, 1.6f * SC, 2.8f * SC, 0x66000000) })
         cv.drawRoundRect(r, h / 2f, h / 2f, paint().apply { shader = LinearGradient(0f, 0f, 0f, h, intArrayOf(GLOSS_LIT, GLOSS_MID, GLOSS_DARK), floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP) })
         cv.drawRoundRect(RectF(h * 0.4f, h * 0.14f, w * 0.55f, h * 0.38f), h * 0.12f, h * 0.12f, paint().apply { color = 0x99FFFFFF.toInt() })
+    }
+
+    // ---- a mirror: what the ray-traced balls show (docs/mockups/new5/sprites.py): a bright window above, a violet wall on the
+    // left, a pink one on the right, a dark room between. [lit]: 1 = chrome, less = black oil
+
+    private fun lit(c: Int, k: Float) = Color.argb(Color.alpha(c), (Color.red(c) * k).toInt(), (Color.green(c) * k).toInt(), (Color.blue(c) * k).toInt())
+
+    private fun mirrorBody(cv: Canvas, lit: Float) {
+        val p = bodyPath()
+        val dark = if (lit > 0.9f) intArrayOf(0xFF55555F.toInt(), 0xFF33333B.toInt(), 0xFF43434D.toInt(), 0xFF2A2533.toInt()) else intArrayOf(0xFF2E2E36.toInt(), 0xFF121217.toInt(), 0xFF1B1B22.toInt(), 0xFF0C0A10.toInt())
+        cv.drawPath(p, paint().apply { shader = LinearGradient(0f, PAD, 0f, PAD + HB * U, dark, floatArrayOf(0f, 0.5f, 0.6f, 1f), Shader.TileMode.CLAMP) })
+        cv.save(); cv.clipPath(p)
+        val soft = BlurMaskFilter(2.6f, BlurMaskFilter.Blur.NORMAL)
+        // the walls, bent along the sides
+        cv.drawOval(RectF(PAD - U * 0.22f, PAD + U * 0.62f, PAD + U * 0.36f, PAD + U * 1.62f), paint().apply { color = lit(0xFFB268F5.toInt(), lit); maskFilter = soft })
+        cv.drawOval(RectF(PAD + U * 1.66f, PAD + U * 0.62f, PAD + U * 2.22f, PAD + U * 1.62f), paint().apply { color = lit(0xFFF07AAE.toInt(), lit); maskFilter = soft })
+        // the window in the dome
+        val win = Path().apply {
+            moveTo(PAD + U * 0.42f, PAD + U * 0.38f)
+            quadTo(PAD + U, PAD - U * 0.14f, PAD + U * 1.58f, PAD + U * 0.38f)
+            quadTo(PAD + U * 1.42f, PAD + U * 0.42f, PAD + U * 1.38f, PAD + U * 0.6f)
+            quadTo(PAD + U, PAD + U * 0.68f, PAD + U * 0.62f, PAD + U * 0.6f)
+            quadTo(PAD + U * 0.58f, PAD + U * 0.42f, PAD + U * 0.42f, PAD + U * 0.38f); close()
+        }
+        cv.drawPath(win, paint().apply { color = lit(0xFFFFFFFF.toInt(), 0.35f + lit * 0.65f); maskFilter = BlurMaskFilter(1.2f, BlurMaskFilter.Blur.NORMAL) })
+        // the floor
+        cv.drawOval(RectF(PAD + U * 0.4f, PAD + U * 1.5f, PAD + U * 1.6f, PAD + U * 1.95f), paint().apply { color = lit(0xFF6A5086.toInt(), lit); maskFilter = BlurMaskFilter(4f, BlurMaskFilter.Blur.NORMAL) })
+        cv.restore()
+        cv.drawPath(p, paint().apply { style = Paint.Style.STROKE; strokeWidth = 1.4f; color = lit(0xB0C9C2DC.toInt(), lit) })
+    }
+
+    private fun mirrorBar(cv: Canvas, w: Float, h: Float, lit: Float) {
+        val r = RectF(0f, 0f, w, h)
+        cv.drawRoundRect(r, h / 2f, h / 2f, paint().apply { shader = LinearGradient(0f, 0f, 0f, h, intArrayOf(lit(0xFFF4F4FA.toInt(), lit), lit(0xFF5A5A66.toInt(), lit), lit(0xFF2A2533.toInt(), lit)), floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP) })
+        cv.save(); cv.clipRect(r)
+        cv.drawRoundRect(RectF(0f, 0f, h, h), h / 2f, h / 2f, paint().apply { color = lit(0xC0B268F5.toInt(), lit) })
+        cv.drawRoundRect(RectF(w - h, 0f, w, h), h / 2f, h / 2f, paint().apply { color = lit(0xC0F07AAE.toInt(), lit) })
+        cv.restore()
+        cv.drawRoundRect(RectF(h * 0.9f, h * 0.12f, w - h * 0.9f, h * 0.3f), h * 0.1f, h * 0.1f, paint().apply { color = lit(0xD0FFFFFF.toInt(), lit) })
+    }
+
+    // ---- glossy ultraviolet plastic, as the dominoes
+
+    private fun plasticBody(cv: Canvas) {
+        val p = bodyPath()
+        cv.drawPath(p, paint().apply { color = 0xFF7A2BFF.toInt(); setShadowLayer(4f * SC, 2.5f * SC, 4f * SC, 0x73000000) })
+        cv.save(); cv.clipPath(p)
+        cv.drawPath(p, paint().apply { shader = RadialGradient(PAD + U * 0.62f, PAD + U * 0.5f, U * 2.2f, intArrayOf(0xFFC79BFF.toInt(), 0xFF8A3DFF.toInt(), 0xFF4A149E.toInt()), floatArrayOf(0f, 0.42f, 1f), Shader.TileMode.CLAMP) })
+        cv.drawRect(PAD + U * 1.5f, 0f, BODY_W, BODY_H, paint().apply { shader = LinearGradient(PAD + U * 1.5f, 0f, PAD + 2 * U, 0f, 0x00FF5FD0, 0x80FF5FD0.toInt(), Shader.TileMode.CLAMP) })
+        cv.drawOval(RectF(PAD + U * 0.3f, PAD + U * 0.16f, PAD + U * 1.0f, PAD + U * 0.54f), paint().apply { shader = RadialGradient(PAD + U * 0.62f, PAD + U * 0.34f, U * 0.4f, 0xE6FFFFFF.toInt(), 0x00FFFFFF, Shader.TileMode.CLAMP) })
+        cv.drawOval(RectF(PAD + U * 0.46f, PAD + U * 0.25f, PAD + U * 0.66f, PAD + U * 0.36f), paint().apply { color = 0xF7FFFFFF.toInt() })
+        cv.restore()
+        cv.drawPath(p, paint().apply { style = Paint.Style.STROKE; strokeWidth = 0.9f; color = 0x66E6CCFF })
+    }
+
+    private fun plasticBar(cv: Canvas, w: Float, h: Float) {
+        val r = RectF(0f, 0f, w, h)
+        cv.drawRoundRect(r, h / 2f, h / 2f, paint().apply { color = 0xFF7A2BFF.toInt(); setShadowLayer(2.5f * SC, 1.6f * SC, 2.8f * SC, 0x66000000) })
+        cv.drawRoundRect(r, h / 2f, h / 2f, paint().apply { shader = LinearGradient(0f, 0f, 0f, h, intArrayOf(0xFFC79BFF.toInt(), 0xFF8A3DFF.toInt(), 0xFF4A149E.toInt()), floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP) })
+        cv.drawRoundRect(RectF(h * 0.4f, h * 0.14f, w * 0.55f, h * 0.36f), h * 0.11f, h * 0.11f, paint().apply { color = 0xB3FFFFFF.toInt() })
     }
 
     // ---- gold: polished metal, lit from the upper left (the glints that come and go are drawn live by the widget)

@@ -134,6 +134,8 @@ abstract class InkDef(
 
     /** After a tap on the picture: frames while it moves, then the picture at rest. */
     private fun play(context: Context) {
+        // the service draws it already, 25 times a second
+        if (!playsItself(context) && n7.fidgetwidgets.liquid.LiquidService.running) return
         val mine = generation.incrementAndGet()
         thread(name = key) {
             while (generation.get() == mine && moving(now())) {
