@@ -363,7 +363,13 @@ object JellyDef : InkDef("jelly", 260f, 260f, JellyWidget::class.java, 1840, 473
         return busy
     }
 
-    override fun ink(context: Context) = draw(context)
+    private var liveInk: Pair<Boolean, Ink>? = null
+    /** With the phone's tilt it is asked for 25 times a second: made again only when Glitch comes or goes. */
+    override fun ink(context: Context): Ink {
+        if (!live) return draw(context)
+        val guest = ToyGuest.here(context, this)
+        return (liveInk?.takeIf { it.first == guest } ?: (guest to draw(context, guest)).also { liveInk = it }).second
+    }
 
     @Synchronized private fun run(t: Float) {
         val from = if (upTo < 0f || t < upTo || t - upTo > 4f) { springs.still(); t } else upTo

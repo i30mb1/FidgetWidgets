@@ -117,6 +117,8 @@ class Ink {
     }
 
     companion object {
+        /** Pictures drawn so far: every one works its formulas out afresh, each once. */
+        private val FRAMES = java.util.concurrent.atomic.AtomicInteger()
         const val SHADOW = 0x59000000
         const val GLINT = 0xF2FFFFFF.toInt()
 
@@ -229,45 +231,46 @@ class Ink {
     /** Onto a bitmap, with the numbers worked out from [env]. */
     fun toCanvas(cv: Canvas, env: FloatArray, regular: Typeface?, light: Typeface?) {
         var skip = 0
+        val frame = FRAMES.incrementAndGet()
         for (op in ops) {
             if (skip > 0) {
                 when (op) { is Push, is Gate, is Only, is Pick -> skip++; Pop -> skip--; else -> {} }
                 continue
             }
             when (op) {
-                is Circle -> { val r = op.r.eval(env); if (r > 0f) { fill(op.color); cv.drawCircle(op.x.eval(env), op.y.eval(env), r, paint) } }
-                is Ring -> { val r = op.r.eval(env); if (r > 0f) { stroke(op.color, op.width); cv.drawCircle(op.x.eval(env), op.y.eval(env), r, paint) } }
-                is Line -> { stroke(op.color, op.width); cv.drawLine(op.x1.eval(env), op.y1.eval(env), op.x2.eval(env), op.y2.eval(env), paint) }
+                is Circle -> { val r = op.r.eval(env, frame); if (r > 0f) { fill(op.color); cv.drawCircle(op.x.eval(env, frame), op.y.eval(env, frame), r, paint) } }
+                is Ring -> { val r = op.r.eval(env, frame); if (r > 0f) { stroke(op.color, op.width); cv.drawCircle(op.x.eval(env, frame), op.y.eval(env, frame), r, paint) } }
+                is Line -> { stroke(op.color, op.width); cv.drawLine(op.x1.eval(env, frame), op.y1.eval(env, frame), op.x2.eval(env, frame), op.y2.eval(env, frame), paint) }
                 is Box -> {
                     fill(op.color)
-                    val x = op.x.eval(env)
-                    val y = op.y.eval(env)
-                    rect.set(x, y, x + op.w.eval(env), y + op.h.eval(env))
+                    val x = op.x.eval(env, frame)
+                    val y = op.y.eval(env, frame)
+                    rect.set(x, y, x + op.w.eval(env, frame), y + op.h.eval(env, frame))
                     cv.drawRoundRect(rect, op.radius, op.radius, paint)
                 }
                 is Words -> text(cv, op.text, op.x, op.y, op.size, op.color, op.anchor, if (op.bold) Typeface.create(regular, Typeface.BOLD) else regular)
                 is Number -> {
-                    val raw = op.value.eval(env).coerceAtLeast(0f)
+                    val raw = op.value.eval(env, frame).coerceAtLeast(0f)
                     val s = if (op.after > 0) {
                         val whole = raw.toInt().toString().let { if (op.pad) it.padStart(op.digits, '0') else it }
                         whole + "." + ((raw - raw.toInt()) * Math.pow(10.0, op.after.toDouble())).toInt().toString().padStart(op.after, '0')
                     } else { val v = raw.toInt(); if (op.pad) v.toString().padStart(op.digits, '0') else v.toString() }
-                    text(cv, s, op.x.eval(env), op.y.eval(env), op.size, op.color, op.anchor, if (op.weight > 400) regular else light)
+                    text(cv, s, op.x.eval(env, frame), op.y.eval(env, frame), op.size, op.color, op.anchor, if (op.weight > 400) regular else light)
                 }
                 is Push -> {
                     cv.save()
-                    cv.translate(op.tx.eval(env), op.ty.eval(env))
-                    if (op.deg != null) cv.rotate(op.deg.eval(env))
-                    cv.scale(op.sx.eval(env), op.sy.eval(env))
+                    cv.translate(op.tx.eval(env, frame), op.ty.eval(env, frame))
+                    if (op.deg != null) cv.rotate(op.deg.eval(env, frame))
+                    cv.scale(op.sx.eval(env, frame), op.sy.eval(env, frame))
                 }
-                is Skew -> cv.skew(0f, op.ky.eval(env))
+                is Skew -> cv.skew(0f, op.ky.eval(env, frame))
                 // as in the document: an open gate also scales what it holds by its value (things grow in, not just appear)
-                is Gate -> { val g = op.on.eval(env); if (g < 0.01f) skip = 1 else { cv.save(); if (g != 1f) cv.scale(g, g, op.px, op.py) } }
-                is Only -> if (op.on.eval(env) < 0.5f) skip = 1 else cv.save()
-                is Pick -> if (kotlin.math.abs(op.value.eval(env) - op.n) >= 0.5f) skip = 1 else cv.save()
+                is Gate -> { val g = op.on.eval(env, frame); if (g < 0.01f) skip = 1 else { cv.save(); if (g != 1f) cv.scale(g, g, op.px, op.py) } }
+                is Only -> if (op.on.eval(env, frame) < 0.5f) skip = 1 else cv.save()
+                is Pick -> if (kotlin.math.abs(op.value.eval(env, frame) - op.n) >= 0.5f) skip = 1 else cv.save()
                 Pop -> cv.restore()
                 is Image -> {
-                    val a = op.alpha?.eval(env)?.coerceIn(0f, 1f) ?: 1f
+                    val a = op.alpha?.eval(env, frame)?.coerceIn(0f, 1f) ?: 1f
                     if (a > 0.004f) { imagePaint.alpha = (a * 255).toInt(); rect.set(op.x, op.y, op.x + op.w, op.y + op.h); cv.drawBitmap(op.bmp, null, rect, imagePaint); imagePaint.alpha = 255 }
                 }
             }

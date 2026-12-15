@@ -272,7 +272,13 @@ object FerroDef : InkDef("ferro", 260f, 260f, FerroWidget::class.java, 1860, 474
     }
     private var shaken = -100f
 
-    override fun ink(context: Context) = draw(context, tilts = live)
+    private var liveInk: Pair<Boolean, Ink>? = null
+    /** With the phone's tilt it is asked for 25 times a second: made again only when Glitch comes or goes. */
+    override fun ink(context: Context): Ink {
+        if (!live) return draw(context)
+        val guest = ToyGuest.here(context, this)
+        return (liveInk?.takeIf { it.first == guest } ?: (guest to draw(context, guest, tilts = true)).also { liveInk = it }).second
+    }
     override fun env(context: Context, t: Float): FloatArray {
         // the gallery's picture: the spikes up
         if (still) return floatArrayOf(1f, 0.95f, 122f, 168f, 100f, 100f).guest() + floatArrayOf(0f, 0f)
@@ -319,7 +325,7 @@ object FerroDef : InkDef("ferro", 260f, 260f, FerroWidget::class.java, 1860, 474
     }
 
     override fun samples(context: Context): List<Pair<String, FloatArray>> {
-        fun e(q: Float = 0f, x: Float = 130f, y: Float = 165f, since: Float = 100f, et: Float = 100f) = floatArrayOf(2f, q, x, y, since, et)
+        fun e(q: Float = 0f, x: Float = 130f, y: Float = 165f, since: Float = 100f, et: Float = 100f) = floatArrayOf(2f, q, x, y, since, et).guest() + floatArrayOf(0f, 0f)
         val out = arrayListOf("покой" to e(), "палец" to e(1f), "палец слева" to e(1f, 70f, 150f), "кольцо" to e(0.2f, since = 0.3f), "кольцо" to e(0f, since = 0.5f))
         for (x in listOf(0.7f, 1.2f, 1.8f, 3.3f, 3.6f)) out += "яйцо $x" to e(et = x)
         return out

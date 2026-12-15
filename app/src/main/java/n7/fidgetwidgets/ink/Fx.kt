@@ -19,6 +19,9 @@ import java.util.IdentityHashMap
  * both variants of the widget look the same and nothing is written twice.
  */
 sealed class X {
+    /** Its value in the last picture drawn and that picture's number ([eval]). */
+    @JvmField internal var memo = 0L
+
     operator fun plus(o: X): X = Bin(ADD, this, o)
     operator fun plus(o: Float): X = if (o == 0f) this else Bin(ADD, this, K(o))
     operator fun minus(o: X): X = Bin(SUB, this, o)
@@ -117,18 +120,24 @@ object Env {
 object Strict { @Volatile var on = false }
 
 /** Works an [X] out in the app, for the classic picture. */
-fun X.eval(env: FloatArray): Float {
-    val r = eval0(env)
+fun X.eval(env: FloatArray, frame: Int = 0): Float {
+    if (this is K) return v
+    if (this is V) return env[slot]
+    // one picture = one [frame] number: a formula many places share is worked out once in it, as the document does
+    // (the number and its frame in one Long, so another thread drawing the same formula never leaves half of it)
+    if (frame != 0) { val m = memo; if ((m ushr 32).toInt() == frame) return Float.fromBits(m.toInt()) }
+    val r = eval0(env, frame)
+    if (frame != 0) memo = (frame.toLong() shl 32) or (r.toRawBits().toLong() and 0xFFFFFFFFL)
     if (Strict.on && (r.isNaN() || r.isInfinite())) error("a formula gives $r")
     return r
 }
 
-private fun X.eval0(env: FloatArray): Float = when (this) {
+private fun X.eval0(env: FloatArray, frame: Int): Float = when (this) {
     is K -> v
     is V -> env[slot]
-    is Clamp -> a.eval(env).coerceIn(lo, hi)
+    is Clamp -> a.eval(env, frame).coerceIn(lo, hi)
     is Un -> {
-        val x = a.eval(env)
+        val x = a.eval(env, frame)
         when (op) {
             X.SIN -> kotlin.math.sin(x)
             X.COS -> kotlin.math.cos(x)
@@ -137,8 +146,8 @@ private fun X.eval0(env: FloatArray): Float = when (this) {
         }
     }
     is Bin -> {
-        val x = a.eval(env)
-        val y = b.eval(env)
+        val x = a.eval(env, frame)
+        val y = b.eval(env, frame)
         when (op) {
             X.ADD -> x + y
             X.SUB -> x - y

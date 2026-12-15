@@ -240,6 +240,8 @@ class LiquidService : Service(), SensorEventListener {
                 fpsMark = now
             }
             if (moved() || busy) stillSince = now
+            // something began to move by itself (Glitch came, sand was dug): full speed again
+            if (idle && busy) { idle = false; listen(SensorManager.SENSOR_DELAY_GAME) }
             if (!idle && now - stillSince >= STILL_MS) {
                 idle = true
                 Log.i(TAG, "idle: the phone lies still, nothing moves")
