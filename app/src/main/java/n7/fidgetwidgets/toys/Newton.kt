@@ -201,6 +201,9 @@ object NewtonDef : InkDef("newton", 260f, 260f, NewtonWidget::class.java, 1800, 
         }
     }
 
+    /** The document that sleeps counts its time from when it was opened: a fresh one every night keeps that small ([InkDoc.build]). */
+    override val daily = true
+
     override fun document(context: Context, profile: Profile, homeScreen: Boolean): ByteArray = InkDoc.build(
         profile.withEncodedImages(), w, h, "Newton", SLOTS, draw(context), BG, if (homeScreen) touchActionId() else null,
         update = {
@@ -225,6 +228,7 @@ object NewtonDef : InkDef("newton", 260f, 260f, NewtonWidget::class.java, 1800, 
         },
         values = { arrayOf(clock, stored(clock - v(PH) + back), v(AMP), v(N), v(DIR), stored(clock - v(EGG) + SHIFT + back)) + with(ToyGuest) { times(BORN) } },
         extra = intArrayOf(EGGS), fps = 45,
+        busy = if (ToyGuest.here(context, this)) null else { { max(step(v(AMP) - 0.12f), v(EGGS)) } },
     )
 
     // ---- the app's copy: the clicks on the home screen, and the picture on older phones

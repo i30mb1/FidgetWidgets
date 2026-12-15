@@ -274,6 +274,9 @@ object DominoDef : InkDef("domino", 520f, 260f, DominoWidget::class.java, 1880, 
 
     // ------------------------------------------------------------------ the document
 
+    /** The document that sleeps counts its time from when it was opened: a fresh one every night keeps that small ([InkDoc.build]). */
+    override val daily = true
+
     override fun document(context: Context, profile: Profile, homeScreen: Boolean): ByteArray = build(context, profile, homeScreen, ToyGuest.here(context, this))
 
     private fun build(context: Context, profile: Profile, homeScreen: Boolean, guest: Boolean): ByteArray = InkDoc.build(
@@ -319,6 +322,7 @@ object DominoDef : InkDef("domino", 520f, 260f, DominoWidget::class.java, 1880, 
             arrayOf(clock, age, j, stored((met + next) % 4f), stored(clock - v(EGG) + SHIFT + back), v(MINE)) + with(ToyGuest) { times(BORN) }
         },
         extra = intArrayOf(TOLD), fps = 45,
+        busy = if (guest) null else { { androidx.compose.remote.creation.max(step(v(AT) - (SHIFT - LONG - 0.6f) - clock), step(v(EGG) - (SHIFT - EGG_LEN - 0.2f) - clock)) } },
     )
 
     /** The longest round (pushed at the end): a push counts again after it. */

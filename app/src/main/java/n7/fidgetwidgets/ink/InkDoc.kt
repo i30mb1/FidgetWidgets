@@ -114,12 +114,13 @@ object InkDoc {
     }
 
     /** What the drawing's numbers are made from. */
-    class Values(val c: RemoteComposeContextAndroid, private val state: FloatArray, val clock: RFloat) {
+    class Values(val c: RemoteComposeContextAndroid, private val state: FloatArray, val clock: RFloat, private val sleeps: Boolean = false) {
         fun v(i: Int): RFloat = c.rf(state[i])
         /** 1 on the frame the clock has started again from 0 (see [Memory.wrap]): add `wrap * HOUR` to a "how long ago" on that frame. */
         val wrap: RFloat get() = with(c) { stored(clamp(0f, 1f, (v(CLK) - clock - 1f) * 1000f)) }
         /** For moments shifted with the [BACK] slot (`set(AT, ... - v(BACK))`): add this to a "how long ago"; it covers the two frames until the shift shows. */
-        val back: RFloat get() = with(c) { stored(max(clamp(0f, 1f, (v(CLK) - clock - 1f) * 1000f) * HOUR, v(BACK))) }
+        // (one that sleeps works this out after the memory has moved on, with this frame's numbers: there [BACK] is all of it)
+        val back: RFloat get() = if (sleeps) v(BACK) else with(c) { stored(max(clamp(0f, 1f, (v(CLK) - clock - 1f) * 1000f) * HOUR, v(BACK))) }
         fun stored(x: RFloat): RFloat = c.rf(x.toFloat())
         val year: RFloat get() = c.rf(RemoteContext.FLOAT_YEAR)
         val dayOfYear: RFloat get() = c.rf(RemoteContext.FLOAT_DAY_OF_YEAR)
@@ -136,6 +137,10 @@ object InkDoc {
      * [slots]: how many numbers the widget keeps (beyond the common ones). [update]: sets them,
      * once a frame. [values]: the drawing's [Env]-style inputs, in slot order. [touchAction]: the
      * id the home screen hands back on a tap (with "x;y" in pixels), or null.
+     * [busy]: for a widget that stands still between touches: 1 while anything in it moves. Half a second after the last 1 the
+     * document goes to sleep: no frames at all until a finger wakes it (a document that only stands still costs the home screen a
+     * quarter of a core, 15.12.2026). Nothing in its drawing may then move by the time alone. Its clock is the seconds since the
+     * home screen opened it, in a float: coarse after days, so such a widget is sent again each night ([InkDef.daily]).
      */
     /**
      * Debug self-check only (DocSim): what a document does every frame, to be played without the home screen. [state]: the
@@ -154,16 +159,18 @@ object InkDoc {
     fun build(
         profile: Profile, w0: Float, h0: Float, name: String, slots: Int, ink: Ink, background: Int,
         touchAction: Int?, update: Memory.() -> Unit, values: Values.() -> Array<RFloat>, cover: Boolean = false, extra: IntArray? = null, fps: Int = 60,
+        busy: (Memory.() -> RFloat)? = null,
     ): ByteArray {
-        val total = FIRST + slots
+        val total = FIRST + slots + if (busy != null) 1 else 0
         val ids = FloatArray(total)
-        one(profile, w0, h0, name, total, ink, background, touchAction, update, values, null, ids, cover, extra, fps)
-        return one(profile, w0, h0, name, total, ink, background, touchAction, update, values, ids.copyOf(), ids, cover, extra, fps)
+        one(profile, w0, h0, name, total, ink, background, touchAction, update, values, null, ids, cover, extra, fps, busy)
+        return one(profile, w0, h0, name, total, ink, background, touchAction, update, values, ids.copyOf(), ids, cover, extra, fps, busy)
     }
 
     private fun one(
         profile: Profile, w0: Float, h0: Float, name: String, total: Int, ink: Ink, background: Int,
         touchAction: Int?, update: Memory.() -> Unit, values: Values.() -> Array<RFloat>, known: FloatArray?, state: FloatArray, cover: Boolean, extra: IntArray?, fps: Int,
+        busy: (Memory.() -> RFloat)?,
     ): ByteArray {
         val header = arrayOf(
             RemoteComposeWriter.hTag(Header.DOC_WIDTH, w0.toInt()),
@@ -196,7 +203,8 @@ object InkDoc {
                         val unit = rf(s.toFloat())
                         val originX = rf(((w - s * w0) / 2f).toFloat())
                         val originY = rf(((h - s * h0) / 2f).toFloat())
-                        val clock = n7.fidgetwidgets.engine.DocClock.clock(this@RemoteComposeContextAndroid)
+                        // the hour's clock asks for a frame always, even read by nobody who draws; the player's own does not
+                        val clock = if (busy != null) rf(RemoteContext.FLOAT_ANIMATION_TIME) else n7.fidgetwidgets.engine.DocClock.clock(this@RemoteComposeContextAndroid)
                         val fingerX = rf(Rc.Touch.POSITION_X)
                         val fingerY = rf(Rc.Touch.POSITION_Y)
                         addTouch(0f, Float.NaN, 1f, Rc.Touch.STOP_INSTANTLY, 0f, Rc.Haptic.NO_HAPTICS, null, null, *fingerX.toArray())
@@ -218,8 +226,11 @@ object InkDoc {
                         f[LAST_TAP_AT] = (v(LAST_TAP_AT) + v(TAP) * (clock - v(LAST_TAP_AT)) - v(BACK)).toArray()
                         f[T1] = v(TAP).toArray()
                         f[CLK] = clock.toArray()
-                        f[BACK] = (clamp(0f, 1f, (v(CLK) - clock - 1f) * 1000f) * HOUR).toArray()
-                        Memory(this@RemoteComposeContextAndroid, state, clock, f).update()
+                        f[BACK] = (clamp(0f, 1f, (v(CLK) - clock - 1f) * 1000f) * (if (busy != null) v(CLK) - clock else rf(HOUR))).toArray()
+                        val memo = Memory(this@RemoteComposeContextAndroid, state, clock, f)
+                        memo.update()
+                        val busyAt = total - 1
+                        if (busy != null) f[busyAt] = with(memo) { v(busyAt) + rf(busy().toFloat()) * (clock - v(busyAt)) - v(BACK) }.toArray()
                         if (known != null) capture?.invoke(Captured(state.copyOf(), f.map { it?.copyOf() }, clock.toArray(), unit.toArray(), originX.toArray(), originY.toArray()))
                         val long = f.withIndex().filter { (it.value?.size ?: 99) > 32 }.map { "${it.index}:${it.value?.size}" }
                         check(long.isEmpty()) { "formulas too long: $long" }
@@ -235,14 +246,27 @@ object InkDoc {
                                     "keep only what must be remembered between frames, work the rest out beside the memory (CLAUDE.md)"
                             }
                         }
-                        @Suppress("UNCHECKED_CAST")
-                        particlesLoop(memory, null, f as Array<FloatArray>) {
+                        fun draw() {
                             translate(((w - s * w0) / 2f).toFloat(), ((h - s * h0) / 2f).toFloat())
                             scale(s.toFloat(), s.toFloat())
-                            val vars = Values(this@RemoteComposeContextAndroid, state, clock).values()
+                            val vars = Values(this@RemoteComposeContextAndroid, state, clock, sleeps = busy != null).values()
                             val fx = DocFx(this@RemoteComposeContextAndroid, vars)
                             ink.toDoc(this@RemoteComposeContextAndroid, fx)
                             android.util.Log.i("InkDoc", "$name: ${fx.count} drawing formulas")
+                        }
+                        @Suppress("UNCHECKED_CAST")
+                        if (busy == null) particlesLoop(memory, null, f as Array<FloatArray>) { draw() }
+                        else {
+                            // awake: just begun, touched, or busy a moment ago. Asleep the memory stands, nobody asks for the next
+                            // frame, and the last one stays on the screen; the finger has the player paint, and that wakes it
+                            // (EVTC: the touch was noticed last frame, its moment is written only in this one)
+                            val touched = rf(max(clamp(0f, 1f, abs(evt - v(LAST_EVT)) * 100000f), v(EVTC)).toFloat())
+                            val lately = rf(clamp(0f, 1f, (max(v(busyAt) + 0.5f, v(EVT_AT) + 1.5f) - clock) * 1000000f).toFloat())
+                            val awake = rf(max(max(touched, lately), clamp(0f, 1f, v(WARM) * -1f + 9.5f)).toFloat())
+                            conditionalOperations(androidx.compose.remote.core.operations.ConditionalOperations.TYPE_GT, awake.toFloat(), 0.5f)
+                            particlesLoop(memory, null, f as Array<FloatArray>) {}
+                            endConditionalOperations()
+                            draw()
                         }
                     }
                 }

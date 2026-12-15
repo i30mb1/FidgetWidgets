@@ -263,6 +263,9 @@ object JellyDef : InkDef("jelly", 260f, 260f, JellyWidget::class.java, 1840, 473
 
     override val wrap: Int = n7.fidgetwidgets.R.layout.widget_gesture
 
+    /** The document that sleeps counts its time from when it was opened: a fresh one every night keeps that small ([InkDoc.build]). */
+    override val daily = true
+
     override fun document(context: Context, profile: Profile, homeScreen: Boolean): ByteArray {
         val guest = ToyGuest.here(context, this)
         // a new document starts with the colour the last one had
@@ -318,6 +321,7 @@ object JellyDef : InkDef("jelly", 260f, 260f, JellyWidget::class.java, 1840, 473
         },
         values = { arrayOf(clock, v(LEAN), v(SQ), v(LAG), v(COL), stored(clock - v(EGG) + SHIFT + back)) + with(ToyGuest) { times(BORN) } },
         extra = intArrayOf(EGGS), fps = 45,
+        busy = if (guest) null else { { max(step(c.rf((abs(v(LEAN)) + abs(v(SQ)) + abs(v(LAG)) + (abs(v(VL)) + abs(v(VS))) * 0.05f).toFloat()) - 0.004f), v(EGGS)) } },
     )
 
     // ---- the app's copy: the springs are worked out here frame by frame for the picture on older phones

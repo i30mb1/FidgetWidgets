@@ -52,6 +52,9 @@ object FerroDef : InkDef("ferro", 260f, 260f, FerroWidget::class.java, 1860, 474
     private const val BG = 0xFF141416.toInt()
     const val EGG_LEN = 4.8f
     private const val NEED = 8
+    /** So long after a tap the oil breathes, and so long it takes to come to rest. */
+    private const val LIVES = 8f
+    private const val FADES = 2.5f
     private const val GAP = 1.0f
     private const val FALL = 3.15f       // when the ball is back in the pool
 
@@ -117,7 +120,9 @@ object FerroDef : InkDef("ferro", 260f, 260f, FerroWidget::class.java, 1860, 474
         val ringH = clamp01(1f - ringAt * 0.85f) * step(ringAt) * (step(splash) * egg * 0.55f + 0.62f)
         val midX = lerp(fx, k(CX), step(splash) * egg) - CX
         val midY = (lerp(fy, k(CY), step(splash) * egg) - CY) * (1f / FLAT)
-        val breath = sin(t * 1.25f) * 0.03f + 0.15f
+        // it breathes for a while after a touch, then comes to rest (and the document sleeps)
+        val alive = if (guest) k(1f) else n7.fidgetwidgets.ink.max(clamp01((LIVES + FADES - since) * (1f / FADES)), clamp01(q * 4f))
+        val breath = sin(t * 1.25f) * 0.03f * alive + 0.15f
         val p = a("spike")
         for ((i, s) in SPOTS.withIndex()) {
             val (x, y) = s
@@ -131,7 +136,7 @@ object FerroDef : InkDef("ferro", 260f, 260f, FerroWidget::class.java, 1860, 474
             // under the finger: a hill of spikes, the highest right there
             val near = clamp01(1f - d2 * (1f / (66f * 66f)))
             val wave = clamp01(1f - n7.fidgetwidgets.ink.abs(d - ringR) * (1f / 24f))
-            val rest = breath * (0.5f + rim * 0.9f) + sin(t * 1.9f + (x * 0.045f + y * 0.03f)) * (0.05f * rim)
+            val rest = breath * (0.5f + rim * 0.9f) + sin(t * 1.9f + (x * 0.045f + y * 0.03f)) * (0.05f * rim) * alive
             val tall = (rest + near * near * q * (0.55f + rim * 0.4f) + wave * wave * ringH * (0.45f + rim * 0.5f)) * calm
             // taller ones are a little thinner; those further out lean out, as the field does
             // (the phone tilted: the whole field leans and runs to the lower side)
@@ -201,6 +206,9 @@ object FerroDef : InkDef("ferro", 260f, 260f, FerroWidget::class.java, 1860, 474
 
     override val wrap: Int = n7.fidgetwidgets.R.layout.widget_gesture
 
+    /** The document that sleeps counts its time from when it was opened: a fresh one every night keeps that small ([InkDoc.build]). */
+    override val daily = true
+
     override fun document(context: Context, profile: Profile, homeScreen: Boolean): ByteArray = InkDoc.build(
         profile.withEncodedImages(), w, h, "Ferro", SLOTS, draw(context), BG, if (homeScreen) touchActionId() else null,
         update = {
@@ -224,6 +232,7 @@ object FerroDef : InkDef("ferro", 260f, 260f, FerroWidget::class.java, 1860, 474
         },
         values = { arrayOf(clock, v(Q), v(FX), v(FY), stored(clock - v(AT) + SHIFT + back), stored(clock - v(EGG) + SHIFT + back)) + with(ToyGuest) { times(BORN) } },
         extra = intArrayOf(EGGS), fps = 30,
+        busy = if (ToyGuest.here(context, this)) null else { { androidx.compose.remote.creation.max(androidx.compose.remote.creation.max(step(v(Q) - 0.003f), step(v(AT) - (SHIFT - LIVES - FADES) - clock)), v(EGGS)) } },
     )
 
     // ---- the app's copy
