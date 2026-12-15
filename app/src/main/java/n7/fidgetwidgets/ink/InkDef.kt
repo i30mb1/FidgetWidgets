@@ -110,7 +110,7 @@ abstract class InkDef(
         val bitmap = picture(context, scale)
         val zones = if (Build.VERSION.SDK_INT >= 31) try { tapZones(context) } catch (t: Throwable) { Log.e("InkDef", "$key: tap zones failed", t); null } else null
         if (zones != null && InkWidgets.pushZones(context, provider, key, bitmap, zones, w, h, requestBase + 20)) return
-        InkWidgets.pushPicture(context, provider, bitmap, requestBase)
+        InkWidgets.pushPicture(context, provider, bitmap, requestBase, card = wrap == n7.fidgetwidgets.R.layout.widget_gesture)
     }
 
     /** From the home screen: pixels, turned into drawing units. */

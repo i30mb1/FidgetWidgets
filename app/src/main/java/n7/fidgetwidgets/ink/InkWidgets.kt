@@ -83,9 +83,9 @@ object InkWidgets {
         AppWidgetManager.getInstance(context).updateAppWidget(ComponentName(context, provider), views)
     }
 
-    /** Older phones: the picture, and a tap cell over each sixteenth of it, sent back to [provider]. */
-    fun pushPicture(context: Context, provider: Class<*>, bitmap: Bitmap, requestBase: Int) {
-        val views = RemoteViews(context.packageName, R.layout.widget_crack)
+    /** Older phones: the picture, and a tap cell over each sixteenth of it, sent back to [provider]. [card]: on a card with the border its document has. */
+    fun pushPicture(context: Context, provider: Class<*>, bitmap: Bitmap, requestBase: Int, card: Boolean = false) {
+        val views = RemoteViews(context.packageName, if (card) R.layout.widget_crack_card else R.layout.widget_crack)
         views.setImageViewBitmap(R.id.image, bitmap)
         CELLS.forEachIndexed { index, cell ->
             views.setOnClickPendingIntent(

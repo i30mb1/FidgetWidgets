@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- widget_crack on a card of its own, with the border widget_gesture leaves round a document: a toy looks the same whether
+     the home screen plays its document or the app sends it pictures (older phones, "moves with the phone"). -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_card_bg">
+
+    <include
+        layout="@layout/widget_crack"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_margin="14dp" />
+</FrameLayout>
