@@ -280,7 +280,7 @@ object PlasmaDef : InkDef("plasma", 260f, 260f, PlasmaWidget::class.java, 1820, 
         if (if (extra.isNotEmpty()) heatNow >= 0.95f else wasHot) {
             eggAt = t
             heatNow = 0f
-            ToyGuest.farewell(context, this, BREAK + 1.3f)
+            ToyGuest.farewell(context, this, EGG_LEN + 0.1f)
             val app = context.applicationContext
             WidgetSpot.of(app, key)?.let { spot ->
                 android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ ScreenFx.show(app, kind = "plasma") { PlasmaStorm(spot) } }, (BREAK * 1000 - 60).toLong())

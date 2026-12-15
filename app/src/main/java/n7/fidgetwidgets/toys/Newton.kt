@@ -271,7 +271,7 @@ object NewtonDef : InkDef("newton", 260f, 260f, NewtonWidget::class.java, 1800, 
         else pendingAt = ph + (floor((t - ph) / (PERIOD / 2f)) + 1f) * PERIOD / 2f
         a1 = min(before, MAX - ADD); at = t
         val egg = chain.hit(t) || (eggTold && chain.told(t))
-        if (egg) { a1 = 0f; at = -100f; ToyGuest.farewell(context, this, 3.15f) }
+        if (egg) { a1 = 0f; at = -100f; ToyGuest.farewell(context, this, EGG_LEN + 0.1f) }
         if (!Toys.haptics(context, key)) return
         if (egg) return InkWidgets.buzz(context, listOf(Triple(0f, 12L, 150), Triple(0.46f, 14L, 220), Triple(1.08f, 60L, 255), Triple(1.2f, 20L, 120), Triple(3.7f, 12L, 160)))
         // the clicks to come, each as strong as the swing then

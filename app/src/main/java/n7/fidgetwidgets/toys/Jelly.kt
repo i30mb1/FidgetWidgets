@@ -403,7 +403,7 @@ object JellyDef : InkDef("jelly", 260f, 260f, JellyWidget::class.java, 1840, 473
         springs.vl += (if (x > CX) -1f else 1f) * POKE; springs.vs += 2.6f
         val egg = chain.hit(t) || (eggTold && chain.told(t))
         if (egg) changed = false
-        if (egg) ToyGuest.farewell(context, this, POP + 1.5f)
+        if (egg) ToyGuest.farewell(context, this, EGG_LEN + 0.1f)
         if (!Toys.haptics(context, key)) return
         if (egg) InkWidgets.buzz(context, List(9) { Triple(it * 0.1f, 10L, 40 + it * 16) } + listOf(Triple(POP, 45L, 255), Triple(GATHER, 24L, 190), Triple(GATHER + 0.16f, 14L, 100), Triple(GATHER + 0.32f, 10L, 60)))
         // a soft wobble dying away with the sway

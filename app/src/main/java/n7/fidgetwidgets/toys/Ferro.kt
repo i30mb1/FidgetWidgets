@@ -311,7 +311,7 @@ object FerroDef : InkDef("ferro", 260f, 260f, FerroWidget::class.java, 1860, 474
         x0 = x; y0 = y; lastTap = t
         shaken = -100f
         val egg = chain.hit(t) || (eggTold && chain.told(t))
-        if (egg) ToyGuest.farewell(context, this, FALL + 1.2f)
+        if (egg) ToyGuest.farewell(context, this, EGG_LEN + 0.1f)
         if (!Toys.haptics(context, key)) return
         if (egg) InkWidgets.buzz(context, listOf(Triple(0f, 20L, 160), Triple(0.5f, 30L, 70), Triple(0.65f, 30L, 90), Triple(0.8f, 30L, 110), Triple(1.5f, 12L, 230), Triple(2.2f, 12L, 200), Triple(FALL, 50L, 255), Triple(FALL + 0.15f, 20L, 130), Triple(FALL + 0.3f, 14L, 80)))
         // the ring running out: a purr that fades
