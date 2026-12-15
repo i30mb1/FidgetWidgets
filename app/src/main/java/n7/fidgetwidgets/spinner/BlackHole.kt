@@ -24,7 +24,6 @@ object BlackHole {
     const val POP = PULL + SNAP
     private const val C = 130f
 
-    private const val BG = 0xFF141416.toInt()
     private const val HALO = 0x557A4DFF
     private const val DISC_HOT = 0xFFFF7A1E.toInt()
     private const val DISC_CORE = 0xFFFFD27A.toInt()
@@ -69,7 +68,7 @@ object BlackHole {
     }
 
     /** Under the spinner: the shock ring going out after the collapse. */
-    fun drawUnder(c: RemoteComposeContextAndroid, et: RFloat, on: RFloat) = with(c) {
+    fun drawUnder(c: RemoteComposeContextAndroid, et: RFloat, on: RFloat, bg: Int) = with(c) {
         fun stored(x: RFloat) = rf(x.toFloat())
         val f = stored(clamp(0f, 1f, (et - POP) / 0.55f))
         val live = stored(on * clamp(0f, 1f, (et - POP) * 1000f) * clamp(0f, 1f, (f * -1f + 1f) * 1000f))
@@ -84,7 +83,7 @@ object BlackHole {
         restore()
         save()
         scale(max0(inner).toFloat(), max0(inner).toFloat())
-        painter.setColor(BG).commit()
+        painter.setColor(bg).commit()
         drawCircle(0f, 0f, 1f)
         restore()
         restore()

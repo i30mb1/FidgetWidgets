@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- widget_gesture.xml with the vintage spinner's card colour (spinner/SpinnerSkin.kt). -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_card_bg_vintage">
+
+    <ListView
+        android:id="@+id/gesture_list"
+        android:layout_width="1dp"
+        android:layout_height="1dp"
+        android:divider="@null"
+        android:listSelector="@android:color/transparent"
+        android:scrollbars="none" />
+
+    <FrameLayout
+        android:id="@+id/gesture_content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_margin="14dp" />
+</FrameLayout>

@@ -110,7 +110,7 @@ class AdventCheck : BroadcastReceiver() {
                 val cv = android.graphics.Canvas(sheet)
                 val p = android.graphics.Paint().apply { color = 0xFFFFFF00.toInt(); textSize = 22f }
                 for ((i, t) in times.withIndex()) {
-                    val f = n7.fidgetwidgets.useless.UselessPicture.render(fs, n7.fidgetwidgets.useless.UselessMotion.Model(), 100f + t, t)
+                    val f = n7.fidgetwidgets.useless.UselessPicture.render(fs, n7.fidgetwidgets.useless.UselessMotion.Model(), 100f + t, t, n7.fidgetwidgets.useless.Useless.skin(context))
                     cv.drawBitmap(f, (i % cols * fs).toFloat(), (i / cols * fs).toFloat(), null)
                     cv.drawText("${t}s", (i % cols * fs + 10).toFloat(), (i / cols * fs + fs - 10).toFloat(), p)
                 }
@@ -118,7 +118,7 @@ class AdventCheck : BroadcastReceiver() {
                 val big = android.graphics.Bitmap.createBitmap(1800, 900, android.graphics.Bitmap.Config.ARGB_8888)
                 val bc = android.graphics.Canvas(big)
                 for ((i, t) in floatArrayOf(2.3f, 8.95f).withIndex()) {
-                    val f = n7.fidgetwidgets.useless.UselessPicture.render(1800, n7.fidgetwidgets.useless.UselessMotion.Model(), 100f + t, t)
+                    val f = n7.fidgetwidgets.useless.UselessPicture.render(1800, n7.fidgetwidgets.useless.UselessMotion.Model(), 100f + t, t, n7.fidgetwidgets.useless.Useless.skin(context))
                     bc.save(); bc.translate(i * 900f - 1800f * 0.25f, -1800f * 0.18f); bc.drawBitmap(f, 0f, 0f, null); bc.restore()
                 }
                 java.io.File(context.getExternalFilesDir(null), "useless_guest_big.png").outputStream().use { big.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }

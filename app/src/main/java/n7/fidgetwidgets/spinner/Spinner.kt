@@ -38,6 +38,10 @@ object Spinner {
 
     fun blades(context: Context) = BLADES[prefs(context).getInt("blades", 1).coerceIn(0, BLADES.lastIndex)]
     fun bladesIndex(context: Context) = prefs(context).getInt("blades", 1).coerceIn(0, BLADES.lastIndex)
+    /** Its colours: a place in [SpinnerSkin.ALL]. */
+    fun skinIndex(context: Context) = prefs(context).getInt("skin", 0).coerceIn(0, SpinnerSkin.ALL.lastIndex)
+    fun skin(context: Context) = SpinnerSkin.ALL[skinIndex(context)]
+    fun setSkin(context: Context, index: Int) = prefs(context).edit().putInt("skin", index).apply()
     fun haptics(context: Context) = prefs(context).getBoolean("haptics", true)
     fun setBlades(context: Context, index: Int) = prefs(context).edit().putInt("blades", index).apply()
     fun setHaptics(context: Context, on: Boolean) = prefs(context).edit().putBoolean("haptics", on).apply()

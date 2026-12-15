@@ -194,7 +194,8 @@ class SpinnerWidget : AppWidgetProvider() {
                 try {
                     val blades = Spinner.blades(context)
                     val haptics = Spinner.haptics(context)
-                    val key = "$blades/$haptics/${DocClock.testHour}"
+                    val skin = Spinner.skin(context)
+                    val key = "$blades/$haptics/${skin.name}/${DocClock.testHour}"
                     if (!force && guest == null && rideDoc == key && System.currentTimeMillis() >= rideEnds - 300L) {
                         // He has left the ride's document (blown off or climbed off): it stays, as a new one would stop
                         // a coasting spinner dead.
@@ -203,10 +204,10 @@ class SpinnerWidget : AppWidgetProvider() {
                     }
                     val offset = Spinner.rest(context)
                     val ride = guest?.let { SpinnerScene.Guest(it, Spinner.touchedAt(context, Visits.sinceMs(context)), SpinnerRide.seatAdd(offset, blades)) }
-                    val bytes = SpinnerScene.document(WidgetEngine.profile(), blades, haptics, homeScreen = true, offset = offset, guest = ride)
+                    val bytes = SpinnerScene.document(WidgetEngine.profile(), blades, haptics, homeScreen = true, offset = offset, guest = ride, skin = skin)
                     // Wrapped in a layout with an empty list, so the launcher lets the widget keep
                     // vertical swipes instead of opening the notification shade.
-                    val views = RemoteViews(context.packageName, R.layout.widget_gesture)
+                    val views = RemoteViews(context.packageName, skin.frame)
                     views.removeAllViews(R.id.gesture_content)
                     val document = RemoteViews(RemoteViews.DrawInstructions.Builder(listOf(bytes)).build())
                     // The document's grab action lands here (see TapHapticService).
@@ -242,7 +243,7 @@ class SpinnerWidget : AppWidgetProvider() {
 
         private fun pushBitmap(context: Context, angle: Float, ghost: SpinnerRide.Pose? = null, clock: Float = 0f) {
             val views = RemoteViews(context.packageName, R.layout.widget_classic)
-            views.setImageViewBitmap(R.id.image, SpinnerScene.render(BITMAP, angle, Spinner.blades(context), ghost, clock))
+            views.setImageViewBitmap(R.id.image, SpinnerScene.render(BITMAP, angle, Spinner.blades(context), ghost, clock, Spinner.skin(context)))
             views.setOnClickPendingIntent(
                 R.id.image,
                 PendingIntent.getBroadcast(

@@ -41,7 +41,7 @@ class UselessWidget : AppWidgetProvider() {
             try {
                 while (generation.get() == mine) {
                     val t = now()
-                    push(context, UselessPicture.render(BITMAP, model, t))
+                    push(context, UselessPicture.render(BITMAP, model, t, skin = Useless.skin(context)))
                     if (!model.moving(t)) break
                     Thread.sleep(FRAME_MS)
                 }
@@ -81,7 +81,7 @@ class UselessWidget : AppWidgetProvider() {
             guest?.let { visit(context, it) }
             if (WidgetEngine.useRemoteCompose(context) && Build.VERSION.SDK_INT >= 36) {
                 try {
-                    val bytes = UselessScene.document(WidgetEngine.profile(), Useless.haptics(context), homeScreen = true, guest = guest)
+                    val bytes = UselessScene.document(WidgetEngine.profile(), Useless.haptics(context), homeScreen = true, guest = guest, skin = Useless.skin(context))
                     val views = RemoteViews(context.packageName, R.layout.widget_gesture)
                     views.removeAllViews(R.id.gesture_content)
                     val document = RemoteViews(RemoteViews.DrawInstructions.Builder(listOf(bytes)).build())
@@ -100,13 +100,13 @@ class UselessWidget : AppWidgetProvider() {
                     Log.e(TAG, "remote compose variant failed, falling back to classic", t)
                 }
             }
-            if (guest == null) return push(context, UselessPicture.render(BITMAP, model, now()))
+            if (guest == null) return push(context, UselessPicture.render(BITMAP, model, now(), skin = Useless.skin(context)))
             val mine = generation.incrementAndGet()
             val start = now() - guest
             thread(name = "useless-guest") {
                 while (generation.get() == mine) {
                     val t = now()
-                    push(context, UselessPicture.render(BITMAP, model, t, t - start))
+                    push(context, UselessPicture.render(BITMAP, model, t, t - start, Useless.skin(context)))
                     if (t - start > UselessGuest.LEN) break
                     Thread.sleep(FRAME_MS)
                 }
@@ -128,7 +128,7 @@ class UselessWidget : AppWidgetProvider() {
         }
 
         /** The gallery's picture: the machine at rest. */
-        fun preview(size: Int = 480): Bitmap = UselessPicture.render(size, UselessMotion.Model(), 100f)
+        fun preview(context: Context, size: Int = 480): Bitmap = UselessPicture.render(size, UselessMotion.Model(), 100f, skin = Useless.skin(context))
 
         /** The home-screen document says it was tapped; the app follows the same rules and plays the feel. */
         fun touched(context: Context) {
@@ -183,6 +183,10 @@ class UselessWidget : AppWidgetProvider() {
 
 object Useless {
     private fun prefs(context: Context) = context.getSharedPreferences("useless", Context.MODE_PRIVATE)
+    /** The box's colours: a place in [UselessSkin.ALL]. */
+    fun skinIndex(context: Context) = prefs(context).getInt("skin", 0).coerceIn(0, UselessSkin.ALL.lastIndex)
+    fun skin(context: Context) = UselessSkin.ALL[skinIndex(context)]
+    fun setSkin(context: Context, index: Int) = prefs(context).edit().putInt("skin", index).apply()
     fun haptics(context: Context) = prefs(context).getBoolean("haptics", true)
     fun setHaptics(context: Context, value: Boolean) = prefs(context).edit().putBoolean("haptics", value).apply()
 }

@@ -580,10 +580,10 @@ object Catalog {
             sizes = listOf(WidgetSize("2×2", SpinnerWidget::class.java, 1f)),
             picture = { context, _ ->
                 val motion = Spinner.motion(context)
-                SpinnerScene.render(480, 30f + motion.angleAt(motion.age()), Spinner.blades(context))
+                SpinnerScene.render(480, 30f + motion.angleAt(motion.age()), Spinner.blades(context), skin = Spinner.skin(context))
             },
             document = { context, _, _ ->
-                SpinnerScene.document(WidgetEngine.profile(), Spinner.blades(context), Spinner.haptics(context))
+                SpinnerScene.document(WidgetEngine.profile(), Spinner.blades(context), Spinner.haptics(context), skin = Spinner.skin(context))
             },
             // The document takes the finger itself and must not be covered by a tap catcher.
             catchTap = false,
@@ -595,6 +595,11 @@ object Catalog {
                 add(Ds.label(context, "Лопасти"))
                 add(Ds.segmented(context, Spinner.BLADES.map { it.toString() }, Spinner.bladesIndex(context)) {
                     Spinner.setBlades(context, it)
+                    apply()
+                }, top = 8)
+                add(Ds.label(context, "Цвет"), top = 14)
+                add(Ds.segmented(context, n7.fidgetwidgets.spinner.SpinnerSkin.ALL.map { it.name }, Spinner.skinIndex(context)) {
+                    Spinner.setSkin(context, it)
                     apply()
                 }, top = 8)
                 add(Ds.divider(context), top = 14, height = 1)
@@ -831,17 +836,24 @@ object Catalog {
             id = "useless", name = "Бесполезная машина", group = "Антистресс",
             hint = "Включи тумблер. Машина выключит. У неё бывает разное настроение.",
             sizes = listOf(WidgetSize("2×2", UselessWidget::class.java, 1f)),
-            picture = { _, _ -> UselessWidget.preview() },
-            document = { context, _, _ -> UselessScene.document(WidgetEngine.profile(), Useless.haptics(context)) },
+            picture = { context, _ -> UselessWidget.preview(context) },
+            document = { context, _, _ -> UselessScene.document(WidgetEngine.profile(), Useless.haptics(context), skin = Useless.skin(context)) },
             // The document takes the finger itself.
             catchTap = false,
             visited = true,
             settings = { changed ->
+                add(Ds.label(context, "Коробка"))
+                add(Ds.segmented(context, n7.fidgetwidgets.useless.UselessSkin.ALL.map { it.name }, Useless.skinIndex(context)) {
+                    Useless.setSkin(context, it)
+                    UselessWidget.refresh(context)
+                    changed()
+                }, top = 8)
+                add(Ds.divider(context), top = 14, height = 1)
                 add(Ds.switchRow(context, "Вибрация", "Щелчок тумблера, щелчок руки, хлопок крышки", Useless.haptics(context)) {
                     Useless.setHaptics(context, it)
                     UselessWidget.refresh(context)
                     changed()
-                })
+                }, top = 12)
             },
         ),
         CatalogEntry(

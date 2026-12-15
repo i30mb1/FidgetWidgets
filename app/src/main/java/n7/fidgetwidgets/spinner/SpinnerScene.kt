@@ -37,19 +37,7 @@ object SpinnerScene {
     const val SIZE = 260f
     private const val C = SIZE / 2f
 
-    private const val COLOR_BG = 0xFF141416.toInt()
-    private const val COLOR_ARM = 0xFF3A3A3F.toInt()
-    private const val COLOR_WEIGHT = 0xFF404046.toInt()
-    private const val COLOR_WEIGHT_RING = 0xFF56565D.toInt()
-    private const val COLOR_HUB = 0xFF56565D.toInt()
-    private const val COLOR_HUB_RING = 0xFF6A6A72.toInt()
-    private const val COLOR_HOLE = 0xFF242428.toInt()
-
     private const val REACH = 84f
-    private const val ARM_HALF = 10.5f
-    private const val OUTER_R = 31f
-    private const val RING_R = 18.5f
-    private const val HOLE_R = 9.5f
 
     /** Fastest spin, degrees per second, and the share of speed friction takes per second. */
     const val MAX_SPEED = 3600f
@@ -64,46 +52,56 @@ object SpinnerScene {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
 
     /** [ghost]: Glitch riding it (or leaving it), [clock] seconds for his idle motion. */
-    fun render(size: Int, angle: Float, blades: Int, ghost: SpinnerRide.Pose? = null, clock: Float = 0f): Bitmap {
+    fun render(size: Int, angle: Float, blades: Int, ghost: SpinnerRide.Pose? = null, clock: Float = 0f, skin: SpinnerSkin = SpinnerSkin.ALL[0]): Bitmap {
         val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         val corner = size * 0.17f
         c.clipPath(Path().apply {
             addRoundRect(RectF(0f, 0f, size.toFloat(), size.toFloat()), corner, corner, Path.Direction.CW)
         })
-        c.drawColor(COLOR_BG)
+        c.drawColor(skin.bg)
         c.scale(size / SIZE, size / SIZE)
         c.save()
         c.rotate(angle, C, C)
         paint.style = Paint.Style.FILL
         val step = 360f / blades
-        paint.color = COLOR_ARM
         for (i in 0 until blades) {
             c.save()
             c.rotate(i * step, C, C)
-            c.drawRect(C - ARM_HALF, C - REACH, C + ARM_HALF, C, paint)
+            for (s in skin.arm) { paint.color = s.color; c.drawRect(C - s.half, C - REACH, C + s.half, C, paint) }
             c.restore()
         }
         for (i in 0 until blades) {
             c.save()
             c.rotate(i * step, C, C)
-            disc(c, C - REACH, COLOR_WEIGHT, COLOR_WEIGHT_RING)
+            disc(c, C - REACH, skin.weight, skin.glint, angle + i * step)
             c.restore()
         }
-        disc(c, C, COLOR_HUB, COLOR_HUB_RING)
+        disc(c, C, skin.hub, skin.glint, angle)
         c.restore()
         if (ghost != null) SpinnerGuest.draw(c, ghost, clock)
         return bmp
     }
 
-    private fun disc(c: Canvas, y: Float, outer: Int, ring: Int) {
-        paint.color = outer
-        c.drawCircle(C, y, OUTER_R, paint)
-        paint.color = ring
-        c.drawCircle(C, y, RING_R, paint)
-        paint.color = COLOR_HOLE
-        c.drawCircle(C, y, HOLE_R, paint)
+    /** [turned]: how far the disc is turned; the sheen is turned back by as much, so the light stays where it is. */
+    private fun disc(c: Canvas, y: Float, rings: List<SpinnerSkin.Ring>, glint: Int, turned: Float) {
+        for (r in rings) { paint.color = r.color; c.drawCircle(C, y, r.r, paint) }
+        if (glint == 0) return
+        val g = SpinnerSkin.GLINT_R
+        c.save()
+        c.rotate(-turned, C, y)
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = 2.2f
+        paint.color = glint
+        c.drawArc(C - g, y - g, C + g, y + g, 205f, 57f, false, paint)
+        paint.color = faint(glint)
+        c.drawArc(C - g, y - g, C + g, y + g, 40f, 30f, false, paint)
+        paint.style = Paint.Style.FILL
+        c.restore()
     }
+
+    /** The light thrown back from below: the sheen's colour at a third of its strength. */
+    private fun faint(color: Int) = ((color ushr 24) / 3 shl 24) or (color and 0xFFFFFF)
 
     // ---------------------------------------------------------------- Android 16+: document
 
@@ -120,12 +118,12 @@ object SpinnerScene {
      * stops it, and with [haptics] the launcher ticks once for every blade that passes the top. The app is not involved at all.
      * [offset]: degrees the blades stand turned at the start (where the last document left them at rest).
      */
-    fun document(profile: Profile, blades: Int, haptics: Boolean, homeScreen: Boolean = false, offset: Float = 0f, guest: Guest? = null): ByteArray {
+    fun document(profile: Profile, blades: Int, haptics: Boolean, homeScreen: Boolean = false, offset: Float = 0f, guest: Guest? = null, skin: SpinnerSkin = SpinnerSkin.ALL[0]): ByteArray {
         // Built twice: the first pass only finds out which ids the memory's numbers get,
         // the second uses them so that every number starts each frame from its own last value.
         val ids = FloatArray(if (guest == null) STATE else GUEST_STATE)
-        build(profile, blades, haptics, homeScreen, offset, guest, null, ids)
-        return build(profile, blades, haptics, homeScreen, offset, guest, ids.copyOf(), ids)
+        build(profile, blades, haptics, homeScreen, offset, guest, skin, null, ids)
+        return build(profile, blades, haptics, homeScreen, offset, guest, skin, ids.copyOf(), ids)
     }
 
     private const val STATE = 20
@@ -157,7 +155,7 @@ object SpinnerScene {
     /** Id of the action fired when the finger lets go: carries "speed;angle" (and in a visit ";flung") for the app. */
     const val RELEASE_ACTION = 4244
 
-    private fun build(profile: Profile, blades: Int, haptics: Boolean, homeScreen: Boolean, offset: Float, guest: Guest?, known: FloatArray?, state: FloatArray): ByteArray {
+    private fun build(profile: Profile, blades: Int, haptics: Boolean, homeScreen: Boolean, offset: Float, guest: Guest?, skin: SpinnerSkin, known: FloatArray?, state: FloatArray): ByteArray {
         // Ask for the display's full frame rate; by default the player draws about 30 frames a second.
         val header = arrayOf(
             RemoteComposeWriter.hTag(Header.DOC_WIDTH, SIZE.toInt()),
@@ -196,7 +194,7 @@ object SpinnerScene {
                         // click, so it has to be the touch down; where it landed does not matter here.
                         // (Always on the home screen: the app also notes every touch for Glitch's visits.)
                         .let { if (homeScreen) it.onTouchDown(HostAction(GRAB_ACTION)).onClick(HostAction(RELEASE_ACTION, spinMeta)) else it }
-                        .background(COLOR_BG)
+                        .background(skin.bg)
                 ) {
                     canvas(RecordingModifier().fillMaxSize()) {
                         val w = ComponentWidth()
@@ -304,35 +302,44 @@ object SpinnerScene {
                             val wrapNow = rf(clamp(0f, 1f, (rf(state[8]) - clock - 1f) * 1000f).toFloat())
                             val et = rf((clock - rf(state[EGG_AT]) + wrapNow * DocClock.hour).toFloat())
                             val on = rf(state[EGG_ON])
-                            BlackHole.drawUnder(writer, et, on)
+                            BlackHole.drawUnder(writer, et, on, skin.bg)
                             val shrink = BlackHole.spinnerScale(writer, et, on)
                             val twist = BlackHole.spinnerTwist(writer, et, on)
                             save()
                             scale(shrink.toFloat(), shrink.toFloat(), C, C)
-                            rotate(rf((rf(state[0]) + twist + offset).toFloat()), C, C)
+                            val turned = rf((rf(state[0]) + twist + offset).toFloat())
+                            rotate(turned, C, C)
 
-                            painter.setColor(COLOR_ARM).setStyle(Paint.Style.FILL).commit()
                             for (i in 0 until blades) {
                                 save()
                                 rotate(i * step, C, C)
-                                drawRect(C - ARM_HALF, C - REACH, C + ARM_HALF, C)
+                                for (strip in skin.arm) {
+                                    painter.setColor(strip.color).setStyle(Paint.Style.FILL).commit()
+                                    drawRect(C - strip.half, C - REACH, C + strip.half, C)
+                                }
                                 restore()
                             }
-                            fun disc(y: Float, outer: Int, ring: Int) {
-                                painter.setColor(outer).commit()
-                                drawCircle(C, y, OUTER_R)
-                                painter.setColor(ring).commit()
-                                drawCircle(C, y, RING_R)
-                                painter.setColor(COLOR_HOLE).commit()
-                                drawCircle(C, y, HOLE_R)
+                            fun disc(y: Float, rings: List<SpinnerSkin.Ring>, at: Float) {
+                                for (r in rings) { painter.setColor(r.color).setStyle(Paint.Style.FILL).commit(); drawCircle(C, y, r.r) }
+                                if (skin.glint == 0) return
+                                // the sheen does not turn with the disc
+                                val g = SpinnerSkin.GLINT_R
+                                save()
+                                rotate((turned * -1f - at).toFloat(), C, y)
+                                painter.setColor(skin.glint).setStyle(Paint.Style.STROKE).setStrokeWidth(2.2f).commit()
+                                drawArc(C - g, y - g, C + g, y + g, 205f, 57f)
+                                painter.setColor(faint(skin.glint)).commit()
+                                drawArc(C - g, y - g, C + g, y + g, 40f, 30f)
+                                painter.setStyle(Paint.Style.FILL).commit()
+                                restore()
                             }
                             for (i in 0 until blades) {
                                 save()
                                 rotate(i * step, C, C)
-                                disc(C - REACH, COLOR_WEIGHT, COLOR_WEIGHT_RING)
+                                disc(C - REACH, skin.weight, i * step)
                                 restore()
                             }
-                            disc(C, COLOR_HUB, COLOR_HUB_RING)
+                            disc(C, skin.hub, 0f)
                             restore()
                             ride?.draw(ghostBody, ghostLit, spiral)
                             BlackHole.drawOver(writer, et, on)

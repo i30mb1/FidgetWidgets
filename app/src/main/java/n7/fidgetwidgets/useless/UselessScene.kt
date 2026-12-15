@@ -82,13 +82,6 @@ object UselessScene {
 
     // ---- colours
     private const val BG = 0xFF141416.toInt()
-    private const val FRONT = 0xFF24242A.toInt()
-    private const val FRONT_LIGHT = 0xFF2C2C33.toInt()
-    private const val TOP = 0xFF3A3A43.toInt()
-    private const val LID = 0xFF41414A.toInt()
-    private const val LID_UNDER = 0xFF1C1C21.toInt()
-    private const val LID_EDGE = 0xFF50505A.toInt()
-    private const val RIM = 0xFF57575F.toInt()
     private const val GLOVE = 0xFFF4F4F6.toInt()
     private const val GLOVE_SHADE = 0xFFD3D3DA.toInt()
     private const val ARM = 0xFF4A4A53.toInt()
@@ -101,16 +94,16 @@ object UselessScene {
     private const val SHOULDER_Y = 178f
 
     /** [guest]: Glitch is visiting, this many seconds into his visit ([UselessGuest]) when the document is made. */
-    fun document(profile: Profile, haptics: Boolean, homeScreen: Boolean = false, guest: Float? = null): ByteArray {
+    fun document(profile: Profile, haptics: Boolean, homeScreen: Boolean = false, guest: Float? = null, skin: UselessSkin = UselessSkin.ALL[0]): ByteArray {
         val ids = FloatArray(STATE)
-        build(profile, haptics, homeScreen, guest, null, ids)
-        return build(profile, haptics, homeScreen, guest, ids.copyOf(), ids)
+        build(profile, haptics, homeScreen, guest, skin, null, ids)
+        return build(profile, haptics, homeScreen, guest, skin, ids.copyOf(), ids)
     }
 
     private fun lidPath() = Path().apply { moveTo(66f, 100f); lineTo(194f, 100f); lineTo(201f, 116f); lineTo(59f, 116f); close() }
     private fun holePath() = lidPath()
 
-    private fun build(profile: Profile, haptics: Boolean, homeScreen: Boolean, guest: Float?, known: FloatArray?, state: FloatArray): ByteArray {
+    private fun build(profile: Profile, haptics: Boolean, homeScreen: Boolean, guest: Float?, skin: UselessSkin, known: FloatArray?, state: FloatArray): ByteArray {
         val header = arrayOf(
             RemoteComposeWriter.hTag(Header.DOC_WIDTH, SIZE.toInt()),
             RemoteComposeWriter.hTag(Header.DOC_HEIGHT, SIZE.toInt()),
@@ -167,7 +160,7 @@ object UselessScene {
                             }
                             translate(((w - s * SIZE) / 2f).toFloat(), ((h - s * SIZE) / 2f).toFloat())
                             scale(s.toFloat(), s.toFloat())
-                            draw(writer, state, clock, Ids(lid, hole, above, strip, wall, ghostBody, ghostLit), guest)
+                            draw(writer, state, clock, Ids(lid, hole, above, strip, wall, ghostBody, ghostLit), guest, skin)
                         }
                     }
                 }
@@ -375,7 +368,7 @@ object UselessScene {
         restore()
     }
 
-    private fun draw(c: RemoteComposeContextAndroid, state: FloatArray, clock: RFloat, ids: Ids, guest: Float?) = with(c) {
+    private fun draw(c: RemoteComposeContextAndroid, state: FloatArray, clock: RFloat, ids: Ids, guest: Float?, skin: UselessSkin) = with(c) {
         // The clock has just started its hour again and the stored moments have not moved back yet
         // (the frame it happens on, and the one after): the hour to add to "how long ago".
         val back = rf((clamp(0f, 1f, (rf(state[CLK]) - clock - 1f) * 1000f) * DocClock.hour + rf(state[WRAPH])).toFloat())
@@ -422,19 +415,19 @@ object UselessScene {
         scale(1f, squash.toFloat(), C, 216f)
 
         // ---- the box: front, top, the hole with its inner wall and a warm light inside
-        fill(c, FRONT); drawRoundRect(50f, 128f, 210f, 216f, 10f, 10f)
-        fill(c, FRONT_LIGHT); drawRoundRect(50f, 128f, 210f, 168f, 10f, 10f)
-        fill(c, FRONT); drawRect(50f, 160f, 210f, 170f)
+        fill(c, skin.front); drawRoundRect(50f, 128f, 210f, 216f, 10f, 10f)
+        fill(c, skin.frontLight); drawRoundRect(50f, 128f, 210f, 168f, 10f, 10f)
+        fill(c, skin.front); drawRect(50f, 160f, 210f, 170f)
         fill(c, 0x24000000); drawRect(50f, 140f, 58f, 208f); drawRect(202f, 140f, 210f, 208f)
         fill(c, 0x30000000); drawRoundRect(50f, 204f, 210f, 216f, 10f, 10f)
-        fill(c, 0xFF1C1C21.toInt()); drawRoundRect(88f, 176f, 172f, 195f, 4f, 4f)
-        painter.setColor(0xFF6A6A73.toInt()).setTextSize(10f).commit()
+        fill(c, skin.label); drawRoundRect(88f, 176f, 172f, 195f, 4f, 4f)
+        painter.setColor(skin.labelText).setTextSize(10f).commit()
         drawTextAnchored("НЕ  ТРОГАТЬ", C, 185.5f, 0f, 0f, 0)
-        fill(c, TOP); drawPath(ids.strip)
-        fill(c, RIM); drawRect(52f, 129.2f, 208f, 130.4f)
-        fill(c, 0xFF4A4A54.toInt()); drawRect(54f, 131f, 206f, 132.2f)
+        fill(c, skin.top); drawPath(ids.strip)
+        fill(c, skin.rim); drawRect(52f, 129.2f, 208f, 130.4f)
+        fill(c, skin.seam); drawRect(54f, 131f, 206f, 132.2f)
         fill(c, 0xFF060607.toInt()); drawPath(ids.hole)
-        fill(c, 0xFF18181C.toInt()); drawPath(ids.wall)
+        fill(c, skin.wall); drawPath(ids.wall)
 
         val lidOpen = rf(p.lid.toFloat())
         save()
@@ -470,10 +463,10 @@ object UselessScene {
         save()
         translate(0f, drop.toFloat())
         scale(keep.toFloat(), keep.toFloat(), C, 100f)
-        save(); scale(1f, max(k, 0f).toFloat(), C, 100f); fill(c, LID); drawPath(ids.lid); restore()
-        save(); scale(1f, min(k, 0f).toFloat(), C, 100f); fill(c, LID_UNDER); drawPath(ids.lid); restore()
-        save(); translate(0f, fy.toFloat()); fill(c, LID_EDGE); drawRect(59f, 0f, 201f, 3.5f); fill(c, 0xFF63636E.toInt()); drawRect(60f, 0f, 200f, 0.9f); restore()
-        fill(c, 0xFF5E5E68.toInt()); drawRoundRect(78f, 97.5f, 92f, 102.5f, 2f, 2f); drawRoundRect(168f, 97.5f, 182f, 102.5f, 2f, 2f)
+        save(); scale(1f, max(k, 0f).toFloat(), C, 100f); fill(c, skin.lid); drawPath(ids.lid); restore()
+        save(); scale(1f, min(k, 0f).toFloat(), C, 100f); fill(c, skin.lidUnder); drawPath(ids.lid); restore()
+        save(); translate(0f, fy.toFloat()); fill(c, skin.lidEdge); drawRect(59f, 0f, 201f, 3.5f); fill(c, skin.lidShine); drawRect(60f, 0f, 200f, 0.9f); restore()
+        fill(c, skin.hinge); drawRoundRect(78f, 97.5f, 92f, 102.5f, 2f, 2f); drawRoundRect(168f, 97.5f, 182f, 102.5f, 2f, 2f)
         restore()
 
         // ---- the hand comes up out of the hole: an arm with a white glove; and in the egg, the white flag
@@ -556,8 +549,8 @@ object UselessScene {
         translate(C, (u * -170f + 108f).toFloat())
         scale(grow.toFloat(), (grow * cos(u * 9.4f)).toFloat())
         translate(-C, -108f)
-        fill(c, LID); drawPath(ids.lid)
-        fill(c, LID_EDGE); drawRect(59f, 116f, 201f, 119.5f)
+        fill(c, skin.lid); drawPath(ids.lid)
+        fill(c, skin.lidEdge); drawRect(59f, 116f, 201f, 119.5f)
         restore()
         val colors = intArrayOf(0xFFFF4533.toInt(), 0xFFFFD34D.toInt(), 0xFF4DD9FF.toInt(), 0xFF7CFF8A.toInt(), 0xFFF4F4F5.toInt())
         val rnd = Random(9)

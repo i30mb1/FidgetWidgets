@@ -30,7 +30,7 @@ object UselessPicture {
     private fun fill(color: Int) = paint.apply { style = Paint.Style.FILL; this.color = color }
 
     /** [guest]: seconds into Glitch's visit ([UselessGuest]), or below 0 without him. */
-    fun render(size: Int, m: UselessMotion.Model, t: Float, guest: Float = -1f): Bitmap {
+    fun render(size: Int, m: UselessMotion.Model, t: Float, guest: Float = -1f, skin: UselessSkin = UselessSkin.ALL[0]): Bitmap {
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val c = Canvas(bitmap)
         val s = size / SIZE
@@ -67,21 +67,21 @@ object UselessPicture {
         c.save()
         c.translate(sin(t * 70f) * shake, 0f)
         c.scale(1f, squash, C, 216f)
-        c.drawRoundRect(50f, 128f, 210f, 216f, 10f, 10f, fill(0xFF24242A.toInt()))
-        c.drawRoundRect(50f, 128f, 210f, 168f, 10f, 10f, fill(0xFF2C2C33.toInt()))
-        c.drawRect(50f, 160f, 210f, 170f, fill(0xFF24242A.toInt()))
+        c.drawRoundRect(50f, 128f, 210f, 216f, 10f, 10f, fill(skin.front))
+        c.drawRoundRect(50f, 128f, 210f, 168f, 10f, 10f, fill(skin.frontLight))
+        c.drawRect(50f, 160f, 210f, 170f, fill(skin.front))
         fill(0x24000000); c.drawRect(50f, 140f, 58f, 208f, paint); c.drawRect(202f, 140f, 210f, 208f, paint)
         c.drawRoundRect(50f, 204f, 210f, 216f, 10f, 10f, fill(0x30000000))
-        c.drawRoundRect(88f, 176f, 172f, 195f, 4f, 4f, fill(0xFF1C1C21.toInt()))
-        fill(0xFF6A6A73.toInt()).textSize = 10f
+        c.drawRoundRect(88f, 176f, 172f, 195f, 4f, 4f, fill(skin.label))
+        fill(skin.labelText).textSize = 10f
         paint.textAlign = Paint.Align.CENTER
         c.drawText("НЕ  ТРОГАТЬ", C, 189f, paint)
         paint.textAlign = Paint.Align.LEFT
-        c.drawPath(strip, fill(0xFF3A3A43.toInt()))
-        c.drawRect(52f, 129.2f, 208f, 130.4f, fill(0xFF57575F.toInt()))
-        c.drawRect(54f, 131f, 206f, 132.2f, fill(0xFF4A4A54.toInt()))
+        c.drawPath(strip, fill(skin.top))
+        c.drawRect(52f, 129.2f, 208f, 130.4f, fill(skin.rim))
+        c.drawRect(54f, 131f, 206f, 132.2f, fill(skin.seam))
         c.drawPath(lid, fill(0xFF060607.toInt()))
-        c.drawPath(wall, fill(0xFF18181C.toInt()))
+        c.drawPath(wall, fill(skin.wall))
         c.save()
         c.clipPath(lid)
         val glow = if (egg) 1f else lidOpen
@@ -107,10 +107,10 @@ object UselessPicture {
             val fy = cos(th) * 16f - sin(th) * 34f + 100f
             val k = (fy - 100f) / 16f
             c.save(); c.translate(0f, drop)
-            c.save(); c.scale(1f, k, C, 100f); c.drawPath(lid, fill(if (k >= 0f) 0xFF41414A.toInt() else 0xFF1C1C21.toInt())); c.restore()
-            c.drawRect(59f, fy, 201f, fy + 3.5f, fill(0xFF50505A.toInt()))
-            c.drawRect(60f, fy, 200f, fy + 0.9f, fill(0xFF63636E.toInt()))
-            fill(0xFF5E5E68.toInt()); c.drawRoundRect(78f, 97.5f, 92f, 102.5f, 2f, 2f, paint); c.drawRoundRect(168f, 97.5f, 182f, 102.5f, 2f, 2f, paint)
+            c.save(); c.scale(1f, k, C, 100f); c.drawPath(lid, fill(if (k >= 0f) skin.lid else skin.lidUnder)); c.restore()
+            c.drawRect(59f, fy, 201f, fy + 3.5f, fill(skin.lidEdge))
+            c.drawRect(60f, fy, 200f, fy + 0.9f, fill(skin.lidShine))
+            fill(skin.hinge); c.drawRoundRect(78f, 97.5f, 92f, 102.5f, 2f, 2f, paint); c.drawRoundRect(168f, 97.5f, 182f, 102.5f, 2f, 2f, paint)
             c.restore()
         }
 
@@ -180,8 +180,8 @@ object UselessPicture {
                 c.translate(C, 108f - u * 170f)
                 c.scale(g, g * cos(u * 9.4f))
                 c.translate(-C, -108f)
-                c.drawPath(lid, fill(0xFF41414A.toInt()))
-                c.drawRect(59f, 116f, 201f, 119.5f, fill(0xFF50505A.toInt()))
+                c.drawPath(lid, fill(skin.lid))
+                c.drawRect(59f, 116f, 201f, 119.5f, fill(skin.lidEdge))
                 c.restore()
             }
             val colors = intArrayOf(0xFFFF4533.toInt(), 0xFFFFD34D.toInt(), 0xFF4DD9FF.toInt(), 0xFF7CFF8A.toInt(), 0xFFF4F4F5.toInt())
