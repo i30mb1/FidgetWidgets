@@ -240,6 +240,11 @@ class AdventCheck : BroadcastReceiver() {
             }
             return
         }
+        // --es tilt jelly|ferro --ez on true|false: the toy's "moves with the phone" switch, as in its settings
+        intent.getStringExtra("tilt")?.let { key ->
+            n7.fidgetwidgets.toys.Tilt.set(context, n7.fidgetwidgets.ink.InkRegistry.all.first { it.key == key }, intent.getBooleanExtra("on", true))
+            return
+        }
         // --es visit <game>|home: Glitch really goes there now (documents are sent), or comes home
         intent.getStringExtra("visit")?.let {
             if (it == "home") n7.fidgetwidgets.ghost.Visits.comeHome(context) else n7.fidgetwidgets.ghost.Visits.goTo(context, it)
