@@ -1,0 +1,17 @@
+<!doctype html><meta charset=utf-8><base href="/page/"><script src="/page/brulee.js"></script><script type=module>
+const post=(n,b)=>fetch('/'+n,{method:'POST',body:b}),W=BruleeWidget
+try{ await W.ready; const S=250,C=8,R=6,o=new OffscreenCanvas(S*C,S*R),og=o.getContext('2d');let n=0
+ const c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d')
+ const shot=l=>{W.draw(g,S);og.drawImage(c,n%C*S,(n/C|0)*S);og.fillStyle='#fff';og.font='13px sans-serif';og.fillText(l,n%C*S+8,(n/C|0)*S+16);n++}
+ const run=s=>{for(let i=0;i<Math.round(s*60);i++)W.step(1/60)}, film=(l,xs)=>{let p=0;for(const x of xs){run(x-p);p=x;shot(l+' '+x)}}
+ const log=[]; W.on(k=>log.push(k)); run(.5)
+ shot('whole');W.tap(70,80);film('hit1',[.03,.2,.6]);W.tap(130,120);run(.7);W.tap(95,60);run(.7);W.tap(60,125);run(.7);shot('4 hits')
+ W.tap(120,85);film('smash',[.03,.1,.25,.45,.8]);run(.6);W.tap(1,1);film('bite',[.1,.25,.5,.75,.95]);run(.6);W.tap(1,1);run(1.4);shot('2 bites');W.tap(1,1);film('last',[.2,.6]);run(.6)
+ film('fill',[.5,1.1,1.6,2.2,2.7,3.3,3.9,4.4,4.8]);run(1);shot(W.state.phase)
+ W.callGhost();film('guest',[.2,.8,1.6,4]);W.tap(1,1);film('ride',[.3,.7,1,1.3,1.8]);run(1.5);shot('after '+W.state.bites)
+ W.fire();film('egg',[.3,.8,1.1,1.4,1.8,2.6,3.4,4]);run(1.6);shot('burnt '+W.state.phase)
+ W.tap(100,100);run(.2);shot('burnt smash');run(1.5);for(let i=0;i<3;i++){W.tap(1,1);run(1.5)}run(6);log.push(W.state.phase)
+ for(let i=0;i<3;i++){W.tap(80,90);run(.3)}log.push('egg by taps '+(W.state.egg>=0))
+ await post('log',log.join(' ')+' shots '+n); await post('check.png',await o.convertToBlob()) }catch(e){await post('log','ERR '+(e.stack||e))}
+await post('done','')
+</script>

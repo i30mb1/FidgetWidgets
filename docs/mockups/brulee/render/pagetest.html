@@ -1,0 +1,10 @@
+<!doctype html><meta charset=utf-8><body style="margin:0"><iframe id=f src="/page/index.html" style="width:390px;height:1500px;border:0"></iframe><script type=module>
+const post=(n,b)=>fetch('/'+n,{method:'POST',body:b}),log=[],f=document.getElementById('f'),wait=ms=>new Promise(r=>setTimeout(r,ms))
+try{ await new Promise(r=>f.onload=r); const w=f.contentWindow,d=w.document; w.addEventListener('error',e=>log.push('ERR '+e.message)); await wait(1200)
+ const c=d.getElementById('big'),r=c.getBoundingClientRect(),tap=(x,y,el=c)=>{const q=el.getBoundingClientRect();el.dispatchEvent(new w.PointerEvent('pointerdown',{clientX:q.left+q.width*x,clientY:q.top+q.height*y,bubbles:true}))}
+ log.push('canvas '+c.width+' css '+r.width+' overflow '+(d.documentElement.scrollWidth-390)+' say '+d.getElementById('say').textContent)
+ tap(.35,.4);await wait(300);tap(.65,.6);await wait(250);log.push(d.getElementById('say').textContent);tap(.5,.3,d.getElementById('small'));await wait(400);log.push(d.getElementById('say').textContent)
+ const t0=performance.now();let n=0;await new Promise(k=>{const l=()=>{n++;performance.now()-t0<1500?w.requestAnimationFrame(l):k()};l()});log.push('fps '+Math.round(n/1.5))
+ d.getElementById('bEgg').click();await wait(1900);log.push(d.getElementById('say').textContent)
+ const o=new OffscreenCanvas(900,450),g=o.getContext('2d');g.drawImage(c,0,0,450,450);g.drawImage(d.getElementById('small'),450,0,450,450);await post('pt.png',await o.convertToBlob())
+}catch(e){log.push('ERR '+(e.stack||e))} await post('log',log.join(' | '));await post('done','')</script>
