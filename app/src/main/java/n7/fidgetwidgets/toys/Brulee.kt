@@ -548,7 +548,7 @@ object BruleeDef : InkDef("brulee", 260f, 260f, BruleeWidget::class.java, 6300, 
         val t = now()
         // the home screen's copy says itself what the tap did; the picture's is worked out here
         val did = if (here(context)) {
-            if (rideAt < cameAt && t - cameAt > G_SITS) { rideAt = t; Did.FETCH.toInt() } else 0
+            if (rideAt < cameAt && (System.currentTimeMillis() - Visits.startMs(context)) / 1000f > G_SITS) { rideAt = t; Did.FETCH.toInt() } else 0
         } else if (told >= 0f) Math.round(told)
         else {
             var bx = (x / 1.3f - 100f) / K; var bz = (y / 1.3f - CY) / KZ

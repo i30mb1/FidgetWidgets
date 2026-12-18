@@ -782,7 +782,7 @@ open class GhostKind(key: String, wd: Float, provider: Class<*>, requestBase: In
     }
 
     override fun tap(context: Context, x: Float, y: Float) {
-        if (Visits.away(context).isNotEmpty()) { if (Ghosts.haptics(context)) InkWidgets.click(context, 120); return Visits.comeHome(context) }
+        if (Visits.away(context).isNotEmpty()) { Visits.ghostTouched(context); if (Ghosts.haptics(context)) InkWidgets.click(context, 120); return Visits.comeHome(context) }
         Visits.ghostTouched(context)
         val t = now()
         sync(t)
@@ -800,7 +800,7 @@ open class GhostKind(key: String, wd: Float, provider: Class<*>, requestBase: In
 
     /** From the home screen: the document moves the ghost; this only gives the taps their feel. */
     override fun tapWith(context: Context, x: Float, y: Float, extra: FloatArray) {
-        if (Visits.away(context).isNotEmpty()) { if (Ghosts.haptics(context)) InkWidgets.click(context, 120); return Visits.comeHome(context) }
+        if (Visits.away(context).isNotEmpty()) { Visits.ghostTouched(context); if (Ghosts.haptics(context)) InkWidgets.click(context, 120); return Visits.comeHome(context) }
         Visits.ghostTouched(context)
         val t = now()
         if (extra.size >= 2 && onGhost(x, y, extra[0], extra[1])) {

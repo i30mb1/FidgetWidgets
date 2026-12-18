@@ -90,7 +90,7 @@ class SpinnerWidget : AppWidgetProvider() {
             if (!Visits.at(context, Visits.SPINNER, SpinnerWidget::class.java)) return null
             val since = Visits.sinceMs(context)
             if (Spinner.flungAt(context, since) > 0f) return null
-            return ((System.currentTimeMillis() - since) / 1000f).coerceAtLeast(0f)
+            return ((System.currentTimeMillis() - Visits.startMs(context)) / 1000f).coerceAtLeast(0f)
         }
 
         private fun leaveAt(context: Context) = SpinnerRide.leaveAt(Spinner.touchedAt(context, Visits.sinceMs(context)))
@@ -103,8 +103,9 @@ class SpinnerWidget : AppWidgetProvider() {
             val app = context.applicationContext
             val leave = leaveAt(context)
             val end = leave + SpinnerRide.LEAVE_LEN
-            rideEnds = Visits.sinceMs(context) + (end * 1000).toLong()
+            rideEnds = Visits.startMs(context) + (end * 1000).toLong()
             handler.removeCallbacksAndMessages(LEAVE)
+            if (Visits.waiting(context)) return true        // nobody has seen him yet: the alarm sends him home when it is time
             when {
                 gt >= end -> { Visits.comeHome(context); return false }
                 gt >= leave -> Visits.comeHomeLater(context, ((end - gt) * 1000).toLong() + 300L, Visits.SPINNER)

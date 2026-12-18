@@ -66,7 +66,7 @@ class UselessWidget : AppWidgetProvider() {
         /** Seconds into Glitch's visit, or null when he is not here ([UselessGuest]). */
         private fun guest(context: Context): Float? {
             if (!Visits.at(context, Visits.USELESS, UselessWidget::class.java)) return null
-            return ((System.currentTimeMillis() - Visits.sinceMs(context)) / 1000f).coerceAtLeast(0f)
+            return ((System.currentTimeMillis() - Visits.startMs(context)) / 1000f).coerceAtLeast(0f)
         }
 
         /** He came: home once his pantomime is over (the classic variant also plays it frame by frame). */

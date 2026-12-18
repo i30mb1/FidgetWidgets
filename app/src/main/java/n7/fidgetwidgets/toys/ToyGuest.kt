@@ -95,7 +95,8 @@ object ToyGuest {
         val app = context.applicationContext
         val token = tokens.getOrPut(key) { Any() }
         handler.removeCallbacksAndMessages(token)
-        handler.postAtTime({ if (Visits.at(app, key)) Visits.comeHome(app) }, token, SystemClock.uptimeMillis() + (sec * 1000).toLong())
+        val setAt = System.currentTimeMillis()
+        handler.postAtTime({ if (Visits.at(app, key)) Visits.homeWhenDue(app, setAt, (sec * 1000).toLong()) }, token, SystemClock.uptimeMillis() + (sec * 1000).toLong())
     }
 
     /** The egg blew him out at [blown] (its [et]), or he has gone by himself: the toy's own thing is back in its place. */

@@ -95,6 +95,32 @@ class VisitRulesTest {
         assertEquals("", Rules.goes(now, "tower", "tictac", hereTap = now - 20_000L, since = now - min))
     }
 
+    private fun steps(vararg s: Pair<Long, Boolean>) = s.map { HomeSight.Step(it.first, it.second) }
+
+    @Test fun theHomeScreenIsSeenBetweenComingToTheFrontAndLeaving() {
+        val s = steps(10L to true, 13L to false, 14L to false, 50L to true, 52L to true, 58L to false)
+        assertEquals(listOf(10L..13L, 50L..58L), HomeSight.spans(s, 0L, 100L))
+        assertEquals("in front when he left", listOf(11L..13L, 50L..58L), HomeSight.spans(s, 11L, 100L))
+        assertEquals("only what came after", listOf(50L..58L), HomeSight.spans(s, 20L, 100L))
+        assertEquals("nobody has looked", emptyList<LongRange>(), HomeSight.spans(s, 60L, 100L))
+        assertEquals("still in front", listOf(60L..100L), HomeSight.spans(steps(10L to true), 60L, 100L))
+        assertEquals(11L, HomeSight.total(HomeSight.spans(s, 0L, 100L)))
+    }
+
+    @Test fun aVisitWaitsToBeSeen() {
+        val since = now - 60 * min
+        assertEquals("an hour unseen: still there", null, Rules.ends(since, null, tap = since, stay = 30_000L))
+        assertEquals("30 s from the first look", now + 30_000L, Rules.ends(since, now, tap = since, stay = 30_000L))
+        assertEquals("a game: 90 s from the first look", now + Visits.STAY_IDLE, Rules.ends(since, now, tap = since, stay = null))
+        assertEquals("a game: 90 s from the last tap", now + min + Visits.STAY_IDLE, Rules.ends(since, now, tap = now + min, stay = null))
+    }
+
+    @Test fun aTimerSetBeforeHeWasSeenCountsFromTheFirstLook() {
+        assertEquals(null, Rules.due(now, 10_000L, seenAt = null))
+        assertEquals(now + 15_000L, Rules.due(now, 10_000L, seenAt = now + 5_000L))
+        assertEquals("set by a tap: as it was", now + 10_000L, Rules.due(now, 10_000L, seenAt = now - 5_000L))
+    }
+
     @Test fun comesBackWhenTheGameIsLeftOrRemoved() {
         assertFalse(Rules.returns(now, gameTap = now - 60_000L, gamePlaced = true))
         assertTrue(Rules.returns(now, gameTap = now - 2 * min, gamePlaced = true))

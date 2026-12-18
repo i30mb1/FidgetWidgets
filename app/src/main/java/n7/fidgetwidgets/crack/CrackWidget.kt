@@ -55,7 +55,7 @@ class CrackWidget : AppWidgetProvider() {
         animate(context, model, visit(context), goAsync())
     }
 
-    /** Glitch's visit as the app keeps it: the crack he sews, when the visit began, when a tap called him out. */
+    /** Glitch's visit as the app keeps it: the crack he sews, when it began for the eye ([Visits.startMs]), when a tap called him out. */
     private class Visit(val spot: CrackGuest.Spot, val sinceMs: Long, val outAt: Float?) {
         /** Seconds into the visit now. */
         val gt: Float get() = ((System.currentTimeMillis() - sinceMs) / 1000f).coerceAtLeast(0f)
@@ -126,7 +126,7 @@ class CrackWidget : AppWidgetProvider() {
                 p.edit().putLong("guest_since", since).putString("guest_spot", spot.encode()).putFloat("guest_out", -1f).apply()
                 Log.i(TAG, "Glitch is here: sews ${if (spot.own) "his own crack" else "crack ${spot.pattern}"} at ${spot.x},${spot.y}")
             }
-            return Visit(spot, since, p.getFloat("guest_out", -1f).takeIf { it >= 0f })
+            return Visit(spot, Visits.startMs(context), p.getFloat("guest_out", -1f).takeIf { it >= 0f })
         }
 
         /** He goes home once his visit is over (the alarm sends him anyway after 80 s, should the app be gone). */

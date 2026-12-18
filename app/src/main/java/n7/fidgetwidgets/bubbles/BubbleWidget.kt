@@ -69,7 +69,7 @@ class BubbleWidget : AppWidgetProvider() {
         private fun guest(context: Context): Guest? {
             if (!Visits.at(context, Visits.BUBBLES, BubbleWidget::class.java)) return null
             val since = Visits.sinceMs(context)
-            val gt = ((System.currentTimeMillis() - since) / 1000f).coerceAtLeast(0f)
+            val gt = ((System.currentTimeMillis() - Visits.startMs(context)) / 1000f).coerceAtLeast(0f)
             return Guest(since, BubbleGuest.index(context, since), gt, BubbleGuest.freed(context, since))
         }
 
