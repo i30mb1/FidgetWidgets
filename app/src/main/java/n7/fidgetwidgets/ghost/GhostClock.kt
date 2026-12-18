@@ -29,14 +29,22 @@ object GhostClock {
     const val FLIP = 5
     const val HANDS = 6
     const val GLITCH = 7
+    /** Nixie lamps (the owner, 18.12.2026): rendered ahead from a shader, docs/mockups/nixie; the unlit lamp is always there, the lit digit over it. */
+    const val NIXIE = 8
 
     /** Digits 0..9 then the colon; all digits share one width ([adv]), the colon is narrower. Units are drawing units. */
-    class Face(val glyphs: List<Sprite>, val adv: Float, val colonW: Float, val h: Float, val pad: Float, val cyan: List<Sprite>? = null, val magenta: List<Sprite>? = null)
+    class Face(val glyphs: List<Sprite>, val adv: Float, val colonW: Float, val h: Float, val pad: Float, val cyan: List<Sprite>? = null, val magenta: List<Sprite>? = null, val off: List<Sprite>? = null)
 
     private const val SC = 2f
     private val cache = HashMap<Long, Face>()
 
-    fun face(look: Int, h: Float): Face = synchronized(cache) { cache.getOrPut(look * 10000L + h.toLong()) { make(look, h) } }
+    fun face(context: android.content.Context, look: Int, h: Float): Face = synchronized(cache) { cache.getOrPut(look * 10000L + h.toLong()) { if (look == NIXIE) nixie(context, h) else make(look, h) } }
+
+    private fun nixie(context: android.content.Context, h: Float): Face {
+        val k = h / 150f
+        fun s(name: String, w: Float) = n7.fidgetwidgets.toys.Shiny.of(context, "nixie/$name").let { Sprite(it.bmp, it.enc, w * k, 177f * k) }
+        return Face((0..9).map { s("d$it", 133f) } + s("colon_on", 71f), 106f * k, 44f * k, h, 13.5f * k, off = listOf(s("off", 133f), s("colon_off", 71f)))
+    }
 
     private fun make(look: Int, h: Float): Face {
         val type = when (look) { NEON -> Typeface.create("sans-serif-medium", Typeface.NORMAL); else -> Typeface.create("sans-serif-black", Typeface.NORMAL) }

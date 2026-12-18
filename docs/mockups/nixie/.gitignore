@@ -1,0 +1,4 @@
+render/out/
+render/job*.json
+render/prof*/
+render/*.glsl

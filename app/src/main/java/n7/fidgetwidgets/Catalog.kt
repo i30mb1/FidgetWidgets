@@ -735,7 +735,7 @@ object Catalog {
                 // that something can be bought (the owner, 01.12.2026); the coffee is offered only by the cup in the gallery
                 if (paid) add(Ds.segmented(context, G.PAID_STYLES, G.PAID_STYLE_IDS.indexOf(style)) { pickStyle(G.PAID_STYLE_IDS[it]) }, top = 6)
                 add(Ds.label(context, "Часы за спиной"), top = 14)
-                add(Ds.segmented(context, G.CLOCKS, if (clock < G.CLOCKS.size) clock else -1) { pickClock(it) }, top = 8)
+                add(Ds.segmented(context, G.CLOCKS, G.CLOCK_IDS.indexOf(clock)) { pickClock(G.CLOCK_IDS[it]) }, top = 8)
                 if (paid) add(Ds.segmented(context, G.PAID_CLOCKS, G.PAID_CLOCK_IDS.indexOf(clock)) { pickClock(G.PAID_CLOCK_IDS[it]) }, top = 6)
                 if (paid) {
                     add(Ds.divider(context), top = 14, height = 1)

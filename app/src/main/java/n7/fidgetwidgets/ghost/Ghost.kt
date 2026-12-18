@@ -178,7 +178,7 @@ open class GhostKind(key: String, wd: Float, provider: Class<*>, requestBase: In
 
         // ---- the clock behind him; a still picture leaves it out, its time would go stale
         if (clockLook == GhostClock.HANDS && !still) hands(1f - sc.onClock * 0.5f)
-        else if (clockLook != GhostClock.OFF && !still) clock(clockLook, lead, 1f - sc.onClock * 0.5f, sc.kick)
+        else if (clockLook != GhostClock.OFF && !still) clock(context, clockLook, lead, 1f - sc.onClock * 0.5f, sc.kick)
         val px = sc.x
         val py = sc.y
 
@@ -419,7 +419,7 @@ open class GhostKind(key: String, wd: Float, provider: Class<*>, requestBase: In
         return xs to ys
     }
 
-    private fun faceOf(look: Int) = GhostClock.face(look, if (w > h * 1.5f) 150f else 112f)
+    private fun faceOf(context: Context, look: Int) = GhostClock.face(context, look, if (w > h * 1.5f) 150f else 112f)
 
     private fun digitsOf(s: X): List<X> {
         val hh = floor(s / 3600f)
@@ -431,9 +431,9 @@ open class GhostKind(key: String, wd: Float, provider: Class<*>, requestBase: In
      * The clock behind him. [dim] dims it while he sleeps on it; [kick] (0..1, the coffee scene "catching the minute"):
      * at the end of a minute the last digit is knocked away and the new one drops into its place.
      */
-    private fun Ink.clock(look: Int, lead: X, dim: X, kick: X?) {
+    private fun Ink.clock(context: Context, look: Int, lead: X, dim: X, kick: X?) {
         val wide = w > h * 1.5f
-        val face = faceOf(look)
+        val face = faceOf(context, look)
         val ss = sec % 60f
         val digits = digitsOf(sec)
         val (xs, ys) = cells(face)
@@ -446,6 +446,7 @@ open class GhostKind(key: String, wd: Float, provider: Class<*>, requestBase: In
         val alpha: X = when (look) {
             GhostClock.NEON -> flicker * 0.95f; GhostClock.DOTS -> (1f - fall) * 0.42f
             GhostClock.SEGMENTS -> k(0.85f); GhostClock.FLIP -> k(0.62f); GhostClock.GLITCH -> gk * 0.3f + 0.3f
+            GhostClock.NIXIE -> k(1f)
             else -> k(0.24f)
         } * dim
         // a flip card turns over in the first 0.4 s of a minute, where its digit changed
@@ -484,6 +485,15 @@ open class GhostKind(key: String, wd: Float, provider: Class<*>, requestBase: In
                         only(step(turn - 0.5f)) { digit(digits[p], alpha, face.glyphs) }
                     } }
                 }
+            } else if (face.off != null) at(ox, oy) {
+                val off = face.off[0]
+                image(off.bmp, off.enc, xs[p] - face.pad, ys[p] - face.pad, off.w, off.h, alpha)
+                // at the turn of a minute the last lamp runs through its digits, at the turn of an hour all of them (real ones do it to
+                // keep the digits clean); the gas trembles a little, and flutters when he flies through
+                val run = (1f - step(ss - 0.8f)) * (if (p == 3) k(1f) else 1f - step(sec % 3600f - 60f))
+                val d = floor((digits[p] + run * floor((1f - clamp01(ss / 0.8f)) * 12f)) % 10f)
+                val near = clamp01(1f - abs(gx - cx) / 60f) * fly
+                digit(d, alpha * (sin(t * 43f + p * 2.3f) * 0.03f + 0.95f - near * step(sin(t * 71f + p)) * 0.45f), face.glyphs)
             } else at(ox, oy) {
                 face.cyan?.let { c -> only(step(gk - 0.02f)) { at(gk * -6f, k(0f)) { digit(digits[p], gk * 0.7f, c) } } }
                 face.magenta?.let { m -> only(step(gk - 0.02f)) { at(gk * 6f, k(0f)) { digit(digits[p], gk * 0.7f, m) } } }
@@ -492,7 +502,8 @@ open class GhostKind(key: String, wd: Float, provider: Class<*>, requestBase: In
         }
         if (wide) {
             val g = face.glyphs[10]
-            val ca: X = if (look == GhostClock.LINES || look == GhostClock.SEGMENTS) tick * alpha else alpha
+            val ca: X = if (look == GhostClock.LINES || look == GhostClock.SEGMENTS || look == GhostClock.NIXIE) tick * alpha else alpha
+            face.off?.let { o -> image(o[1].bmp, o[1].enc, xs[1] + face.adv - face.pad, ys[0] - face.pad, g.w, g.h, alpha) }
             image(g.bmp, g.enc, xs[1] + face.adv - face.pad, ys[0] - face.pad, g.w, g.h, ca)
         }
         if (look == GhostClock.DOTS) {
@@ -546,7 +557,7 @@ open class GhostKind(key: String, wd: Float, provider: Class<*>, requestBase: In
         val digital = clockLook != GhostClock.OFF && clockLook != GhostClock.HANDS && clockLook != GhostClock.FLIP
         val kick = if (digital) awake * calm else null
         if (kick != null) {
-            val face = faceOf(clockLook)
+            val face = faceOf(context, clockLook)
             val (xs, _) = cells(face)
             val cm = (step(sm - 57.5f) * smooth((sm - 57.5f) / 1.2f) + (1f - step(sm - 2f)) * (1f - smooth((sm - 0.6f) / 0.8f))) * kick
             val dash = step(sm - 59.4f) * smooth((sm - 59.4f) / 0.2f) + (1f - step(sm - 0.6f)) * (1f - smooth(sm / 0.6f))
@@ -818,6 +829,8 @@ open class GhostKind(key: String, wd: Float, provider: Class<*>, requestBase: In
         // (drawn as the visit's leaving when he is away: the first moments of the document)
         for (x in listOf(0.3f, 1.0f, 1.4f)) out += "уходит $x" to e(c, 62f).also { it[E.ST] = x }
         out += "конец минуты" to e(c + 50f, 50f, -10f).also { it[E.SEC] = 10f * 3600f + 9f * 60f + 59.4f }
+        for (x in listOf(0.05f, 0.3f, 0.6f)) out += "минута $x" to e(c - 50f, 50f).also { it[E.SEC] = 10f * 3600f + 10f * 60f + x }
+        for (x in listOf(0.05f, 0.4f)) out += "час $x" to e(c, 62f).also { it[E.SEC] = 11f * 3600f + x }
         for (x in listOf(0.3f, 0.7f, 0.95f, 1.3f, 1.8f, 2.15f, 2.6f)) out += "яйцо $x" to e(c, 62f, et = x)
         // the coffee scenes (drawn only when bought): the time of day picks the scene, as in the document
         if (Ghosts.scenes(context)) {
@@ -847,12 +860,13 @@ object Ghosts {
     fun setStyle(context: Context, id: Int) = prefs(context).edit().putInt("style", id).apply()
     fun haptics(context: Context) = prefs(context).getBoolean("haptics", true)
     fun setHaptics(context: Context, value: Boolean) = prefs(context).edit().putBoolean("haptics", value).apply()
-    val CLOCKS = listOf("Выкл", "Строки", "Неон", "Точки")
+    val CLOCKS = listOf("Выкл", "Строки", "Неон", "Точки", "Лампы")
+    val CLOCK_IDS = listOf(GhostClock.OFF, GhostClock.LINES, GhostClock.NEON, GhostClock.DOTS, GhostClock.NIXIE)
     val PAID_CLOCKS = listOf("Сегменты", "Табло", "Стрелки", "Сбой")
     val PAID_CLOCK_IDS = listOf(GhostClock.SEGMENTS, GhostClock.FLIP, GhostClock.HANDS, GhostClock.GLITCH)
     fun clock(context: Context): Int {
         val c = prefs(context).getInt("clock", GhostClock.LINES)
-        return if (c in CLOCKS.indices || (c in PAID_CLOCK_IDS && n7.fidgetwidgets.Supporter.has(context))) c else GhostClock.LINES
+        return if (c in CLOCK_IDS || (c in PAID_CLOCK_IDS && n7.fidgetwidgets.Supporter.has(context))) c else GhostClock.LINES
     }
     fun setClock(context: Context, value: Int) = prefs(context).edit().putInt("clock", value).apply()
     /** The coffee scenes (catching the minute, cuckoo, juggling, hide and seek, asleep on the clock, the bubble). */
@@ -872,8 +886,8 @@ object Ghosts {
         val paid = n7.fidgetwidgets.Supporter.has(context)
         kotlin.concurrent.thread(name = "ghost-prewarm", priority = Thread.MIN_PRIORITY) {
             for (s in STYLE_IDS + (if (paid) PAID_STYLE_IDS else emptyList())) GhostArt.look(s)
-            for (c in 1 until CLOCKS.size) for (h in listOf(150f, 112f)) GhostClock.face(c, h)
-            if (paid) for (c in PAID_CLOCK_IDS) if (c != GhostClock.HANDS) for (h in listOf(150f, 112f)) GhostClock.face(c, h)
+            for (c in CLOCK_IDS) if (c != GhostClock.OFF) for (h in listOf(150f, 112f)) GhostClock.face(context, c, h)
+            if (paid) for (c in PAID_CLOCK_IDS) if (c != GhostClock.HANDS) for (h in listOf(150f, 112f)) GhostClock.face(context, c, h)
         }
     }
 
