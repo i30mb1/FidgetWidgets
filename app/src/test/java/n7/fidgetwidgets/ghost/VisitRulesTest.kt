@@ -49,13 +49,22 @@ class VisitRulesTest {
     }
 
     @Test fun staysWhileTouchedOrPlayed() {
-        assertFalse("he was just touched", Rules.goes(now, 14, now - min, now - 5 * min, 0L))
+        assertFalse("he was just touched", Rules.goes(now, 14, now - 30_000L, now - 5 * min, 0L))
         assertFalse("the game is being played", Rules.goes(now, 14, now - 5 * min, now - 20_000L, 0L))
     }
 
-    @Test fun everyTwoMinutes() {
-        assertFalse(Rules.goes(now, 14, now - 5 * min, now - 5 * min, since = now - 90_000L))
-        assertTrue(Rules.goes(now, 14, now - 5 * min, now - 5 * min, since = now - 2 * min - 10_000L))
+    @Test fun everyMinute() {
+        assertFalse(Rules.goes(now, 14, now - 5 * min, now - 5 * min, since = now - 50_000L))
+        assertTrue(Rules.goes(now, 14, now - 5 * min, now - 5 * min, since = now - min - 10_000L))
+    }
+
+    @Test fun theCheckIsSetForTheMomentHeMayGo() {
+        // the evening of 18.12.2026: both of his widgets just touched; he may go when the first has been let alone
+        val at = Rules.soonest(ghostTap = now - 9 * min, gameTap = now - 50_000L, since = now - min, homeAt = now - 40_000L,
+            places = listOf(now + 8_000L, now + 20_000L))
+        assertEquals(now + 10_000L, at)                                                                  // the game's own minute is the last
+        assertEquals(now + 30_000L, Rules.soonest(0L, 0L, 0L, 0L, listOf(now + 30_000L, now + 40_000L)))
+        assertTrue(Rules.goes(at + 500L, 14, now - 9 * min, now - 50_000L, now - min, now - 40_000L))
     }
 
     @Test fun goesWhereHeHasNotBeenTheLongest() {

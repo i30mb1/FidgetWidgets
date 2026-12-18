@@ -23,8 +23,8 @@ import n7.fidgetwidgets.ink.times
  * When he goes:
  *  - on his own, often (the owner: 20 minutes was far too long, nobody keeps the screen on that long): checked every
  *    minute or two while the screen is on (the alarm does not wake the phone), in the daytime (8-23 h), if nobody has
- *    touched him for 2 minutes, the game has not been played for a minute (a fresh document starts a new board, so a
- *    game in progress is never cut), and his last visit began at least 3 minutes ago; of the widgets that would have
+ *    touched him for a minute, the game has not been played for a minute (a fresh document starts a new board, so a
+ *    game in progress is never cut), and his last visit began at least a minute ago; of the widgets that would have
  *    him ([Come.OWN], [Come.BORED]), he picks the one he has not been to the longest;
  *  - the condition (the owner's idea): three losses to the tic-tac-toe bot in a row, and Glitch comes to play instead
  *    of it and gives in.
@@ -133,12 +133,13 @@ object Visits {
     private const val REQUEST = 1540
     /** How often the alarm looks while he is at home (was 2 minutes; the owner, 18.12.2026: «надо почаще»). */
     private const val EVERY = 60_000L
-    const val IDLE_GHOST = 2 * 60_000L
+    const val IDLE_GHOST = 60_000L
     const val IDLE_GAME = 60_000L
-    /** Between two visits of his own (the owner, 01.12.2026: first «все в 3 минуты», then «раз в 2 минуты»; was 10). */
-    const val GAP = 2 * 60_000L
-    /** A [Come.BORED] widget left untouched this long would have him (the board of 01.12.2026: «не трогали 3 минуты»). */
-    const val BORED_MS = 3 * 60_000L
+    /** Between two visits of his own (the owner, 01.12.2026: first «все в 3 минуты», then «раз в 2 минуты»; 18.12.2026: oftener). */
+    const val GAP = 60_000L
+    /** A [Come.BORED] widget left untouched this long would have him (it was 3 minutes: with two such widgets on the screen, both just
+     * touched, he had nowhere to go; the owner, 18.12.2026: «он уже долго на рабочем столе, а он никуда не ходит»). */
+    const val BORED_MS = 60_000L
     /** Untouched this long, a visit is over: he goes home and is free for the next one (was 12 minutes). */
     const val STAY_IDLE = 90_000L
     /** At home at least this long between two visits of his own: his own widget gets him too. */
@@ -233,6 +234,10 @@ object Visits {
 
         /** He is in his own widget: [placed] any of them is on the home screen; [here]: this is the copy he lives in. */
         fun inside(placed: Boolean, away: String, peeking: Boolean, here: Boolean) = !placed || (away.isEmpty() && !peeking && here)
+
+        /** At home: when he may go at the soonest; [places]: the last taps on the widgets that would have him bored, 0 = any time. */
+        fun soonest(ghostTap: Long, gameTap: Long, since: Long, homeAt: Long, places: List<Long>): Long =
+            maxOf(maxOf(ghostTap + IDLE_GHOST, gameTap + IDLE_GAME, since + GAP), maxOf(homeAt + HOME_REST, places.minOrNull() ?: 0L))
 
         /**
          * A visit that waits to be seen: when it is over, or null while nobody has seen it. [seenAt]: the home screen was
@@ -387,6 +392,7 @@ object Visits {
         prefs(context).edit().putString("away", game).putLong("since", now).putLong("gameTap", now).putLong("been_$game", now).apply()
         android.util.Log.i("Visits", "Glitch goes to $game")
         send(context, game)
+        schedule(context)
     }
 
     /** Debug self-check only: says where he is without sending anything. */
@@ -398,6 +404,7 @@ object Visits {
         prefs(context).edit().putString("away", "").putLong("homeAt", System.currentTimeMillis()).apply()
         android.util.Log.i("Visits", "Glitch is home")
         send(context, from)
+        schedule(context)
     }
 
     /**
@@ -457,6 +464,14 @@ object Visits {
         return (ends - System.currentTimeMillis() + 500L).coerceIn(10_000L, 60_000L)
     }
 
+    /** At home: till he may go, so that he goes at once then; [EVERY] when he may already (nowhere to go, or night). */
+    private fun untilFree(context: Context): Long {
+        val p = prefs(context); val now = System.currentTimeMillis()
+        val places = SPOTS.filter { it.come != Come.HELP && placed(context, it.key) }.map { if (it.come == Come.BORED) p.getLong("tap_${it.key}", 0L) + BORED_MS else 0L }
+        val at = Rules.soonest(p.getLong("ghostTap", 0L), p.getLong("gameTap", 0L), p.getLong("since", 0L), p.getLong("homeAt", 0L), places)
+        return if (at <= now) EVERY else (at - now + 500L).coerceIn(10_000L, EVERY)
+    }
+
     fun schedule(context: Context) {
         if (!ghostPlaced(context)) return
         val alarms = context.getSystemService(android.app.AlarmManager::class.java) ?: return
@@ -464,7 +479,7 @@ object Visits {
             android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE)
         // a short wait while he is away (to come back in time), the usual pause at home
         // away: every minute, so he leaves soon after [STAY_IDLE] (the water waits for a glass, no hurry there)
-        val wait = if (away(context) == WATER) 4 * 60_000L else if (away(context).isNotEmpty()) untilOver(context) else EVERY
+        val wait = if (away(context) == WATER) 4 * 60_000L else if (away(context).isNotEmpty()) untilOver(context) else untilFree(context)
         // RTC, not RTC_WAKEUP: a sleeping phone is not woken, the check simply runs when the screen comes on
         try { alarms.setWindow(android.app.AlarmManager.RTC, System.currentTimeMillis() + wait, 20_000L, intent) } catch (t: Throwable) { android.util.Log.w("Visits", "no alarm", t) }
     }
