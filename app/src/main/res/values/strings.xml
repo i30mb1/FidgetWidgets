@@ -22,6 +22,8 @@
     <string name="widget_desc_domino">Толкни любую — и волна пойдёт в обе стороны</string>
     <string name="widget_plasma">Плазменный шар</string>
     <string name="widget_desc_plasma">Молнии тянутся к пальцу</string>
+    <string name="widget_trap">Мухоловка</string>
+    <string name="widget_desc_trap">Захлопни ловушку, когда сядет муха</string>
     <string name="widget_ferro">Магнитная капля</string>
     <string name="widget_desc_ferro">Шипы растут под пальцем</string>
     <string name="widget_newton">Маятник Ньютона</string>

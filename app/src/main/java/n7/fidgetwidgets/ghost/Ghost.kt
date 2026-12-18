@@ -344,7 +344,7 @@ open class GhostKind(key: String, wd: Float, provider: Class<*>, requestBase: In
             val x = k(cx) + go * (w - cx + 110f)
             miniGhost(context, x, k(REST_Y) - go * 20f + sin(st * 9f) * 3f * (1f - go), 1f, st, go * 0.5f)
             only(1f - step(st - 0.9f)) {
-                at(x, k(REST_Y - 20f)) { box(-58f, -15f, 116f, 26f, 13f, 0xF2FFFFFF.toInt()); words(if (sign.contains("крестики")) "пока, я играть!" else "я к воде!", 0f, 4f, 12f, 0xFF10131C.toInt(), anchor = 0f, bold = true) }
+                at(x, k(REST_Y - 20f)) { box(-58f, -15f, 116f, 26f, 13f, 0xF2FFFFFF.toInt()); words(if (sign.contains("крестики")) "пока, я играть!" else if (sign.contains("вод")) "я к воде!" else "я в гости!", 0f, 4f, 12f, 0xFF10131C.toInt(), anchor = 0f, bold = true) }
             }
         }
         only(step(st - 1.2f)) { sign() }

@@ -15,7 +15,7 @@ import n7.fidgetwidgets.ink.InkDoc
  * ParticlesLoop.paint), with a clock and a finger the test controls. Then the games are checked as a person plays them.
  *
  *   adb shell am broadcast -f 32 -n n7.fidgetwidgets/n7.fidgetwidgets.advent.AdventCheck --ez docsim true --es part tictac
- *   (parts: tictac, guest, ghost, mines, route, island, water, catch67; one per broadcast, each under the 60 s a broadcast may stay open)
+ *   (parts: tictac, guest, ghost, mines, route, island, water, catch67, trap; one per broadcast, each under the 60 s a broadcast may stay open)
  *   adb logcat -s DocSim      (each check: PASS or FAIL with what was seen; the last line counts them)
  *
  * Written 30.11.2026 after two breakages in a row (the bot playing crosses, losses not counted): run it after every
@@ -134,6 +134,7 @@ class DocSim(private val cap: InkDoc.Captured, bytes: ByteArray) {
                 if (part == null || part == "route") guard("route") { route(context, ::check) }
                 if (part == null || part == "island") guard("island") { island(context, ::check) }
                 if (part == null || part == "water") guard("water") { water(context, ::check) }
+                if (part == null || part == "trap") guard("trap") { trap(context, ::check) }
                 if (part == null || part == "catch67") guard("catch67") { catch67(context, ::check) }
                 if (part == null || part == "bubbles") guard("bubbles") { BubblesDocSim.run(::check) }
                 if (part == null || part == "bottle") guard("bottle") { BottleGuestCheck.sim(::check) }
@@ -334,6 +335,51 @@ class DocSim(private val cap: InkDoc.Captured, bytes: ByteArray) {
         }
 
         /** The island: a tap on a card makes it the tapped one; a tap on the sea leaves it. */
+        /** The flytrap: an early tap frightens the fly, a timely one catches it, five make the egg, left alone it sends for no more flies; Glitch's visit. */
+        private fun trap(context: Context, check: (String, Boolean, String) -> Unit) {
+            val T = n7.fidgetwidgets.toys.TrapDef
+            val V = n7.fidgetwidgets.ghost.Visits
+            fun doc() = of { T.document(context, WidgetEngine.profile(), homeScreen = false) }
+            fun age(s: DocSim, slot: Int) = s.t + InkDoc.SHIFT - s[slot]
+            fun until(s: DocSim, most: Float = 30f, cond: () -> Boolean): Boolean { var w = 0; while (!cond() && w < most * 30) { s.frame(); w++ }; return w < most * 30 }
+            fun coming(s: DocSim) = s[T.FLY] > s[T.GO]
+            val s = doc()
+            check("trap: a fly comes by itself", until(s) { coming(s) && age(s, T.FLY) > 0.5f }, "fly ${s[T.FLY]} go ${s[T.GO]}")
+            s.tap(130f, 130f); s.run(0.4f)
+            check("trap: a tap too early misses and frightens it", s[T.HELD] == 0f && !coming(s) && s[T.TOLD] == 1f && s[T.ATE] == 0f, "held ${s[T.HELD]} told ${s[T.TOLD]} ate ${s[T.ATE]}")
+            val snap = s[T.SNAP]
+            s.tap(60f, 60f); s.run(0.3f)
+            check("trap: shut, it does not snap again", s[T.SNAP] == snap, "${s[T.SNAP]} vs $snap")
+            for (n in 1..5) {
+                s.run(2f); s.tap(10f, 10f)      // somebody plays on (this one snaps at nothing or frightens the next)
+                val sat = until(s) { coming(s) && age(s, T.FLY) > 2.2f && age(s, T.SNAP) > 4.2f }
+                s.tap(130f, 120f); s.run(0.3f)
+                check("trap: fly $n is caught", sat && s[T.HELD] == 1f && s[T.ATE] == n.toFloat() && s[T.TOLD] == (if (n == 5) 3f else 2f), "sat $sat held ${s[T.HELD]} ate ${s[T.ATE]} told ${s[T.TOLD]}")
+                s.run(1f); check("trap: nothing more to tell after $n", s[T.TOLD] == 0f, "${s[T.TOLD]}")
+            }
+            check("trap: the fifth starts the egg", until(s, 5f) { age(s, T.EGG) < 1f } && s[T.ATE] == 0f, "egg ${age(s, T.EGG)} ago, ate ${s[T.ATE]}")
+            val before = s[T.SNAP]; s.run(2f); s.tap(130f, 130f); s.run(0.3f)
+            check("trap: no snap during the egg", s[T.SNAP] == before, "${s[T.SNAP]}")
+            s.run(40f); val last = s[T.FLY]; s.run(30f)
+            check("trap: left alone, no more flies", s[T.FLY] == last && !coming(s), "fly ${s[T.FLY]} vs $last")
+            s.tap(130f, 130f); s.run(0.3f)
+            check("trap: the first tap after that snaps", age(s, T.SNAP) < 0.5f, "${age(s, T.SNAP)}")
+            check("trap: and calls the next fly", until(s, 8f) { coming(s) }, "")
+            val lucks = ArrayList<Float>(); val many = doc()
+            repeat(16) { many.tap(130f, 130f); until(many, 12f) { coming(many) && age(many, T.FLY) > 0.2f }; lucks += many[T.RND]; many.run(0.7f) }
+            check("trap: flies come from both sides and sit in different places", lucks.count { it * 7f % 1f > 0.5f } in 3..13 && lucks.max() - lucks.min() > 0.5f, "$lucks")
+            V.pretend(context, V.TRAP)
+            val g = doc(); g.run(1f); g.tap(130f, 130f); g.run(0.2f)
+            check("trap guest: in the air he is not caught", age(g, T.SNAP) > 50f, "${age(g, T.SNAP)}")
+            g.run(2f); g.tap(130f, 130f); g.run(0.2f)
+            check("trap guest: a tap catches him", age(g, T.SNAP) < 0.5f && g[T.TOLD] == 2f, "${age(g, T.SNAP)} told ${g[T.TOLD]}")
+            val once = g[T.SNAP]; g.run(9f); g.tap(130f, 130f); g.run(0.3f)
+            check("trap guest: once a visit", g[T.SNAP] == once, "${g[T.SNAP]} vs $once")
+            val own = doc(); own.run(7f)
+            check("trap guest: else he sets it off himself", age(own, T.SNAP) in 1f..3f, "${age(own, T.SNAP)}")
+            V.pretend(context, "")
+        }
+
         private fun island(context: Context, check: (String, Boolean, String) -> Unit) {
             val I = n7.fidgetwidgets.real.IslandDef
             val s = of { I.testDoc(context) }
@@ -486,10 +532,10 @@ class DocSim(private val cap: InkDoc.Captured, bytes: ByteArray) {
         private fun ghostVomit(context: Context, check: (String, Boolean, String) -> Unit) {
             val V = n7.fidgetwidgets.ghost.Visits
             val was = V.away(context)
-            V.pretend(context, ""); V.anywhere = true
+            V.pretend(context, ""); val anywhere = V.anywhere; V.anywhere = true
             n7.fidgetwidgets.ghost.GhostVomit.pretend(context, true)
             val s = try { of { n7.fidgetwidgets.ghost.GhostDef.document(context, WidgetEngine.profile(), homeScreen = true) } }
-            finally { n7.fidgetwidgets.ghost.GhostVomit.pretend(context, false); V.pretend(context, was); V.anywhere = false }
+            finally { n7.fidgetwidgets.ghost.GhostVomit.pretend(context, false); V.pretend(context, was); V.anywhere = anywhere }
             s.run(0.6f)
             val xs = ArrayList<Float>()
             repeat(36) { s.run(0.1f); xs += s[n7.fidgetwidgets.ghost.GX] }       // 0.6 .. 4.2 s: the sick comes and goes back

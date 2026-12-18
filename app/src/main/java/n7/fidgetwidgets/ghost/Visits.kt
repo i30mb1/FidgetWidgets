@@ -66,6 +66,8 @@ object Visits {
     const val NEWTON = "newton"
     const val DOMINO = "domino"
     const val FERRO = "ferro"
+    /** «Мухоловка»: a bored one; he sits down where the flies do, is caught and spat out (toys/Trap.kt). */
+    const val TRAP = "trap"
 
     /**
      * Every widget he visits, in one place: to connect a new one, add its line here (see [Place]) and, in the widget
@@ -111,6 +113,8 @@ object Visits {
             n7.fidgetwidgets.toys.ToyGuest.send(it, n7.fidgetwidgets.toys.DominoDef) },
         Place(FERRO, "купается в масле", n7.fidgetwidgets.toys.FerroWidget::class.java, n7.fidgetwidgets.toys.FerroWidget::class.java, Come.BORED) {
             n7.fidgetwidgets.toys.ToyGuest.send(it, n7.fidgetwidgets.toys.FerroDef) },
+        Place(TRAP, "дразнит мухоловку", n7.fidgetwidgets.toys.TrapWidget::class.java, n7.fidgetwidgets.toys.TrapWidget::class.java, Come.BORED, stay = 30_000L) {
+            n7.fidgetwidgets.toys.TrapDef.send(it) },
         Place(FLUFF, "прячется в пуху", n7.fidgetwidgets.fluff.FluffWidget::class.java, n7.fidgetwidgets.fluff.FluffWidget::class.java, Come.HELP) {
             n7.fidgetwidgets.fluff.FluffDef.refresh(it) },
         Place(ISLAND, "поливает остров", n7.fidgetwidgets.real.IslandWidget::class.java, n7.fidgetwidgets.real.IslandWidget::class.java, Come.HELP,
