@@ -842,7 +842,7 @@ object Catalog {
         ),
         CatalogEntry(
             id = "coin", name = "Монетка с характером", group = "Оракулы",
-            hint = "Спроси и тапни: да или нет. Иногда встаёт на ребро.",
+            hint = "Спроси и тапни: да или нет. Изредка встаёт на ребро.",
             sizes = listOf(WidgetSize("2×2", CoinWidget::class.java, 1f)),
             picture = { context, _ -> CoinDef.preview(context) },
             document = { context, _, _ -> CoinDef.document(context, WidgetEngine.profile(), homeScreen = false) },
@@ -865,9 +865,9 @@ object Catalog {
         CatalogEntry(
             id = "advent", name = "Адвент-календарь", group = "Время",
             hint = "Отсчёт до Нового года. В декабре каждый день открывай дверцу: там подарок. Потыкай его пять раз подряд.",
-            sizes = listOf(WidgetSize("4×2", AdventWidget::class.java, 2f)),
-            picture = { context, _ -> AdventWidget.preview(context) },
-            document = { context, _, _ -> AdventScene.document(WidgetEngine.profile(), AdventWidget.spec(context), Advent.haptics(context)) },
+            sizes = listOf(WidgetSize("4×2", AdventWidget::class.java, 2f), WidgetSize("2×2", n7.fidgetwidgets.advent.AdventSqWidget::class.java, 1f)),
+            picture = { context, size -> AdventWidget.preview(context, size.aspect < 1.5f) },
+            document = { context, size, _ -> AdventScene.document(WidgetEngine.profile(), AdventWidget.spec(context, size.aspect < 1.5f), Advent.haptics(context)) },
             layoutKey = { Advent.testDay(it) },
             // The document takes the finger itself.
             catchTap = false,

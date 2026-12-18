@@ -52,7 +52,8 @@ class TapHapticService : Service() {
             ACTION_BOTTLE -> if (parts.size >= 3) BottleWidget.thrown(this, parts[0], parts[1], parts[2])
             ACTION_CRACK -> if (parts.size >= 2) CrackWidget.touched(this, parts[0], parts[1])
             ACTION_USELESS -> UselessWidget.touched(this)
-            ACTION_ADVENT -> if (parts.size >= 2) AdventWidget.touched(this, parts[0], parts[1])
+            ACTION_ADVENT -> if (parts.size >= 2) AdventWidget.touched(this, parts[0], parts[1], square = false, bounds = intent.sourceBounds)
+            ACTION_ADVENT_SQ -> if (parts.size >= 2) AdventWidget.touched(this, parts[0], parts[1], square = true, bounds = intent.sourceBounds)
             ACTION_INK -> if (parts.size >= 2) n7.fidgetwidgets.ink.InkRegistry.touch(this, intent.data?.host.orEmpty(), parts[0], parts[1], parts.drop(2).toFloatArray())
             ACTION_YARD -> if (parts.size >= 2) {
                 YardWidget.touched(this, parts[0], parts[1])
@@ -107,6 +108,7 @@ class TapHapticService : Service() {
         const val ACTION_USELESS = "n7.fidgetwidgets.haptic.USELESS"
         const val ACTION_YARD = "n7.fidgetwidgets.haptic.YARD"
         const val ACTION_ADVENT = "n7.fidgetwidgets.haptic.ADVENT"
+        const val ACTION_ADVENT_SQ = "n7.fidgetwidgets.haptic.ADVENT_SQ"
         const val ACTION_INK = "n7.fidgetwidgets.haptic.INK"
         /** Where the launcher puts the document's action metadata. */
         const val EXTRA_METADATA = "remotecompose_metadata"

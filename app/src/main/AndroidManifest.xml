@@ -488,6 +488,18 @@
         </receiver>
 
         <receiver
+            android:name=".advent.AdventSqWidget"
+            android:exported="true"
+            android:label="@string/widget_advent">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/info_adventsqwidget" />
+        </receiver>
+
+        <receiver
             android:name=".pet.YardWidget"
             android:exported="true"
             android:label="@string/widget_yard">

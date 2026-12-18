@@ -293,8 +293,9 @@ class AdventCheck : BroadcastReceiver() {
                 for (day in if (only > 0) listOf(only) else (1..31).toList()) {
                     val t0 = System.nanoTime()
                     try {
-                        PaperAdvent.load(context, day)
-                        val bytes = AdventScene.document(WidgetEngine.profile(), Spec(day, true, 30), haptics = true, homeScreen = true)
+                        val sq = intent.getBooleanExtra("sq", false)   // --ez sq true: the 2×2 calendar
+                        PaperAdvent.load(context, day, sq)
+                        val bytes = AdventScene.document(WidgetEngine.profile(), Spec(day, true, 30, sq), haptics = true, homeScreen = true)
                         Log.i(TAG, "day $day ${Gifts.all[day - 1].name}: document ${bytes.size} bytes in ${(System.nanoTime() - t0) / 1_000_000} ms")
                     } catch (t: Throwable) {
                         Log.e(TAG, "day $day ${Gifts.all[day - 1].name}: FAILED ${t.message}")
@@ -388,7 +389,8 @@ class AdventCheck : BroadcastReceiver() {
             try {
                 val dir = context.getExternalFilesDir(null) ?: context.filesDir
                 val cols = 6
-                val fw = 390
+                val sq = intent.getBooleanExtra("sq", false)   // --ez sq true: the 2×2 calendar; its first frame is the shut door
+                val fw = if (sq) 195 else 390
                 val fh = 195
                 val label = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = 14f }
                 val face = Typeface.create("sans-serif-light", Typeface.NORMAL)
@@ -399,25 +401,26 @@ class AdventCheck : BroadcastReceiver() {
                     cv.drawColor(0xFF444444.toInt())
                     days.forEachIndexed { row, day ->
                         val gift = Gifts.all[day - 1]
-                        PaperAdvent.load(context, day)
-                        val ink = Ink().also { AdventArt.draw(it, Spec(day, true, 30)) }
+                        PaperAdvent.load(context, day, sq)
+                        val spec = Spec(day, true, 31 - day, sq)
+                        val ink = Ink().also { AdventArt.draw(it, spec) }
                         for (c in 0 until cols) {
                             val et = if (c == 0) -1f else gift.len * c / cols.toFloat()
                             val env = FloatArray(Env.SIZE)
                             env[Env.ET] = if (et < 0) 100f else et
                             env[Env.T] = 10f + et
-                            env[Env.DAYS] = 30f; env[Env.HH] = 4f; env[Env.MM] = 12f; env[Env.SS] = 9f
-                            env[Env.OT] = 50f; env[Env.HT] = 50f
+                            env[Env.DAYS] = if (sq) 31f - day else 30f; env[Env.HH] = 4f; env[Env.MM] = 12f; env[Env.SS] = 9f
+                            env[Env.OT] = if (sq && c == 0 && day % 2 == 0) -1f else 50f; env[Env.HT] = 50f
                             cv.save()
                             cv.translate(c * (fw + 4f), row * (fh + 4f))
                             cv.clipRect(0, 0, fw, fh)
-                            cv.scale(fw / AdventArt.W, fh / AdventArt.H)
+                            cv.scale(fw / spec.w, fh / AdventArt.H)
                             ink.toCanvas(cv, env, face, face)
                             cv.restore()
                             cv.drawText(if (c == 0) "$day ${gift.name}" else "%.1f".format(et), c * (fw + 4f) + 6f, row * (fh + 4f) + fh - 6f, label)
                         }
                     }
-                    File(dir, "sheet_${sheet + 1}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                    File(dir, "sheet_${if (sq) "sq_" else ""}${sheet + 1}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
                 }
                 Log.i(TAG, "sheets written to $dir")
             } catch (t: Throwable) {

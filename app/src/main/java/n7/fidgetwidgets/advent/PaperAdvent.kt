@@ -31,6 +31,8 @@ object PaperAdvent {
         /** The board's caption for 1 / 2-4 / many days («день», «дня», «дней»), laid over the printed one. */
         val caps: List<Bitmap>, val rCaption: R,
         val smoke: List<Bitmap>, val chimneyX: Float, val chimneyY: Float, val closed: Bitmap?, val rClosed: R,
+        /** The picture's width, and how askew the caption is glued (degrees). */
+        val w: Float, val captionTilt: Float,
     ) {
         var giftDay = 0
         var gift: Bitmap? = null
@@ -38,20 +40,30 @@ object PaperAdvent {
     }
 
     const val INK = 0xFF4A3A44.toInt()
-    private const val K = AdventArt.W / 1560f
-    @Volatile var art: Art? = null
-    private var tried = false
+
+    /** The part of the page (1560 x 780) a picture shows: its left top corner and its width there, and the picture's own width. */
+    private class View(val x: Float, val y: Float, val span: Float, val w: Float) { val k get() = w / span }
+    private val WIDE = View(0f, 0f, 1560f, AdventArt.W)
+    /** The 2×2 calendar: the little house with its trees and mailbox; the board stays outside, its days move to the roof. */
+    private val SQUARE = View(783f, 25f, 745f, AdventArt.H)
+
+    @Volatile private var wide: Art? = null
+    @Volatile private var small: Art? = null
+    private val tried = BooleanArray(2)
+    fun art(square: Boolean): Art? = if (square) small else wide
 
     private fun bmp(context: Context, name: String): Bitmap? =
         try { context.assets.open("advent/$name.webp").use { BitmapFactory.decodeStream(it) } } catch (e: Exception) { null }
 
     /** Loads the art once (null when the app has none: the plain drawing is used), and today's gift card. */
-    fun load(context: Context, day: Int): Art? {
-        if (!tried) {
-            tried = true
-            art = try { read(context.applicationContext) } catch (e: Exception) { android.util.Log.w("PaperAdvent", "no paper art: $e"); null }
+    @Synchronized fun load(context: Context, day: Int, square: Boolean = false): Art? {
+        val i = if (square) 1 else 0
+        if (!tried[i]) {
+            tried[i] = true
+            val a = try { read(context.applicationContext, square) } catch (e: Exception) { android.util.Log.w("PaperAdvent", "no paper art: $e"); null }
+            if (square) small = a else wide = a
         }
-        val a = art ?: return null
+        val a = art(square) ?: return null
         if (day in 1..31 && a.giftDay != day) {
             val id = "%02d".format(day)
             a.gift = bmp(context, "g_$id")
@@ -61,31 +73,41 @@ object PaperAdvent {
         return a
     }
 
-    private fun read(context: Context): Art {
+    private fun read(context: Context, square: Boolean): Art {
+        val view = if (square) SQUARE else WIDE
+        fun px(x: Double) = (x.toFloat() - view.x) * view.k
+        fun py(y: Double) = (y.toFloat() - view.y) * view.k
+        fun size(v: Double) = v.toFloat() * view.k
         fun text(name: String) = context.assets.open("advent/$name").bufferedReader().use { it.readText() }
         val m = JSONObject(text("meta.json"))
-        fun r(o: JSONObject?) = if (o == null) R(0f, 0f, 1f, 1f) else R(o.getDouble("x").toFloat() * K, o.getDouble("y").toFloat() * K, o.getDouble("w").toFloat() * K, o.getDouble("h").toFloat() * K)
+        fun r(o: JSONObject?) = if (o == null) R(0f, 0f, 1f, 1f) else R(px(o.getDouble("x")), py(o.getDouble("y")), size(o.getDouble("w")), size(o.getDouble("h")))
         fun rs(name: String) = m.getJSONArray(name).let { arr -> List(arr.length()) { r(arr.getJSONObject(it)) } }
         val pj = JSONObject(text("pieces.json")).getJSONArray("pieces")
         val pieces = (0 until pj.length()).mapNotNull { i ->
             val p = pj.getJSONObject(i)
+            // a piece outside the view, or with only a sliver of it inside, is left out, its shadow too
+            if (minOf(p.getDouble("x") + p.getDouble("w"), (view.x + view.span).toDouble()) - maxOf(p.getDouble("x"), view.x.toDouble()) < 60.0) return@mapNotNull null
             val id = "%02d".format(p.getInt("id"))
             val b = bmp(context, "p_$id") ?: return@mapNotNull null
-            fun f(n: String) = p.optDouble(n, 0.0).toFloat() * K
+            fun fx(n: String) = px(p.optDouble(n, 0.0))
+            fun fy(n: String) = py(p.optDouble(n, 0.0))
+            fun fs(n: String) = size(p.optDouble(n, 0.0))
             Piece(p.getString("name"), p.optDouble("sway", 0.0).toFloat(), p.optDouble("depth", i.toDouble()).toFloat(),
-                R(f("x"), f("y"), f("w"), f("h")), f("hx"), f("hy"), b, R(f("sx"), f("sy"), f("sw"), f("sh")), if (p.optDouble("sw", 0.0) > 1.0) bmp(context, "s_$id") else null)
+                R(fx("x"), fy("y"), fs("w"), fs("h")), fx("hx"), fy("hy"), b, R(fx("sx"), fy("sy"), fs("sw"), fs("sh")), if (p.optDouble("sw", 0.0) > 1.0) bmp(context, "s_$id") else null)
         }
         val life = m.optJSONObject("life") ?: JSONObject()
-        val bulbs = (life.optJSONArray("bulbs") ?: m.optJSONArray("bulbs"))?.let { arr -> List(arr.length()) { Bulb(arr.getJSONObject(it).getDouble("x").toFloat() * K, arr.getJSONObject(it).getDouble("y").toFloat() * K) } } ?: emptyList()
+        val bulbs = (life.optJSONArray("bulbs") ?: m.optJSONArray("bulbs"))?.let { arr -> List(arr.length()) { Bulb(px(arr.getJSONObject(it).getDouble("x")), py(arr.getJSONObject(it).getDouble("y"))) } } ?: emptyList()
         val chimney = life.optJSONObject("chimneyTop")
         val hinge = m.getJSONObject("giftHinge")
         // fewer pictures to draw every frame: the shadows never move, nor do the still pieces that stand behind every
         // moving one (the board carries the digits, so it stays a piece), so they are printed onto the page once, here
-        val ground = bmp(context, "ground")!!.copy(Bitmap.Config.ARGB_8888, true)
+        val page = bmp(context, "ground")!!
+        val ground = if (square) Bitmap.createBitmap(640, 640, Bitmap.Config.ARGB_8888) else page.copy(Bitmap.Config.ARGB_8888, true)
         val cv = android.graphics.Canvas(ground)
         val paint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
-        val u = ground.width / AdventArt.W
+        val u = ground.width / view.w
         fun print(b: Bitmap, r: R) = cv.drawBitmap(b, null, android.graphics.RectF(r.x * u, r.y * u, (r.x + r.w) * u, (r.y + r.h) * u), paint)
+        if (square) print(page, R(px(0.0), py(0.0), size(1560.0), size(780.0)))
         for (p in pieces) p.shadow?.let { print(it, p.sr) }
         val firstMoving = pieces.filter { it.sway > 0f || it.name.startsWith("board") }.minOfOrNull { it.depth } ?: Float.MAX_VALUE
         val still = pieces.filter { it.depth < firstMoving }.sortedBy { it.depth }
@@ -93,17 +115,24 @@ object PaperAdvent {
         val live = pieces.filter { it.depth >= firstMoving }.sortedBy { it.depth }.map { Piece(it.name, it.sway, it.depth, it.r, it.hx, it.hy, it.bmp, it.sr, null) }
         return Art(
             ground, live,
-            bmp(context, "door_shut")!!, bmp(context, "door_open")!!, r(m.getJSONObject("door_shut")), r(m.getJSONObject("door_open")), m.getJSONObject("doorHinge").getDouble("x").toFloat() * K,
+            bmp(context, "door_shut")!!, bmp(context, "door_open")!!, r(m.getJSONObject("door_shut")), r(m.getJSONObject("door_open")), px(m.getJSONObject("doorHinge").getDouble("x")),
             List(10) { bmp(context, "day_$it")!! }, List(10) { bmp(context, "flip_$it")!! }, List(10) { bmp(context, "num_$it")!! },
-            listOf(rs("daySlots1"), rs("daySlots2"), rs("daySlots")), (1..3).map { n -> m.optJSONObject("dayTiltDeg")?.optJSONArray("$n")?.let { arr -> List(arr.length()) { arr.getDouble(it).toFloat() } } ?: List(n) { 0f } },
-            rs("flipSlots"), rs("numSlots"), m.optJSONObject("numSlot1")?.let { r(it) },
-            r(m.getJSONObject("gift")), hinge.getDouble("x").toFloat() * K, hinge.getDouble("y").toFloat() * K, bmp(context, "gift_shadow"), r(m.optJSONObject("giftShadow")),
+            if (square) (1..3).map { n -> List(n) { i -> r(roof(n, i)) } } else listOf(rs("daySlots1"), rs("daySlots2"), rs("daySlots")), if (square) ROOF_TILT else (1..3).map { n -> m.optJSONObject("dayTiltDeg")?.optJSONArray("$n")?.let { arr -> List(arr.length()) { arr.getDouble(it).toFloat() } } ?: List(n) { 0f } },
+            if (square) emptyList() else rs("flipSlots"), rs("numSlots"), m.optJSONObject("numSlot1")?.let { r(it) },
+            r(m.getJSONObject("gift")), px(hinge.getDouble("x")), py(hinge.getDouble("y")), bmp(context, "gift_shadow"), r(m.optJSONObject("giftShadow")),
             (1..3).mapNotNull { bmp(context, "flake_$it") }, bmp(context, "glow"), bulbs, bmp(context, "window_glow"), r(life.optJSONObject("windowGlow")),
-            listOf("one", "few", "many").mapNotNull { bmp(context, "cap_$it") }, r(m.optJSONObject("caption")),
-            (1..3).mapNotNull { bmp(context, "smoke_$it") }, (chimney?.optDouble("x", 0.0) ?: 0.0).toFloat() * K, (chimney?.optDouble("y", 0.0) ?: 0.0).toFloat() * K,
+            listOf("one", "few", "many").mapNotNull { bmp(context, "cap_$it") }, r(if (square) ROOF_CAPTION else m.optJSONObject("caption")),
+            (1..3).mapNotNull { bmp(context, "smoke_$it") }, px(chimney?.optDouble("x", 0.0) ?: 0.0), py(chimney?.optDouble("y", 0.0) ?: 0.0),
             bmp(context, "closed"), r(m.optJSONObject("closed")),
+            view.w, if (square) -3f else 0f,
         )
     }
+
+    // ---- the 2×2 calendar's count: the board's own paper digits and caption, glued to the snow on the roof
+    private fun box(cx: Double, cy: Double, w: Double, h: Double) = JSONObject().put("x", cx - w / 2).put("y", cy - h / 2).put("w", w).put("h", h)
+    private fun roof(n: Int, i: Int): JSONObject { val w = 176 * 0.66; return box(1170 + (i - (n - 1) / 2.0) * w * 0.84, 190.0 - i * 4, w, 227 * 0.66) }
+    private val ROOF_CAPTION get() = box(1175.0, 293.0, 420.0, 56.0)
+    private val ROOF_TILT = listOf(listOf(-2f), listOf(-3f, 1f), listOf(-3f, 1f, -2f))
 
     /** Where a tap opens today's door and pokes the gift: the door and the gift above the sill. */
     fun doorBox(a: Art): R {
@@ -124,7 +153,7 @@ object PaperAdvent {
     }
 
     private class Flake(val x: Float, val y: Float, val z: Float, val ph: Float)
-    private val flakes = Random(7).let { r -> List(16) { Flake(r.nextFloat() * AdventArt.W, r.nextFloat() * AdventArt.H, 0.35f + r.nextFloat() * 0.65f, r.nextFloat() * 6f) } }
+    private val flakes = Random(7).let { r -> List(16) { Flake(r.nextFloat(), r.nextFloat() * AdventArt.H, 0.35f + r.nextFloat() * 0.65f, r.nextFloat() * 6f) } }
 
     /** A card standing up on its hinge: 0 flat, a little past 1, a shiver, then 1. */
     private fun rise(u: X): X = 1f - pow(2.7182817f, max(u, 0f) * -6f) * (cos(u * 9f) + sin(u * 9f) * 0.55f)
@@ -135,7 +164,7 @@ object PaperAdvent {
         val gift = spec.gift
         val card = if (gift != null) a.gift else null
         val eggOn = if (gift == null) k(0f) else window(et, 0f, gift.len)
-        val W = AdventArt.W
+        val W = a.w
         val H = AdventArt.H
         // the whole pop-up shivers when the gift is poked, and shakes through its egg
         val shake = spring(Env.ht, 22f, 5f) * 0.6f + eggOn * sin(et * 31f) * bump(et, 0f, 0.15f, 0.5f, 1.2f) * 0.8f
@@ -155,9 +184,9 @@ object PaperAdvent {
             val lean = if (p.sway > 0f) (sin(t * (0.9f + (p.hx % 7f) * 0.07f) + p.hx * 0.05f) * 1.4f + gust(p.hx) * 5f + spring(Env.ht, 14f, 3f) * 3f) * p.sway else null
             at(k(p.hx), k(p.hy), lean) { image(p.bmp, p.r.x - p.hx, p.r.y - p.hy, p.r.w, p.r.h) }
             if (p === board) count(a)
-            if (p.name == "house") door(a, spec)
+            if (p.name == "house") { door(a, spec); if (spec.square) count(a) }
         }
-        if (board == null) count(a)
+        if (board == null && !spec.square) count(a)
         val ot = Env.ot
         val sill = k(a.giftY)
         // the gift's name on the snow, once it is out
@@ -171,9 +200,9 @@ object PaperAdvent {
             val size = (ph * 0.9f + 0.35f) * (1f - smooth((ph - 0.75f) / 0.25f)) * smooth(ph / 0.08f)
             card(b, k(a.chimneyX) + ph * 14f + sin(ph * 9f + j) * 3f, k(a.chimneyY) - ph * 44f, sin(ph * 5f + j) * 8f, size)
         }
-        if (a.flakes.isNotEmpty()) for ((i, f) in flakes.withIndex()) {
+        if (a.flakes.isNotEmpty()) for ((i, f) in flakes.take(if (spec.square) 10 else 16).withIndex()) {
             val y = (t * (14f * f.z) + f.y) % (H + 16f) - 8f
-            val x = sin(t * 0.8f + f.ph) * (8f * f.z) + f.x
+            val x = sin(t * 0.8f + f.ph) * (8f * f.z) + f.x * W
             card(a.flakes[i % a.flakes.size], x, y, t * (20f * f.z) + f.ph * 57f, k(0.45f + f.z * 0.55f))
         }
 
@@ -251,7 +280,10 @@ object PaperAdvent {
             val teens = step(floor(days) % 100f - 10.5f) * step(14.5f - floor(days) % 100f)
             val one = (1f - step(abs(last - 1f) - 0.5f)) * (1f - teens)
             val few = step(last - 1.5f) * step(4.5f - last) * (1f - teens)
-            listOf(one, few, 1f - one - few).forEachIndexed { i, on -> only(on) { image(a.caps[i], a.rCaption.x, a.rCaption.y, a.rCaption.w, a.rCaption.h) } }
+            listOf(one, few, 1f - one - few).forEachIndexed { i, on -> only(on) {
+                val c = a.rCaption
+                if (a.captionTilt == 0f) image(a.caps[i], c.x, c.y, c.w, c.h) else at(k(c.cx), k(c.cy), k(a.captionTilt)) { image(a.caps[i], -c.w / 2f, -c.h / 2f, c.w, c.h) }
+            } }
         }
         // one, two or three digits: each has its own places on the board
         a.daySlots.forEachIndexed { n, slots ->

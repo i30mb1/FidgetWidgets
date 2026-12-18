@@ -29,21 +29,25 @@ class Spec(
     val opened: Boolean,
     /** Days left, worked out by the app: only for the words beside the number. */
     val daysLeft: Int,
+    /** The 2×2 calendar: the little house alone, the days left on its roof. */
+    val square: Boolean = false,
 ) {
+    /** The picture's width; its height is [AdventArt.H]. */
+    val w: Float get() = if (square) AdventArt.H else AdventArt.W
     val gift: Gift? get() = if (day in 1..31) Gifts.all[day - 1] else null
 
     companion object {
         /** For a calendar moment; [testDay] (1..31) pretends it is that day of December. */
-        fun of(now: Calendar, opened: Boolean, testDay: Int): Spec {
+        fun of(now: Calendar, opened: Boolean, testDay: Int, square: Boolean = false): Spec {
             val month = now.get(Calendar.MONTH)
             val dayOfMonth = now.get(Calendar.DAY_OF_MONTH)
             val day = if (testDay in 1..31) testDay else if (month == Calendar.DECEMBER) dayOfMonth else 0
-            return Spec(day, opened, AdventArt.daysLeft(now))
+            return Spec(day, opened, AdventArt.daysLeft(now), square)
         }
     }
 }
 
-/** The widget's picture, written once for both variants (see [Ink]). 520 x 260. */
+/** The widget's picture, written once for both variants (see [Ink]). 520 x 260 (the 2×2 one: 260 x 260). */
 object AdventArt {
     const val W = 520f
     const val H = 260f
@@ -73,7 +77,7 @@ object AdventArt {
     fun giftY(day: Int) = cellY(day) + CH / 2f
 
     /** Is the tap at ([x], [y]) on that day's door. */
-    fun onDoor(day: Int, x: Float, y: Float): Boolean { val d = door(day); return day in 1..31 && kotlin.math.abs(x - d[0]) < d[2] && kotlin.math.abs(y - d[1]) < d[3] }
+    fun onDoor(spec: Spec, x: Float, y: Float): Boolean { val d = door(spec); return spec.day in 1..31 && kotlin.math.abs(x - d[0]) < d[2] && kotlin.math.abs(y - d[1]) < d[3] }
 
     fun daysLeft(now: Calendar): Int {
         val year = now.get(Calendar.YEAR)
@@ -92,13 +96,22 @@ object AdventArt {
 
     /** The paper pop-up when the app has its art, the plain drawing otherwise. */
     fun draw(ink: Ink, spec: Spec) {
-        val a = PaperAdvent.art
-        if (a != null) PaperAdvent.draw(ink, spec, a) else plain(ink, spec)
+        val a = PaperAdvent.art(spec.square)
+        when {
+            a != null -> Gifts.on(spec.w) { PaperAdvent.draw(ink, spec, a) }
+            spec.square -> with(ink) { at(k(0f), k(H / 4f), null, k(0.5f), k(0.5f)) { plain(this, spec) } }
+            else -> plain(ink, spec)
+        }
     }
 
     /** Today's door, for taps: (centre x, centre y, half width, half height). */
-    fun door(day: Int): FloatArray {
-        val a = PaperAdvent.art ?: return floatArrayOf(giftX(day), giftY(day), CW / 2f + 4f, CH / 2f + 4f)
+    fun door(spec: Spec): FloatArray {
+        val day = spec.day
+        val a = PaperAdvent.art(spec.square)
+        if (a == null) {
+            val s = if (spec.square) 0.5f else 1f
+            return floatArrayOf(giftX(day) * s, giftY(day) * s + if (spec.square) H / 4f else 0f, (CW / 2f + 4f) * s, (CH / 2f + 4f) * s)
+        }
         val b = PaperAdvent.doorBox(a)
         return floatArrayOf(b.cx, b.cy, b.w / 2f, b.h / 2f)
     }

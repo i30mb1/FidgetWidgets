@@ -55,9 +55,14 @@ import kotlin.math.PI
  * drawn live in glossy 2.5D over the whole widget, 4-6 seconds, and the widget comes back by itself.
  */
 object Gifts {
-    private const val W = AdventArt.W
+    private val width = ThreadLocal<Float>()
+    /** Draws [body] for a page [w] wide: the eggs are placed by it (520 the calendar, 260 the small one). */
+    fun <T> on(w: Float, body: () -> T): T { width.set(w); try { return body() } finally { width.remove() } }
+    private val W: Float get() = width.get() ?: AdventArt.W
+    /** Sideways places and swings written for the wide page, on this one. */
+    private val M: Float get() = W / AdventArt.W
     private const val H = AdventArt.H
-    private const val CX = W / 2f
+    private val CX: Float get() = W / 2f
     private const val CY = H / 2f
     private const val TAU = (2 * PI).toFloat()
 
@@ -79,7 +84,7 @@ object Gifts {
     }
 
     fun Ink.fireworks(et: X, seed: Int) {
-        val shells = listOf(floatArrayOf(0.2f, 120f, 80f), floatArrayOf(0.55f, 400f, 70f), floatArrayOf(0.9f, 260f, 60f), floatArrayOf(1.25f, 80f, 90f), floatArrayOf(1.6f, 450f, 95f))
+        val shells = listOf(floatArrayOf(0.2f, 120f * M, 80f), floatArrayOf(0.55f, 400f * M, 70f), floatArrayOf(0.9f, 260f * M, 60f), floatArrayOf(1.25f, 80f * M, 90f), floatArrayOf(1.6f, 450f * M, 95f))
         val r = rnd(seed)
         shells.forEachIndexed { k, sh ->
             val t = et - sh[0]
@@ -134,7 +139,7 @@ object Gifts {
                 }
                 for (i in 0 until 6) {
                     val a = et * (1.5f + i * 0.2f) + i
-                    unit(cos(a) * (90f + i * 25f) + CX, sin(a) * (40f + i * 10f) + CY, k(8f + i), a * 60f) { snowflake() }
+                    unit(cos(a) * ((90f + i * 25f) * M) + CX, sin(a) * (40f + i * 10f) + CY, k(8f + i), a * 60f) { snowflake() }
                 }
             }
             // frost creeps in from the edges and melts
@@ -255,10 +260,10 @@ object Gifts {
         // 6 ---------------------------------------------------------------- mitten: a snowball at the glass
         Gift("Варежка", RED, 4.8f, hero = { x, y, s, _ -> unit(x, y, s * 10f, k(12f)) { mitten() } }, egg = { et, gx, gy, _ ->
             val m = easeOut(et / 0.6f)
-            gate(1f - step(et - 1.1f)) { unit(from(gx, 430f, m), from(gy, 190f, m), m * 26f + 9f, (smooth((et - 0.4f) / 0.3f) * -50f + smooth((et - 0.75f) / 0.2f) * 80f)) { mitten() } }
+            gate(1f - step(et - 1.1f)) { unit(from(gx, 430f * M, m), from(gy, 190f, m), m * 26f + 9f, (smooth((et - 0.4f) / 0.3f) * -50f + smooth((et - 0.75f) / 0.2f) * 80f)) { mitten() } }
             gate(window(et, 0.85f, 1.5f)) {
                 val q = u(et, 0.85f, 1.5f)
-                ball(lerp(430f, CX, q), lerp(170f, CY, q) - sin(q * 3.14f) * 60f, q * q * q * 320f + 8f, 0xFFEEF6FF.toInt())
+                ball(lerp(430f * M, CX, q), lerp(170f, CY, q) - sin(q * 3.14f) * 60f, q * q * q * 320f + 8f, 0xFFEEF6FF.toInt())
             }
             // the glass is snowed over; a mitten wipes it clean, the rest slides off
             val wipe = u(et, 2.6f, 3.5f) * (W + 80f) - 40f
@@ -280,7 +285,7 @@ object Gifts {
             val flip = u(et, 2.0f, 2.8f)
             val out = smooth((et - 2.8f) / 0.5f)
             val peek = bump(et, 3.3f, 3.6f, 3.9f, 4.2f)
-            val x = lerp(lerp(k(gx), k(80f), clamp01(et / 0.5f)), lerp(80f, 300f, run), step(et - 0.5f)) + out * 300f - peek * 40f
+            val x = lerp(lerp(k(gx), k(80f * M), clamp01(et / 0.5f)), lerp(80f * M, 300f * M, run), step(et - 0.5f)) + out * 300f - peek * 40f
             val y = lerp(k(gy), k(150f), clamp01(et / 0.5f)) - abs(sin(et * 14f)) * 18f * window(et, 0.5f, 2.0f) - sin(flip * 3.14f) * 40f
             val s = k(9f) + clamp01(et / 0.5f) * 21f + sin(flip * 3.14f) * 60f
             unit(x, y, s, flip * 360f + sin(et * 14f) * 8f * window(et, 0.5f, 2.0f) - peek * 15f) { ginger(sin(t * 12f) * 0.25f * peek) }
@@ -311,7 +316,7 @@ object Gifts {
 
         // 9 ---------------------------------------------------------------- candy cane propeller
         Gift("Леденец", RED, 4.6f, hero = { x, y, s, _ -> unit(x, y, s * 10f) { cane() } }, egg = { et, gx, gy, _ ->
-            fun px(tt: X): X { val q = clamp01((tt - 0.5f) / 2.1f); return sin(q * (TAU * 1.5f) + 0.3f) * (q * 0.7f + 0.3f) * 210f + CX }
+            fun px(tt: X): X { val q = clamp01((tt - 0.5f) / 2.1f); return sin(q * (TAU * 1.5f) + 0.3f) * (q * 0.7f + 0.3f) * (210f * M) + CX }
             fun py(tt: X): X { val q = clamp01((tt - 0.5f) / 2.1f); return sin(q * (TAU * 3f)) * (q * 0.7f + 0.3f) * 80f + CY - (1f - q) * 20f }
             gate(1f - step(et - 0.5f)) { unit(k(gx), k(gy), et * 10f + 10f, et * 1700f) { cane() } }
             gate(window(et, 0.5f, 2.6f)) {
@@ -361,7 +366,7 @@ object Gifts {
         // 11 --------------------------------------------------------------- skates draw a snowflake
         Gift("Коньки", WHITE, 4.6f, hero = { x, y, s, _ -> unit(x, y, s * 10f) { skate() } }, egg = { et, gx, gy, _ ->
             val q = u(et, 0.5f, 3.3f)
-            fun rx(v: Float) = kotlin.math.cos(3f * v) * kotlin.math.cos(v) * 150f + CX
+            fun rx(v: Float) = kotlin.math.cos(3f * v) * kotlin.math.cos(v) * 150f * M + CX
             fun ry(v: Float) = kotlin.math.cos(3f * v) * kotlin.math.sin(v) * 100f + CY
             val trail = 1f - smooth((et - 3.6f) / 0.6f)
             gate(trail) {
@@ -372,7 +377,7 @@ object Gifts {
                 }
             }
             val vv = q * PI.toFloat()
-            val sx = lerp(k(gx), cos(vv * 3f) * cos(vv) * 150f + CX, clamp01(et / 0.5f) * (1f - smooth((et - 3.6f) / 0.6f)))
+            val sx = lerp(k(gx), cos(vv * 3f) * cos(vv) * (150f * M) + CX, clamp01(et / 0.5f) * (1f - smooth((et - 3.6f) / 0.6f)))
             val sy = lerp(k(gy), cos(vv * 3f) * sin(vv) * 100f + CY - 18f, clamp01(et / 0.5f) * (1f - smooth((et - 3.6f) / 0.6f)))
             unit(sx, sy, k(9f) + clamp01(et / 0.5f) * (1f - smooth((et - 3.6f) / 0.6f)) * 15f, sin(et * 8f) * 15f) { skate() }
             gate(window(et, 3.3f, 3.8f)) { val r = rnd(6); for (i in 0 until 12) spark(k(rx(r.nextFloat() * 3.14f)), k(ry(r.nextFloat() * 3.14f)), k(2.5f), WHITE) }
@@ -392,7 +397,7 @@ object Gifts {
         Gift("Олень", 0xFFC8956A.toInt(), 4.4f, hero = { x, y, s, t -> unit(x, y, s * 10f) { deer(sin(t * 5f)) } }, egg = { et, gx, gy, t ->
             val dark = bump(et, 0.5f, 0.9f, 3.6f, 4.1f)
             gate(dark) { box(0f, 0f, W, H, 0f, 0xE6050508.toInt()) }
-            val p = Path(et, gx, gy, 90f, 150f, 40f, 0.5f, 4.4f)
+            val p = Path(et, gx, gy, 90f * M, 150f, 40f, 0.5f, 4.4f)
             // the beam sweeps over the widget
             gate(dark) {
                 val a = sin((et - 0.9f) * 1.6f) * 0.7f
@@ -549,7 +554,7 @@ object Gifts {
         // 20 --------------------------------------------------------------- ornament: a disco ball
         Gift("Ёлочный шар", RED, 4.4f, hero = { x, y, s, _ -> unit(x, y, s * 10f) { ornament() } }, egg = { et, gx, gy, t ->
             val grow = easeOut(et / 0.7f) * (1f - smooth((et - 3.5f) / 0.7f))
-            val x = lerp(k(gx), k(300f), grow)
+            val x = lerp(k(gx), k(300f * M), grow)
             val y = lerp(k(gy), k(128f), grow)
             val r = grow * 70f + 9f
             val on = bump(et, 0.6f, 0.9f, 3.2f, 3.6f)
@@ -620,7 +625,7 @@ object Gifts {
 
         // 23 --------------------------------------------------------------- stocking spills the month's gifts
         Gift("Носок для подарков", RED, 4.6f, hero = { x, y, s, _ -> unit(x, y, s * 10f, k(-10f)) { stocking() } }, egg = { et, gx, gy, t ->
-            val p = Path(et, gx, gy, CX + 120f, 120f, 40f, 0.5f, 4.6f)
+            val p = Path(et, gx, gy, CX + 120f * M, 120f, 40f, 0.5f, 4.6f)
             val puff = bump(et, 0.5f, 0.8f, 0.9f, 1.1f)
             unit(p.x, p.y, p.s * (puff * 0.25f + 1f), k(-10f) + sin(et * 20f) * 5f * window(et, 0.5f, 1.1f)) { stocking() }
             val r = rnd(31)
@@ -632,7 +637,7 @@ object Gifts {
                 val land = 170f + r.nextFloat() * 60f
                 val back = smooth((et - 3.6f) / 0.6f)
                 gate(step(tt)) {
-                    unit(lerp(min(tt * vx, k(0f)) * 1f + (CX + 110f), k(CX + 110f), back), lerp(min(tt * tt * 600f - tt * 260f + 100f, k(land)), k(100f), back), lerp(12f, 4f, back) * (1f + min(tt, k(0.6f)) * 1.3f), tt * 300f) { mini() }
+                    unit(lerp(min(tt * vx, k(0f)) * 1f + (CX + 110f * M), k(CX + 110f * M), back), lerp(min(tt * tt * 600f - tt * 260f + 100f, k(land)), k(100f), back), lerp(12f, 4f, back) * (1f + min(tt, k(0.6f)) * 1.3f), tt * 300f) { mini() }
                 }
             }
         }, buzz = listOf(Triple(0.5f, 500L, 90), Triple(1.1f, 900L, 40))),
@@ -672,9 +677,9 @@ object Gifts {
                 val q = smooth(et / 1.4f)
                 for (j in 0 until 10) {
                     val qj = smooth((et - j * 0.04f) / 1.4f)
-                    spark(cos(qj * (TAU * 1.2f)) * (qj * 160f) + CX, sin(qj * (TAU * 1.2f)) * (qj * 60f) + 120f, k(5f - j * 0.4f), YELLOW)
+                    spark(cos(qj * (TAU * 1.2f)) * (qj * 160f * M) + CX, sin(qj * (TAU * 1.2f)) * (qj * 60f) + 120f, k(5f - j * 0.4f), YELLOW)
                 }
-                val sx = lerp(k(gx), cos(q * (TAU * 1.2f)) * (q * 160f) + CX, smooth(et / 0.4f))
+                val sx = lerp(k(gx), cos(q * (TAU * 1.2f)) * (q * 160f * M) + CX, smooth(et / 0.4f))
                 val sy = lerp(k(gy), sin(q * (TAU * 1.2f)) * (q * 60f) + 120f, smooth(et / 0.4f))
                 unit(sx, sy, et * 6f + 12f, et * 480f) { star() }
             }
@@ -712,7 +717,7 @@ object Gifts {
             for ((i, d) in BEATS.withIndex()) j = j + spring(et - d, 20f, 7f) * (if (i == BEATS.size - 1) 0.12f else 0.04f)
             Triple(1f + j * 0.5f, 1f - j, k(0f))
         }, egg = { et, gx, gy, _ ->
-            val p = Path(et, gx, gy, 400f, 175f, 40f, 0.4f, 4.2f)
+            val p = Path(et, gx, gy, 400f * M, 175f, 40f, 0.4f, 4.2f)
             var hit: X = k(0f)
             for (d in BEATS) hit = hit + bump(et, d - 0.08f, d, d, d + 0.1f)
             unit(p.x, p.y, p.s) {
@@ -731,12 +736,12 @@ object Gifts {
             val q = u(et, 0.5f, 3.0f)
             val wob = window(et, 2.6f, 3.4f) * sin(et * 30f) * (et - 2.6f) * 40f
             val fall = smooth((et - 3.2f) / 0.3f) * 80f * step(3.9f - et)
-            val x = lerp(k(gx), sin(q * 9f) * 160f + CX, clamp01(et / 0.5f) * (1f - smooth((et - 3.8f) / 0.5f)))
+            val x = lerp(k(gx), sin(q * 9f) * (160f * M) + CX, clamp01(et / 0.5f) * (1f - smooth((et - 3.8f) / 0.5f)))
             val y = lerp(k(gy), sin(q * 13f) * 50f + 150f, clamp01(et / 0.5f) * (1f - smooth((et - 3.8f) / 0.5f)))
             gate(window(et, 0.5f, 3.0f)) {
                 for (j in 1..12) {
                     val qj = u(et - j * 0.04f, 0.5f, 3.0f)
-                    spark(sin(qj * 9f) * 160f + CX, sin(qj * 13f) * 50f + 170f, k(5f - j * 0.3f), SPARKS[j % 5])
+                    spark(sin(qj * 9f) * (160f * M) + CX, sin(qj * 13f) * 50f + 170f, k(5f - j * 0.3f), SPARKS[j % 5])
                 }
             }
             val sp = bump(et, 0.5f, 1.2f, 2.0f, 2.6f)
@@ -789,13 +794,13 @@ object Gifts {
 
         // 31 --------------------------------------------------------------- champagne: the cork at you
         Gift("Шампанское", 0xFF1E4A2E.toInt(), 4.6f, hero = { x, y, s, _ -> unit(x, y, s * 10f, k(10f)) { champagne() } }, egg = { et, gx, gy, t ->
-            val p = Path(et, gx, gy, CX + 100f, 170f, 46f, 0.5f, 4.6f)
+            val p = Path(et, gx, gy, CX + 100f * M, 170f, 46f, 0.5f, 4.6f)
             val shake = window(et, 0.5f, 1.2f) * sin(et * 60f) * 8f
             unit(p.x, p.y, p.s, k(10f) + shake) { champagne() }
             // the cork comes at you, spinning
             gate(window(et, 1.2f, 2.0f)) {
                 val q = u(et, 1.2f, 2.0f)
-                unit(lerp(CX + 105f, CX - 40f, q), lerp(120f, 90f, q) - sin(q * 3.14f) * 50f, q * q * 140f + 6f, q * 900f) { box(-0.5f, -0.6f, 1f, 1.2f, 0.25f, 0xFFD8B080.toInt()) }
+                unit(lerp(CX + 100f * M + 5f, CX - 40f, q), lerp(120f, 90f, q) - sin(q * 3.14f) * 50f, q * q * 140f + 6f, q * 900f) { box(-0.5f, -0.6f, 1f, 1.2f, 0.25f, 0xFFD8B080.toInt()) }
             }
             // a fountain of foam and bubbles
             gate(window(et, 1.2f, 4.2f)) {
@@ -804,7 +809,7 @@ object Gifts {
                     val d = 1.2f + r.nextFloat() * 1.6f
                     val tt = et - d
                     val vx = -40f - r.nextFloat() * 120f
-                    spark(k(CX + 104f) + tt * vx, k(118f) + tt * tt * 260f - tt * (220f + r.nextFloat() * 100f), step(tt) * step(1.6f - tt) * (2f + r.nextFloat() * 4f), if (i % 3 == 0) GOLD else 0xFFFFF6DC.toInt())
+                    spark(k(CX + 100f * M + 4f) + tt * vx, k(118f) + tt * tt * 260f - tt * (220f + r.nextFloat() * 100f), step(tt) * step(1.6f - tt) * (2f + r.nextFloat() * 4f), if (i % 3 == 0) GOLD else 0xFFFFF6DC.toInt())
                 }
             }
         }, buzz = listOf(Triple(0.5f, 700L, 90), Triple(1.2f, 80L, 255), Triple(1.3f, 1400L, 30))),

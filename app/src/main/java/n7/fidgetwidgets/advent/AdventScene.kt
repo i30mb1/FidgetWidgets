@@ -41,9 +41,9 @@ object AdventScene {
         val base = openBase(spec)
         val len = spec.gift?.len ?: 4f
         return InkDoc.build(
-            profile, AdventArt.W, AdventArt.H, "Advent", SLOTS, ink, AdventArt.BG, if (homeScreen) TOUCH_ACTION else null,
+            profile, spec.w, AdventArt.H, if (spec.square) "AdventSq" else "Advent", SLOTS, ink, AdventArt.BG, if (homeScreen) TOUCH_ACTION else null,
             update = {
-                if (day in 1..31) AdventArt.door(day).let { d -> set(ON_DOOR, inBox(d[0], d[1], d[2], d[3])) }
+                if (day in 1..31) AdventArt.door(spec).let { d -> set(ON_DOOR, inBox(d[0], d[1], d[2], d[3])) }
                 set(USE, v(T1) * v(ON_DOOR))
                 // A tap on a shut door opens it; once it has been open a moment, taps poke the gift.
                 val openAt = v(OPEN_AT) + base
@@ -61,7 +61,7 @@ object AdventScene {
                 set(EGG_AT, v(EGG_AT) + v(GO) * (clock + EGG_SHIFT - v(EGG_AT)) - v(InkDoc.BACK))
             },
             // the paper page fills the widget to its edges (a fitted 2:1 picture leaves strips at the sides)
-            cover = PaperAdvent.art != null,
+            cover = PaperAdvent.art(spec.square) != null,
             values = {
                 val leap = stored(clamp(0f, 1f, (year % 4f) * -1000f + 1f))
                 val days = stored(leap + 365f - dayOfYear)

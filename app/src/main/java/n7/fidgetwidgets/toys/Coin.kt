@@ -59,6 +59,8 @@ object CoinDef : InkDef("coin", 260f, 260f, CoinWidget::class.java, 940, 4330) {
     private const val YES = FIRST + 5
     private const val NO = FIRST + 6
     private const val EDGE = FIRST + 7
+    /** How often the coin stays on its edge. */
+    private const val ON_EDGE = 0.01f
     private const val AT = FIRST + 8
     private const val NEAR = FIRST + 9
     private const val CHAIN = FIRST + 10
@@ -227,8 +229,8 @@ object CoinDef : InkDef("coin", 260f, 260f, CoinWidget::class.java, 940, 4330) {
             update = {
                 set(HIT, v(T1) * step(clock - v(TOSS_AT) + (SHIFT - FLY)) * step(clock - v(EGG) + (SHIFT - EGG_LEN)))
                 set(RND, rand(clock))
-                // 0: yes, 1: no, 2: on its edge (one in twenty)
-                set(NEW, (step(v(RND) - 0.05f) * -1f + 1f) * 2f + step(v(RND) - 0.05f) * step(v(RND) - 0.525f))
+                // 0: yes, 1: no, 2: on its edge: one in a hundred (was one in twenty, "too often" in the feedback, 17.12.2026)
+                set(NEW, (step(v(RND) - ON_EDGE) * -1f + 1f) * 2f + step(v(RND) - ON_EDGE) * step(v(RND) - (1f + ON_EDGE) / 2f))
                 set(RES, v(RES) + v(HIT) * (v(NEW) - v(RES)))
                 set(TOSS_AT, v(TOSS_AT) + v(HIT) * (clock + SHIFT - v(TOSS_AT)) - v(n7.fidgetwidgets.ink.InkDoc.BACK))   // back an hour with the clock, or after the hour turned no toss for up to an hour
                 set(YES, v(YES) + v(HIT) * eq(v(NEW), 0f))
@@ -258,7 +260,7 @@ object CoinDef : InkDef("coin", 260f, 260f, CoinWidget::class.java, 940, 4330) {
         if (t - tossAt < FLY || chain.playing(t)) return
         tossAt = t
         val r = random.nextFloat()
-        result = if (r < 0.05f) 2 else if (r < 0.525f) 0 else 1
+        result = if (r < ON_EDGE) 2 else if (r < (1f + ON_EDGE) / 2f) 0 else 1
         Coins.add(context, result)
         val egg = chain.hit(t)
         if (!Coins.haptics(context)) return

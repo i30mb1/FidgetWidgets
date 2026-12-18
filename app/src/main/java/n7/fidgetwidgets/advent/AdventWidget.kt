@@ -29,26 +29,30 @@ import kotlin.concurrent.thread
  * with its own gift and easter egg ([Gifts]). Android 16+: the document counts, opens the door and
  * plays the egg itself ([AdventScene]); the app keeps which door was opened, plays the feel and
  * sends a new document after midnight. Older: the same picture drawn by the app ([Ink.toCanvas]).
+ * [AdventSqWidget] is the same calendar, 2×2 ([Spec.square]); today's door is one for both.
  */
-class AdventWidget : AppWidgetProvider() {
+open class AdventWidget : AppWidgetProvider() {
+    private val square get() = this is AdventSqWidget
+
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = refresh(context)
 
-    override fun onDisabled(context: Context) = n7.fidgetwidgets.ink.InkWidgets.cancel(context, AdventWidget::class.java, 87, ACTION_MIDNIGHT)
+    override fun onDisabled(context: Context) { if (!placed(context, !square)) n7.fidgetwidgets.ink.InkWidgets.cancel(context, AdventWidget::class.java, 87, ACTION_MIDNIGHT) }
 
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
-            ACTION_MIDNIGHT -> { if (n7.fidgetwidgets.ink.InkWidgets.placed(context, AdventWidget::class.java)) refresh(context); return }
+            ACTION_MIDNIGHT -> { if (placed(context, false) || placed(context, true)) refresh(context); return }
             ACTION_TAP -> {}
             else -> return super.onReceive(context, intent)
         }
         val cell = intent.getIntExtra(EXTRA_CELL, -1)
         if (cell !in 0 until 16) return
-        // Older phones: the picture's right half is today's door.
-        val spec = spec(context)
+        // Older phones: the picture's right half is today's door (in the small one: all but the roof and the left edge).
+        val spec = spec(context, square)
         val x = (cell % 4 + 0.5f) * AdventArt.W / 4f
-        if (x < AdventArt.GX - 10f || spec.gift == null) return
+        if (if (square) cell < 4 || cell % 4 == 0 else x < AdventArt.GX - 10f) return
+        if (spec.gift == null) return
         act(context, spec)
-        animate(context)
+        animate(context, square)
     }
 
     companion object {
@@ -67,22 +71,28 @@ class AdventWidget : AppWidgetProvider() {
             R.id.c8, R.id.c9, R.id.c10, R.id.c11, R.id.c12, R.id.c13, R.id.c14, R.id.c15,
         )
 
-        private fun component(context: Context) = ComponentName(context, AdventWidget::class.java)
+        private fun provider(square: Boolean) = if (square) AdventSqWidget::class.java else AdventWidget::class.java
+        private fun component(context: Context, square: Boolean) = ComponentName(context, provider(square))
+        private fun placed(context: Context, square: Boolean) = n7.fidgetwidgets.ink.InkWidgets.placed(context, provider(square))
         private fun now() = SystemClock.elapsedRealtime() / 1000f
 
         /** Today, as the widget sees it. */
-        fun spec(context: Context): Spec {
+        fun spec(context: Context, square: Boolean = false): Spec {
             val cal = Calendar.getInstance()
             val test = Advent.testDay(context)
-            val s = Spec.of(cal, Advent.opened(context, cal, test), test)
+            val s = Spec.of(cal, Advent.opened(context, cal, test), test, square)
             Gifts.nextYear = cal.get(Calendar.YEAR) + 1
-            PaperAdvent.load(context, s.day)
+            PaperAdvent.load(context, s.day, square)
             return s
         }
 
         fun refresh(context: Context) {
             scheduleMidnight(context)
-            val spec = spec(context)
+            for (square in listOf(false, true)) if (placed(context, square)) send(context, square)
+        }
+
+        private fun send(context: Context, square: Boolean) {
+            val spec = spec(context, square)
             if (WidgetEngine.useRemoteCompose(context) && Build.VERSION.SDK_INT >= 36) {
                 try {
                     val bytes = AdventScene.document(WidgetEngine.profile(), spec, Advent.haptics(context), homeScreen = true)
@@ -90,20 +100,20 @@ class AdventWidget : AppWidgetProvider() {
                     document.setOnClickPendingIntent(
                         AdventScene.TOUCH_ACTION,
                         PendingIntent.getForegroundService(
-                            context, 86,
-                            Intent(context, TapHapticService::class.java).setAction(TapHapticService.ACTION_ADVENT),
+                            context, if (square) 88 else 86,
+                            Intent(context, TapHapticService::class.java).setAction(if (square) TapHapticService.ACTION_ADVENT_SQ else TapHapticService.ACTION_ADVENT),
                             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
                         ),
                     )
-                    AppWidgetManager.getInstance(context).updateAppWidget(component(context), document)
-                    Log.i(TAG, "document ${bytes.size} bytes, day ${spec.day}, opened ${spec.opened}")
+                    AppWidgetManager.getInstance(context).updateAppWidget(component(context, square), document)
+                    Log.i(TAG, "document ${bytes.size} bytes, square $square, day ${spec.day}, opened ${spec.opened}")
                     return
                 } catch (t: Throwable) {
                     Log.e(TAG, "remote compose variant failed, falling back to classic", t)
                 }
             }
             openAt = if (spec.opened) -100f else 1e7f
-            push(context, picture(context, spec, now()))
+            push(context, picture(context, spec, now()), square)
         }
 
         /** After midnight a new day (and a new gift) begins: the widget is sent again. */
@@ -125,7 +135,7 @@ class AdventWidget : AppWidgetProvider() {
 
         /** The classic picture at time [t] (seconds, the app's clock). */
         fun picture(context: Context, spec: Spec, t: Float, scale: Float = 2f): Bitmap {
-            val bmp = Bitmap.createBitmap((AdventArt.W * scale).toInt(), (AdventArt.H * scale).toInt(), Bitmap.Config.ARGB_8888)
+            val bmp = Bitmap.createBitmap((spec.w * scale).toInt(), (AdventArt.H * scale).toInt(), Bitmap.Config.ARGB_8888)
             val cv = Canvas(bmp)
             cv.scale(scale, scale)
             val cal = Calendar.getInstance()
@@ -144,7 +154,7 @@ class AdventWidget : AppWidgetProvider() {
             return bmp
         }
 
-        private fun push(context: Context, bitmap: Bitmap) {
+        private fun push(context: Context, bitmap: Bitmap, square: Boolean) {
             val views = RemoteViews(context.packageName, R.layout.widget_crack)
             views.setImageViewBitmap(R.id.image, bitmap)
             CELLS.forEachIndexed { index, cell ->
@@ -152,29 +162,35 @@ class AdventWidget : AppWidgetProvider() {
                     cell,
                     PendingIntent.getBroadcast(
                         context, 700 + index,
-                        Intent(context, AdventWidget::class.java).setAction(ACTION_TAP).putExtra(EXTRA_CELL, index),
+                        Intent(context, provider(square)).setAction(ACTION_TAP).putExtra(EXTRA_CELL, index),
                         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
                     ),
                 )
             }
-            AppWidgetManager.getInstance(context).updateAppWidget(component(context), views)
+            AppWidgetManager.getInstance(context).updateAppWidget(component(context, square), views)
         }
 
         /** Older phones: frames while the door opens, the gift hops or the egg plays. */
-        private fun animate(context: Context) {
+        private fun animate(context: Context, square: Boolean) {
             val mine = generation.incrementAndGet()
             thread(name = "advent") {
-                val spec = spec(context)
+                val spec = spec(context, square)
                 val until = maxOf(openAt + 0.8f, hitAt + 0.6f, eggAt + (spec.gift?.len ?: 0f))
                 while (generation.get() == mine && now() < until) {
-                    push(context, picture(context, spec, now(), scale = 1.5f))
+                    push(context, picture(context, spec, now(), scale = 1.5f), square)
                     Thread.sleep(70)
                 }
-                if (generation.get() == mine) push(context, picture(context, spec, now()))
+                if (generation.get() == mine) push(context, picture(context, spec, now()), square)
             }
         }
 
-        fun preview(context: Context): Bitmap = picture(context, spec(context), 3f)
+        fun preview(context: Context, square: Boolean = false): Bitmap = picture(context, spec(context, square), 3f)
+
+        /** The other size, after the door was opened in this one ([openAt] stays: this one is still opening). */
+        private fun show(context: Context, square: Boolean) {
+            if (WidgetEngine.useRemoteCompose(context) && Build.VERSION.SDK_INT >= 36) send(context, square)
+            else push(context, picture(context, spec(context, square), openAt + 5f), square)
+        }
 
         /** A tap on today's door: open it, or poke the gift (five quick pokes: its egg). */
         private fun act(context: Context, spec: Spec) {
@@ -184,6 +200,7 @@ class AdventWidget : AppWidgetProvider() {
             if (!spec.opened) {     // the door is closed by the saved state (openAt lives in memory only: after the process was killed the opening was never saved)
                 openAt = t
                 Advent.setOpened(context, Calendar.getInstance(), Advent.testDay(context))
+                if (placed(context, !spec.square)) thread(name = "advent-other") { show(context, !spec.square) }   // the door is open in the other size too
                 if (haptics) buzz(context, listOf(Triple(0f, 14L, 180), Triple(0.25f, 10L, 90)))
                 return
             }
@@ -199,21 +216,29 @@ class AdventWidget : AppWidgetProvider() {
             } else if (haptics) buzz(context, listOf(Triple(0f, 12L, 150)))
         }
 
-        /** The home-screen document says it was touched at ([x], [y]) pixels. */
-        fun touched(context: Context, x: Float, y: Float) {
+        /**
+         * The home-screen document says it was touched at ([x], [y]) pixels of [bounds], the widget's place on the screen (the
+         * sizes in its options are for both ways the phone is held, and taken for one another they put the door elsewhere: the
+         * opening was not saved, and the hourly update shut the door again, 18.12.2026).
+         */
+        fun touched(context: Context, x: Float, y: Float, square: Boolean, bounds: android.graphics.Rect?) {
             val manager = AppWidgetManager.getInstance(context)
-            val id = manager.getAppWidgetIds(component(context)).firstOrNull() ?: return
+            val id = manager.getAppWidgetIds(component(context, square)).firstOrNull() ?: return
             val options = manager.getAppWidgetOptions(id)
             val density = context.resources.displayMetrics.density
-            val w = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH) * density
-            val h = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT) * density
+            val known = bounds != null && !bounds.isEmpty
+            val w = if (known) bounds!!.width().toFloat() else options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH) * density
+            val h = if (known) bounds!!.height().toFloat() else options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT) * density
             if (w <= 0f || h <= 0f) return
-            val s = minOf(w / AdventArt.W, h / AdventArt.H)
-            val cx = (x - (w - s * AdventArt.W) / 2f) / s
+            val spec = spec(context, square)
+            // the paper page covers the widget, the plain drawing fits inside it (AdventScene's `cover`)
+            val s = if (PaperAdvent.art(square) != null) maxOf(w / spec.w, h / AdventArt.H) else minOf(w / spec.w, h / AdventArt.H)
+            val cx = (x - (w - s * spec.w) / 2f) / s
             val cy = (y - (h - s * AdventArt.H) / 2f) / s
-            val spec = spec(context)
             Log.i(TAG, "touch $x,$y -> $cx,$cy, day ${spec.day}")
-            if (AdventArt.onDoor(spec.day, cx, cy)) {
+            // the first tap on a fresh document comes without its place, as 0;0: most likely it is the door, the one thing here to tap
+            val placeless = x == 0f && y == 0f && spec.day in 1..31
+            if (placeless || AdventArt.onDoor(spec, cx, cy)) {
                 if (openAt > 1e6f && spec.opened) openAt = -100f
                 act(context, spec)
             } else if (Advent.haptics(context)) buzz(context, listOf(Triple(0f, 10L, 110)))   // off the door the page shakes: a light click with it
@@ -235,6 +260,9 @@ class AdventWidget : AppWidgetProvider() {
         }
     }
 }
+
+/** The calendar in 2×2. */
+class AdventSqWidget : AdventWidget()
 
 /** The calendar's own settings and which door was opened. */
 object Advent {
