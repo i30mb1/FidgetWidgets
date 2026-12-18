@@ -82,7 +82,7 @@ object TrapDef : InkDef("trap", 260f, 260f, TrapWidget::class.java, 6200, 4760),
     private const val GF = FIRST + 5     // how long it had been here by then
     const val ATE = FIRST + 6
     const val EGG = FIRST + 7
-    const val TOLD = FIRST + 8   // told to the app with a tap: 0 nothing, 1 missed, 2 caught, 3 caught the fifth
+    const val TOLD = FIRST + 8   // told to the app with a tap: 0 nothing, 1 missed, 2 caught, 3 caught the fifth. Between taps it says what one would do now: a quick tap hands over the value from before it
     private const val BORN = FIRST + 9   // Glitch: when he came
     private const val SLOTS = 10
 
@@ -290,7 +290,7 @@ object TrapDef : InkDef("trap", 260f, 260f, TrapWidget::class.java, 6200, 4760),
                     val due = d(androidx.compose.remote.creation.max(v(TAP) * step(gt - G_SITS), step(gt - G_SNAP)))
                     val hit = d(step(v(BORN) - v(SNAP)) * step(v(BORN) - 1f) * due)
                     set(SNAP, v(SNAP) + hit * (now - v(SNAP)) - v(BACK))
-                    set(TOLD, step(a * -1f + 0.9f) * 2f)
+                    set(TOLD, androidx.compose.remote.creation.max(step(a * -1f + 0.9f), step(v(BORN) - v(SNAP)) * step(gt - G_SITS)) * 2f)
                 } else {
                     val f = d(now - v(FLY))
                     val g = d(now - v(GO))
@@ -315,7 +315,8 @@ object TrapDef : InkDef("trap", 260f, 260f, TrapWidget::class.java, 6200, 4760),
                     val bites = d(step(v(ATE) - (NEED - 0.5f)) * rest)
                     set(ATE, (v(ATE) + got) * (bites * -1f + 1f))
                     set(EGG, v(EGG) + bites * (now - v(EGG)) - v(BACK))
-                    set(TOLD, step(a * -1f + 0.9f) * (v(HELD) + 1f + step(v(ATE) - (NEED - 0.5f))))
+                    val would = d(rest * (sits * (step(v(ATE) - (NEED - 1.5f)) + 1f) + 1f))
+                    set(TOLD, androidx.compose.remote.creation.max(would, step(a * -1f + 0.9f) * (v(HELD) + 1f + step(v(ATE) - (NEED - 0.5f)))))
                 }
             },
             values = {

@@ -353,7 +353,9 @@ class DocSim(private val cap: InkDoc.Captured, bytes: ByteArray) {
             for (n in 1..5) {
                 s.run(2f); s.tap(10f, 10f)      // somebody plays on (this one snaps at nothing or frightens the next)
                 val sat = until(s) { coming(s) && age(s, T.FLY) > 2.2f && age(s, T.SNAP) > 4.2f }
+                val before = s[T.TOLD]
                 s.tap(130f, 120f); s.run(0.3f)
+                check("trap: a quick tap on fly $n already tells the catch", before == (if (n == 5) 3f else 2f), "$before")
                 check("trap: fly $n is caught", sat && s[T.HELD] == 1f && s[T.ATE] == n.toFloat() && s[T.TOLD] == (if (n == 5) 3f else 2f), "sat $sat held ${s[T.HELD]} ate ${s[T.ATE]} told ${s[T.TOLD]}")
                 s.run(1f); check("trap: nothing more to tell after $n", s[T.TOLD] == 0f, "${s[T.TOLD]}")
             }
