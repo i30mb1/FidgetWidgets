@@ -57,6 +57,8 @@ object GhostArt {
     const val CHROME = 10
     const val OIL = 11
     const val PLASTIC = 12
+    /** Custard with vanilla in it: a bather in the creme brulee (toys/Brulee.kt). */
+    const val CUSTARD = 13
 
     private val cache = HashMap<Int, Look>()
 
@@ -79,7 +81,8 @@ object GhostArt {
         CHROME -> Look(listOf(slices(body { mirrorBody(it, 1f) })), listOf(List(4) { k -> bar(k, 1.2f) { cv, w, h -> mirrorBar(cv, w, h, 1f) } }))
         OIL -> Look(listOf(slices(body { mirrorBody(it, 0.62f) })), listOf(List(4) { k -> bar(k, 1.2f) { cv, w, h -> mirrorBar(cv, w, h, 0.62f) } }))
         PLASTIC -> Look(listOf(slices(body(::plasticBody))), listOf(List(4) { k -> bar(k, 1.15f) { cv, w, h -> plasticBar(cv, w, h) } }))
-        GLOSS -> Look(listOf(slices(body(::glossBody))), listOf(List(4) { k -> bar(k, 1.15f) { cv, w, h -> glossBar(cv, w, h) } }))
+        GLOSS -> Look(listOf(slices(body { glossBody(it, GLOSSY) })), listOf(List(4) { k -> bar(k, 1.15f) { cv, w, h -> glossBar(cv, w, h, GLOSSY) } }))
+        CUSTARD -> Look(listOf(slices(body { glossBody(it, CUSTARDY); vanilla(it) })), listOf(List(4) { k -> bar(k, 1.15f) { cv, w, h -> glossBar(cv, w, h, CUSTARDY) } }))
         else -> Look(listOf(slices(body(::linesBody))), listOf(List(4) { k -> bar(k, 1f) { cv, w, h -> linesBar(cv, w, h) } }))
     }
 
@@ -288,18 +291,25 @@ object GhostArt {
 
     // ---- 3D: a glossy cream figure lit from the upper left, like the 3D renders of the widgets he visits
 
-    private const val GLOSS_LIT = 0xFFFFFBF4.toInt()
-    private const val GLOSS_MID = 0xFFE9E2D8.toInt()
-    private const val GLOSS_DARK = 0xFF9C94A6.toInt()
+    /** Lit, as it is, in the shade; the light the surroundings throw back from the right (its colour, seen through). */
+    private val GLOSSY = intArrayOf(0xFFFFFBF4.toInt(), 0xFFE9E2D8.toInt(), 0xFF9C94A6.toInt(), 0x55B8C8FF)
+    private val CUSTARDY = intArrayOf(0xFFFFFDF0.toInt(), 0xFFF6E7B2.toInt(), 0xFFB7934A.toInt(), 0x40FFD27A)
 
-    private fun glossBody(cv: Canvas) {
+    private fun vanilla(cv: Canvas) {
+        val rnd = Random(5)
+        cv.save(); cv.clipPath(bodyPath())
+        repeat(16) { cv.drawCircle(PAD + U * (0.12f + rnd.nextFloat() * 1.76f), PAD + U * (0.62f + rnd.nextFloat() * 1.05f), U * 0.022f, paint().apply { color = 0xCC5A3C14.toInt() }) }
+        cv.restore()
+    }
+
+    private fun glossBody(cv: Canvas, c: IntArray) {
         val p = bodyPath()
         // a soft drop shadow, then the body shaded round: lit upper left, falling off to the lower right
-        cv.drawPath(p, paint().apply { color = GLOSS_MID; setShadowLayer(4f * SC, 2.5f * SC, 4f * SC, 0x73000000) })
+        cv.drawPath(p, paint().apply { color = c[1]; setShadowLayer(4f * SC, 2.5f * SC, 4f * SC, 0x73000000) })
         cv.save(); cv.clipPath(p)
-        cv.drawPath(p, paint().apply { shader = RadialGradient(PAD + U * 0.62f, PAD + U * 0.55f, U * 2.1f, intArrayOf(GLOSS_LIT, GLOSS_MID, GLOSS_DARK), floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP) })
+        cv.drawPath(p, paint().apply { shader = RadialGradient(PAD + U * 0.62f, PAD + U * 0.55f, U * 2.1f, c.copyOf(3), floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP) })
         // a cool bounce light along the right edge and some shade where it meets the tail
-        cv.drawRect(PAD + U * 1.55f, 0f, BODY_W, BODY_H, paint().apply { shader = LinearGradient(PAD + U * 1.55f, 0f, PAD + 2 * U, 0f, 0x00B8C8FF, 0x55B8C8FF, Shader.TileMode.CLAMP) })
+        cv.drawRect(PAD + U * 1.55f, 0f, BODY_W, BODY_H, paint().apply { shader = LinearGradient(PAD + U * 1.55f, 0f, PAD + 2 * U, 0f, c[3] and 0xFFFFFF, c[3], Shader.TileMode.CLAMP) })
         cv.drawRect(0f, PAD + HB * U * 0.78f, BODY_W, BODY_H, paint().apply { shader = LinearGradient(0f, PAD + HB * U * 0.78f, 0f, PAD + HB * U, 0x00000000, 0x40302440, Shader.TileMode.CLAMP) })
         // the gloss: a soft highlight on the dome and a sharp glint in it
         cv.drawOval(RectF(PAD + U * 0.3f, PAD + U * 0.18f, PAD + U * 0.95f, PAD + U * 0.55f), paint().apply { shader = RadialGradient(PAD + U * 0.6f, PAD + U * 0.34f, U * 0.36f, 0xCCFFFFFF.toInt(), 0x00FFFFFF, Shader.TileMode.CLAMP) })
@@ -311,10 +321,10 @@ object GhostArt {
     }
 
     /** A tail bar as a lit capsule. */
-    private fun glossBar(cv: Canvas, w: Float, h: Float) {
+    private fun glossBar(cv: Canvas, w: Float, h: Float, c: IntArray) {
         val r = RectF(0f, 0f, w, h)
-        cv.drawRoundRect(r, h / 2f, h / 2f, paint().apply { color = GLOSS_MID; setShadowLayer(2.5f * SC, 1.6f * SC, 2.8f * SC, 0x66000000) })
-        cv.drawRoundRect(r, h / 2f, h / 2f, paint().apply { shader = LinearGradient(0f, 0f, 0f, h, intArrayOf(GLOSS_LIT, GLOSS_MID, GLOSS_DARK), floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP) })
+        cv.drawRoundRect(r, h / 2f, h / 2f, paint().apply { color = c[1]; setShadowLayer(2.5f * SC, 1.6f * SC, 2.8f * SC, 0x66000000) })
+        cv.drawRoundRect(r, h / 2f, h / 2f, paint().apply { shader = LinearGradient(0f, 0f, 0f, h, c.copyOf(3), floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP) })
         cv.drawRoundRect(RectF(h * 0.4f, h * 0.14f, w * 0.55f, h * 0.38f), h * 0.12f, h * 0.12f, paint().apply { color = 0x99FFFFFF.toInt() })
     }
 

@@ -114,7 +114,7 @@ object Catalog {
      */
 
     /** Glitch, the mascot, always first (the owner, 30.11.2026); then the newest. */
-    private val FRESH = listOf("ghost", "trap", "domino", "plasma", "ferro", "newton", "jelly", "water", "tower", "mines", "route", "tictac", "catch67", "shift", "fluff", "runner", "coin")
+    private val FRESH = listOf("ghost", "brulee", "trap", "domino", "plasma", "ferro", "newton", "jelly", "water", "tower", "mines", "route", "tictac", "catch67", "shift", "fluff", "runner", "coin")
     /** Not offered any more, but a placed copy still finds its page: the aquarium, replaced by Water (the owner, 30.11.2026). */
     private val RETIRED = setOf("aquarium")
     val entries: List<CatalogEntry> get() = LabHook.entries + all.filter { (it.id != "advent" || adventSeason()) && it.id !in RETIRED }.sortedBy { e -> FRESH.indexOf(e.id).let { if (it < 0) FRESH.size else it } }
@@ -786,6 +786,21 @@ object Catalog {
             },
         ),
         CatalogEntry(
+            id = "brulee", name = "Крем-брюле", group = "Антистресс",
+            hint = "Бей ложкой по корочке: с пятого удара она разлетится. Съешь крем, и приготовится новая порция. А горелку лучше не дразнить.",
+            sizes = listOf(WidgetSize("2×2", n7.fidgetwidgets.toys.BruleeWidget::class.java, 1f)),
+            picture = { context, _ -> n7.fidgetwidgets.toys.BruleeDef.preview(context) },
+            document = { context, _, _ -> n7.fidgetwidgets.toys.BruleeDef.document(context, WidgetEngine.profile(), homeScreen = false) },
+            catchTap = false,
+            visited = true,
+            settings = { changed ->
+                add(Ds.switchRow(context, "Вибрация", "Хруст корочки под ложкой", Toys.haptics(context, "brulee")) {
+                    Toys.setHaptics(context, "brulee", it)
+                    changed()
+                })
+            },
+        ),
+        CatalogEntry(
             id = "trap", name = "Мухоловка", group = "Живые",
             hint = "Подожди, пока муха сядет, и тапни: ловушка захлопнется. Поторопишься — улетит. Накорми её пятью мухами.",
             sizes = listOf(WidgetSize("2×2", n7.fidgetwidgets.toys.TrapWidget::class.java, 1f)),
@@ -1000,7 +1015,7 @@ object Catalog {
     val everything: List<CatalogEntry> get() = LabHook.entries + all
 
     /** The latest batch: the tab the app opens on (the owner, 15.12.2026). They stay in their own groups too. The next batch takes their place here. */
-    private val NEW = listOf("trap", "domino", "plasma", "ferro", "newton", "jelly")
+    private val NEW = listOf("brulee", "trap", "domino", "plasma", "ferro", "newton", "jelly")
     val newest: List<CatalogEntry> get() = LabHook.entries + entries.filter { it.id in NEW }
 
     /** Order of the groups on the gallery's filter. */

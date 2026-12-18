@@ -15,7 +15,7 @@ import n7.fidgetwidgets.ink.InkDoc
  * ParticlesLoop.paint), with a clock and a finger the test controls. Then the games are checked as a person plays them.
  *
  *   adb shell am broadcast -f 32 -n n7.fidgetwidgets/n7.fidgetwidgets.advent.AdventCheck --ez docsim true --es part tictac
- *   (parts: tictac, guest, ghost, mines, route, island, water, catch67, trap; one per broadcast, each under the 60 s a broadcast may stay open)
+ *   (parts: tictac, guest, ghost, mines, route, island, water, catch67, trap, brulee; one per broadcast, each under the 60 s a broadcast may stay open)
  *   adb logcat -s DocSim      (each check: PASS or FAIL with what was seen; the last line counts them)
  *
  * Written 30.11.2026 after two breakages in a row (the bot playing crosses, losses not counted): run it after every
@@ -135,6 +135,7 @@ class DocSim(private val cap: InkDoc.Captured, bytes: ByteArray) {
                 if (part == null || part == "island") guard("island") { island(context, ::check) }
                 if (part == null || part == "water") guard("water") { water(context, ::check) }
                 if (part == null || part == "trap") guard("trap") { trap(context, ::check) }
+                if (part == null || part == "brulee") guard("brulee") { brulee(context, ::check) }
                 if (part == null || part == "catch67") guard("catch67") { catch67(context, ::check) }
                 if (part == null || part == "bubbles") guard("bubbles") { BubblesDocSim.run(::check) }
                 if (part == null || part == "bottle") guard("bottle") { BottleGuestCheck.sim(::check) }
@@ -335,6 +336,55 @@ class DocSim(private val cap: InkDoc.Captured, bytes: ByteArray) {
         }
 
         /** The island: a tap on a card makes it the tapped one; a tap on the sea leaves it. */
+        /** The creme brulee: blows crack the crust where they fall, the fifth breaks it, three spoonfuls, the next portion; the torch poked thrice: the egg; Glitch's visit. */
+        private fun brulee(context: Context, check: (String, Boolean, String) -> Unit) {
+            val B = n7.fidgetwidgets.toys.BruleeDef
+            val V = n7.fidgetwidgets.ghost.Visits
+            fun doc() = of { B.document(context, WidgetEngine.profile(), homeScreen = false) }.also { it.run(0.5f) }
+            fun age(s: DocSim, slot: Int) = s.t + InkDoc.SHIFT - s[slot]
+            var nth = 0      // (a finger never comes down on the very same pixel twice)
+            fun hit(s: DocSim, x: Float = 130f + nth++ % 3, y: Float = 125f, wait: Float = 0.5f) { s.tap(x, y); s.run(wait) }
+            fun eat(s: DocSim) = repeat(3) { hit(s, wait = 0.6f) }
+            val s = doc()
+            check("brulee: whole, and says a tap cracks it", s[B.P] == 0f && s[B.TOLD] == 1f, "p ${s[B.P]} told ${s[B.TOLD]}")
+            val at = listOf(90f to 80f, 170f to 100f, 100f to 160f, 250f to 130f)
+            at.forEachIndexed { i, (x, y) ->
+                hit(s, x, y)
+                val cx = (s[B.CRACK + i * 2] * (190f / 2.85f) + 100f) * 1.3f; val cy = (s[B.CRACK + i * 2 + 1] * (190f / 2.85f * 0.913f) + 93.6f) * 1.3f
+                val near = if (i < 3) kotlin.math.hypot(cx - x, cy - y) < 1.5f else cx in 180f..200f
+                check("brulee: blow ${i + 1} cracks it where it fell", s[B.P] == i + 1f && near && s[B.TOLD] == i + 2f, "p ${s[B.P]} at $cx $cy for $x $y, told ${s[B.TOLD]}")
+            }
+            check("brulee: earlier cracks stay", kotlin.math.abs((s[B.CRACK] * (190f / 2.85f) + 100f) * 1.3f - 90f) < 1.5f, "${s[B.CRACK]}")
+            s.tap(130f, 120f); s.run(0.2f)
+            check("brulee: the fifth breaks it, and the app is told so", s[B.P] == 5f && s[B.TOLD] == 5f && age(s, B.BROKE) < 0.3f, "p ${s[B.P]} told ${s[B.TOLD]} broke ${age(s, B.BROKE)}")
+            hit(s, wait = 0.15f); check("brulee: no spoon among the flying pieces", s[B.P] == 5f, "${s[B.P]}")
+            s.run(0.5f)
+            for (n in 1..3) { s.tap(60f + n, 60f); s.run(0.2f); check("brulee: spoonful $n", s[B.P] == 5f + n && s[B.TOLD] == 6f + n, "p ${s[B.P]} told ${s[B.TOLD]}"); s.run(0.5f) }
+            hit(s); check("brulee: nothing to tap while it fills", s[B.P] == 8f && s[B.POKES] == 0f && s[B.TOLD] == 0f, "p ${s[B.P]} pokes ${s[B.POKES]} told ${s[B.TOLD]}")
+            s.run(6f); check("brulee: a new whole crust, the other one", s[B.P] == 0f && s[B.SKIN] == 1f, "p ${s[B.P]} skin ${s[B.SKIN]}")
+            // the same spot, as fast as a thumb goes: it must simply break
+            val q = doc(); repeat(5) { hit(q, wait = 0.2f) }
+            check("brulee: five quick taps on one spot break it, no egg", q[B.P] == 5f && age(q, B.EGG) > 50f, "p ${q[B.P]} egg ${age(q, B.EGG)}")
+            q.run(0.5f); eat(q); q.run(2.9f)
+            hit(q, wait = 0.3f); hit(q, wait = 0.3f)
+            check("brulee: two pokes at the torch are borne", q[B.POKES] == 2f && age(q, B.EGG) > 50f, "pokes ${q[B.POKES]}")
+            hit(q, wait = 0.2f); check("brulee: the third turns it on you", age(q, B.EGG) < 0.5f && q[B.TOLD] == 11f, "egg ${age(q, B.EGG)} told ${q[B.TOLD]}")
+            q.run(2f); hit(q, wait = 0.1f); q.run(1f)
+            check("brulee: behind the fire the crust is coal, taps wait", q[B.P] == 0f && q[B.BURNT] == 1f, "p ${q[B.P]} burnt ${q[B.BURNT]}")
+            q.run(3f); check("brulee: and says one blow breaks it", q[B.TOLD] == 6f, "${q[B.TOLD]}")
+            hit(q); check("brulee: the burnt crust goes at one blow", q[B.P] == 5f && q[B.BURNT] == 0f, "p ${q[B.P]} burnt ${q[B.BURNT]}")
+            eat(q); q.run(6.5f); hit(q)
+            check("brulee: after that it plays as before", q[B.P] == 1f && q[B.BURNT] == 0f, "p ${q[B.P]} burnt ${q[B.BURNT]}")
+            val two = doc(); repeat(5) { hit(two) }; eat(two); two.run(2.9f); hit(two, wait = 0.3f); hit(two, wait = 6f); repeat(5) { hit(two) }; eat(two); two.run(2.9f); hit(two, wait = 0.3f)
+            check("brulee: pokes of one portion do not count for the next", two[B.POKES] == 1f && age(two, B.EGG) > 50f, "pokes ${two[B.POKES]}")
+            V.pretend(context, V.BRULEE)
+            val g = doc(); g.run(0.5f); hit(g); check("brulee guest: not fetched before he sits", age(g, B.RIDE) > 50f, "${age(g, B.RIDE)}")
+            g.run(1.5f); g.tap(100f, 130f); g.run(0.2f); check("brulee guest: a tap fetches him", age(g, B.RIDE) < 0.5f && g[B.TOLD] == 20f, "${age(g, B.RIDE)} told ${g[B.TOLD]}")
+            val once = g[B.RIDE]; g.run(4f); hit(g); check("brulee guest: once a visit", g[B.RIDE] == once && g[B.TOLD] == 0f, "${g[B.RIDE]} vs $once")
+            val own = doc(); own.run(10f); check("brulee guest: else the spoon comes by itself", age(own, B.RIDE) in 0.5f..2.5f, "${age(own, B.RIDE)}")
+            V.pretend(context, "")
+        }
+
         /** The flytrap: an early tap frightens the fly, a timely one catches it, five make the egg, left alone it sends for no more flies; Glitch's visit. */
         private fun trap(context: Context, check: (String, Boolean, String) -> Unit) {
             val T = n7.fidgetwidgets.toys.TrapDef

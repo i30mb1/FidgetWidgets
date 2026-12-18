@@ -21,7 +21,7 @@ import n7.fidgetwidgets.shift.ShiftDef
 
 /** Every widget drawn with [Ink], by key: home-screen taps reach them through here. */
 object InkRegistry {
-    val all: List<InkDef> by lazy { listOf(RouteDef, RouteSqDef, MinesDef, MinesSqDef, TowerDef, TowerSqDef, TicTacDef, TicTacSqDef, Catch67Def, Catch67SqDef, ShiftDef, AquariumDef, AquariumSqDef, FluffDef, RunnerDef, IslandDef, FarmDef, FarmWideDef, CoinDef, DominoDef, PlasmaDef, FerroDef, NewtonDef, JellyDef, TrapDef, n7.fidgetwidgets.ghost.GhostDef, n7.fidgetwidgets.ghost.GhostWideDef, n7.fidgetwidgets.water.WaterDef, n7.fidgetwidgets.water.WaterSqDef) + n7.fidgetwidgets.LabHook.defs }
+    val all: List<InkDef> by lazy { listOf(n7.fidgetwidgets.toys.BruleeDef, RouteDef, RouteSqDef, MinesDef, MinesSqDef, TowerDef, TowerSqDef, TicTacDef, TicTacSqDef, Catch67Def, Catch67SqDef, ShiftDef, AquariumDef, AquariumSqDef, FluffDef, RunnerDef, IslandDef, FarmDef, FarmWideDef, CoinDef, DominoDef, PlasmaDef, FerroDef, NewtonDef, JellyDef, TrapDef, n7.fidgetwidgets.ghost.GhostDef, n7.fidgetwidgets.ghost.GhostWideDef, n7.fidgetwidgets.water.WaterDef, n7.fidgetwidgets.water.WaterSqDef) + n7.fidgetwidgets.LabHook.defs }
 
     fun touch(context: Context, key: String, x: Float, y: Float, extra: FloatArray? = null) {
         all.firstOrNull { it.key == key }?.touched(context, x, y, extra)

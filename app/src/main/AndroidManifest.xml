@@ -380,6 +380,18 @@
                 android:resource="@xml/info_ferrowidget" />
         </receiver>
         <receiver
+            android:name=".toys.BruleeWidget"
+            android:enabled="true"
+            android:exported="true"
+            android:label="@string/widget_brulee">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/info_bruleewidget" />
+        </receiver>
+        <receiver
             android:name=".toys.TrapWidget"
             android:enabled="true"
             android:exported="true"

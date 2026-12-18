@@ -1,0 +1,26 @@
+<!doctype html><meta charset=utf-8><script type=module>
+// what the mock-up draws on the fly (page/brulee.js), as pictures for the app: render/out/s_*.png, packed by assets.py
+const post=(n,b)=>fetch('/'+n,{method:'POST',body:b})
+const make=async(n,w,h,f)=>{const o=new OffscreenCanvas(w,h),g=o.getContext('2d');f(g);await post('s_'+n+'.png',await o.convertToBlob())}
+const rnd=n=>{const s=Math.sin(n*127.1+11.7)*43758.5453;return s-Math.floor(s)}
+const rad=(g,x,y,r,st)=>{const q=g.createRadialGradient(x,y,0,x,y,r);st.forEach(([p,c])=>q.addColorStop(p,c));return q}
+try{
+ // the cream on the spoon, in the spoon's pixels: (-80,-66)..(72,42)
+ await make('lump',152,108,g=>{g.translate(80,66);const c=g.createRadialGradient(-22,-26,4,0,-8,78);c.addColorStop(0,'#fffbe6');c.addColorStop(.45,'#f3e3a6');c.addColorStop(1,'#b89448');g.fillStyle=c;g.beginPath();g.moveTo(-66,6);g.bezierCurveTo(-72,-32,-36,-58,0,-50);g.bezierCurveTo(26,-60,66,-34,62,2);g.bezierCurveTo(46,34,-46,36,-66,6);g.fill()
+  g.fillStyle='rgba(255,255,255,.75)';g.beginPath();g.ellipse(-24,-32,16,6,-.4,0,7);g.fill();g.fillStyle='#4a3214';for(let i=0;i<9;i++){g.beginPath();g.arc(-46+rnd(i)*92,-28+rnd(i+20)*42,1.6,0,7);g.fill()}})
+ // the torch, 3 px a unit: (-4,-13)..(226,13), its mouth at 0
+ await make('torch',690,78,g=>{g.scale(3,3);g.translate(4,13);const tube=(a,b,r,c)=>{const q=g.createLinearGradient(0,-r,0,r);c.forEach((s,i)=>q.addColorStop(i/(c.length-1),s));g.fillStyle=q;g.beginPath();g.roundRect(a,-r,b-a,2*r,1.5);g.fill()}
+  const steel=['#4c5057','#e9edf2','#a9afb8','#5a5f68','#2b2e33','#70767f'],brass=['#6b4312','#ffe3a0','#d49b3c','#8a5718','#4a2c08','#a8732a'];tube(40,226,7,steel);tube(0,34,10,steel);tube(30,44,12,brass);tube(-3,3,11,brass);g.fillStyle='#17181b';for(let i=0;i<3;i++){g.beginPath();g.ellipse(11+i*7,-1,1.7,3.4,0,0,7);g.fill()}})
+ // its flame, 50 units long to the left of (50,10), 3 px a unit
+ await make('jet',159,60,g=>{g.scale(3,3);g.translate(50,10);g.globalCompositeOperation='lighter';const l=50;for(const[w,k,c]of[[8,1,'70,120,255'],[5,.72,'110,180,255'],[2.6,.42,'225,245,255']]){const q=g.createLinearGradient(0,0,-l*k,0);q.addColorStop(0,`rgba(${c},.95)`);q.addColorStop(1,`rgba(${c},0)`);g.fillStyle=q;g.beginPath();g.moveTo(0,-w);g.quadraticCurveTo(-l*k*.5,-w*1.1,-l*k,0);g.quadraticCurveTo(-l*k*.5,w*1.1,0,w);g.fill()}})
+ // the mouth looking at you: radius 100 px of 240; the blue fire in it turns by itself
+ await make('mouth',240,240,g=>{const x=120,y=120,R=100;const q=g.createRadialGradient(x-R*.3,y-R*.4,R*.1,x,y,R*1.1);q.addColorStop(0,'#f4f6f8');q.addColorStop(.6,'#8f959e');q.addColorStop(1,'#3b3f45');g.save();g.shadowColor='rgba(0,0,0,.7)';g.shadowBlur=18;g.fillStyle=q;g.beginPath();g.arc(x,y,R,0,7);g.fill();g.restore();g.strokeStyle='#d49b3c';g.lineWidth=R*.09;g.beginPath();g.arc(x,y,R*.86,0,7);g.stroke();g.strokeStyle='#ffe3a0';g.lineWidth=2;g.beginPath();g.arc(x,y,R*.88,3.4,5.2);g.stroke();g.fillStyle='#0c0d10';g.beginPath();g.arc(x,y,R*.7,0,7);g.fill()})
+ await make('mouthfire',160,160,g=>{const R=100;g.globalCompositeOperation='lighter';for(let i=0;i<9;i++){const a=i*.698,x=80+Math.cos(a)*R*.45,y=80+Math.sin(a)*R*.45,r=R*(.28+.07*(i%2));g.fillStyle=rad(g,x,y,r,[[0,'rgba(80,140,255,.85)'],[.45,'rgba(80,140,255,.36)'],[1,'rgba(80,140,255,0)']]);g.fillRect(0,0,160,160)}g.fillStyle=rad(g,80,80,R*.6,[[0,'rgba(200,230,255,.7)'],[.45,'rgba(200,230,255,.3)'],[1,'rgba(200,230,255,0)']]);g.fillRect(0,0,160,160)})
+ // lights (drawn over, not added, so the colour carries the heat)
+ const glow=(n,st)=>make(n,96,96,g=>{g.fillStyle=rad(g,48,48,48,st);g.fillRect(0,0,96,96)})
+ await glow('hot',[[0,'rgba(255,248,205,.98)'],[.22,'rgba(255,214,110,.8)'],[.5,'rgba(255,130,20,.42)'],[1,'rgba(255,80,0,0)']])
+ await glow('ember',[[0,'rgba(255,130,30,.75)'],[.45,'rgba(255,90,10,.34)'],[1,'rgba(255,60,0,0)']])
+ await glow('smoke',[[0,'rgba(190,180,172,.2)'],[.45,'rgba(190,180,172,.1)'],[1,'rgba(190,180,172,0)']])
+ await make('soot',320,320,g=>{g.fillStyle=rad(g,160,157,148,[[0,'rgba(12,8,6,0)'],[.3,'rgba(12,8,6,0)'],[.66,'rgba(12,8,6,.74)'],[1,'rgba(8,5,4,.98)']]);g.fillRect(0,0,320,320)})
+}catch(e){await post('log','ERR '+(e.stack||e))} await post('done','')
+</script>
