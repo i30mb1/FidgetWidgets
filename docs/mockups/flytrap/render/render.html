@@ -1,0 +1,24 @@
+<!doctype html><script type=module>
+const q=new URLSearchParams(location.search), job=await (await fetch('/render/'+q.get('job'))).json()
+const post=(n,b)=>fetch('/'+n,{method:'POST',body:b})
+try{
+ const src=await (await fetch('/render/'+job.shader)).text()
+ const S=job.size, c=new OffscreenCanvas(S,S), gl=c.getContext('webgl2',{premultipliedAlpha:true,alpha:true,antialias:false})
+ const dbg=gl.getExtension('WEBGL_debug_renderer_info'); await post('log','gpu '+gl.getParameter(dbg?dbg.UNMASKED_RENDERER_WEBGL:gl.RENDERER))
+ const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(o);return o}
+ const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,'#version 300 es\nvoid main(){vec2 v=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(v*2.-1.,0,1);}'));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,src));gl.linkProgram(p)
+ if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw gl.getProgramInfoLog(p)
+ gl.useProgram(p);gl.viewport(0,0,S,S);gl.enable(gl.SCISSOR_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE)
+ const U=n=>gl.getUniformLocation(p,n), N=job.ss||2, T=128
+ for(const f of job.frames){
+  gl.uniform2f(U('uResolution'),S,S)
+  for(const [k,v] of Object.entries(f.u||{})) Array.isArray(v)?gl['uniform'+v.length+'f'](U(k),...v):gl.uniform1f(U(k),v)
+  gl.scissor(0,0,S,S);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)
+  gl.uniform1f(U('uW'),1)
+  for(let y=0;y<S;y+=T){for(let x=0;x<S;x+=T){gl.scissor(x,y,T,T);gl.drawArrays(gl.TRIANGLES,0,3)} gl.finish()}
+  await post(f.name+'.png',await c.convertToBlob({type:'image/png'}))
+ }
+ await post('log','ok '+job.frames.length)
+}catch(e){await post('log','ERR '+(e.stack||e))}
+await post('done','')
+</script>

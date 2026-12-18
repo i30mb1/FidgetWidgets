@@ -1,0 +1,6 @@
+render/out/
+render/job_*.json
+render/path.json
+render/prof*/
+render/*.glsl
+render/sheet.png
