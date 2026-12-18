@@ -55,7 +55,10 @@ abstract class InkDef(
     open fun minutely(context: Context): Boolean = false
 
     /** True while a picture that will stand still is drawn (a tile in the app's list): a clock in it would only show a stale time, so it is left out. */
-    @Volatile protected var still = false
+    // only for the thread that draws it: after an update the pictures for the launcher's list are drawn while the widgets are sent
+    // again, and a flag seen by both left Glitch's clock out of the document on the home screen, for good (18.12.2026)
+    protected val still: Boolean get() = stillOn === Thread.currentThread()
+    @Volatile private var stillOn: Thread? = null
 
     /** False when the app must draw this widget itself even where the home screen could play its document (it needs the phone's sensors). */
     open fun playsItself(context: Context): Boolean = true
@@ -101,7 +104,7 @@ abstract class InkDef(
 
     fun picture(context: Context, scale: Float = 2f): Bitmap = InkWidgets.picture(ink(context), env(context, now()), w, h, scale)
 
-    fun preview(context: Context): Bitmap = synchronized(this) { still = true; try { picture(context) } finally { still = false } }
+    fun preview(context: Context): Bitmap = synchronized(this) { stillOn = Thread.currentThread(); try { picture(context) } finally { stillOn = null } }
 
     /** One frame of the picture, for the service that draws the widgets the home screen cannot play. */
     fun pushFrame(context: Context, scale: Float = 1.5f) = pushPicture(context, scale)

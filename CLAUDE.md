@@ -174,7 +174,7 @@
 - Сборка и тесты: `./gradlew.bat :app:assembleDebug :app:testDebugUnitTest -q` (результаты тестов —
   `app/build/test-results/testDebugUnitTest/*.xml`).
 - **Игры в документе — гонять симулятор после каждой правки формул** (крестики-нолики, Глитч): `adb shell am
-  broadcast -f 32 -n n7.fidgetwidgets/n7.fidgetwidgets.advent.AdventCheck --ez docsim true --es part <tictac|guest|ghost|mines|route|island|water|catch67>` (без part — все; идёт фоновой задачей, окна «не отвечает» не будет), итог в `adb logcat -s
+  broadcast -f 32 -n n7.fidgetwidgets/n7.fidgetwidgets.advent.AdventCheck --ez docsim true --es part <tictac|guest|ghost|mines|route|island|water|catch67|still>` (без part — все; идёт фоновой задачей, окна «не отвечает» не будет), итог в `adb logcat -s
   DocSim` (каждая проверка PASS/FAIL, последняя строка — сколько прошло). Симулятор (`app/src/debug/.../DocSim.kt`)
   играет настоящие формулы документа по кадрам, как проигрыватель: каждая ячейка памяти считается из значений
   прошлого кадра. Ловушка, на которой уже ломались: `step(x)` — это `clamp(x * 1000)`, так что `step(0.0005)` = 0.5,

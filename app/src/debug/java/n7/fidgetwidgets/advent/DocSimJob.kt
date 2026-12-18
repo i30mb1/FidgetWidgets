@@ -13,7 +13,7 @@ import kotlin.concurrent.thread
 class DocSimJob : JobService() {
     override fun onStartJob(params: JobParameters): Boolean {
         val part = params.extras.getString("part")
-        thread(name = "docsim") { try { DocSim.runAll(applicationContext, part) } finally { jobFinished(params, false) } }
+        thread(name = "docsim") { try { if (part == null || part == "still") StillRace.run(applicationContext); if (part != "still") DocSim.runAll(applicationContext, part) } finally { jobFinished(params, false) } }
         return true
     }
 
