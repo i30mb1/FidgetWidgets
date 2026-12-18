@@ -31,8 +31,8 @@ android {
         applicationId = "n7.fidgetwidgets"
         minSdk = 30
         targetSdk = 37
-        versionCode = 15
-        versionName = "1.11"
+        versionCode = 16
+        versionName = "1.12"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
