@@ -427,11 +427,14 @@ object TrapDef : InkDef("trap", 260f, 260f, TrapWidget::class.java, 6200, 4760),
         add(Triple(e + 0.62f, 60L, 90)); add(Triple(e + 0.9f, 70L, 255)); add(Triple(e + 1.9f, 35L, 220)); add(Triple(e + 2.4f, 35L, 220))
     }
 
+    /** His whole visit; a tap only makes it shorter. */
+    val VISIT_MS = ((G_SNAP + G_HOLD + G_OFF + 0.6f) * 1000).toLong()
+
     /** He came or went ([Visits]): the visit is played once and ends by itself. */
     fun send(context: Context) {
         if (here(context)) {
             cameAt = now()
-            Visits.comeHomeLater(context, ((G_SNAP + G_HOLD + G_OFF + 0.6f) * 1000).toLong(), Visits.TRAP)
+            Visits.comeHomeLater(context, VISIT_MS, Visits.TRAP)
         }
         refresh(context)
     }

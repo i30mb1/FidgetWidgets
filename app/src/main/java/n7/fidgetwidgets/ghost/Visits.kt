@@ -117,9 +117,9 @@ object Visits {
             n7.fidgetwidgets.toys.ToyGuest.send(it, n7.fidgetwidgets.toys.DominoDef) },
         Place(FERRO, "купается в масле", n7.fidgetwidgets.toys.FerroWidget::class.java, n7.fidgetwidgets.toys.FerroWidget::class.java, Come.BORED) {
             n7.fidgetwidgets.toys.ToyGuest.send(it, n7.fidgetwidgets.toys.FerroDef) },
-        Place(TRAP, "дразнит мухоловку", n7.fidgetwidgets.toys.TrapWidget::class.java, n7.fidgetwidgets.toys.TrapWidget::class.java, Come.BORED, stay = 30_000L) {
+        Place(TRAP, "дразнит мухоловку", n7.fidgetwidgets.toys.TrapWidget::class.java, n7.fidgetwidgets.toys.TrapWidget::class.java, Come.BORED, stay = n7.fidgetwidgets.toys.TrapDef.VISIT_MS + 1_000L) {
             n7.fidgetwidgets.toys.TrapDef.send(it) },
-        Place(BRULEE, "купается в креме", n7.fidgetwidgets.toys.BruleeWidget::class.java, n7.fidgetwidgets.toys.BruleeWidget::class.java, Come.BORED, stay = 30_000L) {
+        Place(BRULEE, "купается в креме", n7.fidgetwidgets.toys.BruleeWidget::class.java, n7.fidgetwidgets.toys.BruleeWidget::class.java, Come.BORED, stay = n7.fidgetwidgets.toys.BruleeDef.VISIT_MS + 1_000L) {
             n7.fidgetwidgets.toys.BruleeDef.send(it) },
         Place(FLUFF, "прячется в пуху", n7.fidgetwidgets.fluff.FluffWidget::class.java, n7.fidgetwidgets.fluff.FluffWidget::class.java, Come.HELP) {
             n7.fidgetwidgets.fluff.FluffDef.refresh(it) },
@@ -477,6 +477,9 @@ object Visits {
         return if (at <= now) EVERY else (at - now + 500L).coerceIn(10_000L, EVERY)
     }
 
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+    private val TICK = Any()
+
     fun schedule(context: Context) {
         if (!ghostPlaced(context)) return
         val alarms = context.getSystemService(android.app.AlarmManager::class.java) ?: return
@@ -485,8 +488,14 @@ object Visits {
         // a short wait while he is away (to come back in time), the usual pause at home
         // away: every minute, so he leaves soon after [STAY_IDLE] (the water waits for a glass, no hurry there)
         val wait = if (away(context) == WATER) 4 * 60_000L else if (away(context).isNotEmpty()) untilOver(context) else untilFree(context)
+        // the system widens an alarm's window to 3/4 of the wait and runs it at the window's end (25 s became 44): asked for
+        // sooner, it ends on time; too early a check only sets the next one. The app's own timer is exact, but sleeps with the app
+        val ask = if (wait < EVERY) (wait / 1.75f).toLong() else wait
+        val app = context.applicationContext
+        main.removeCallbacksAndMessages(TICK)
+        main.postAtTime({ tick(app) }, TICK, android.os.SystemClock.uptimeMillis() + wait)
         // RTC, not RTC_WAKEUP: a sleeping phone is not woken, the check simply runs when the screen comes on
-        try { alarms.setWindow(android.app.AlarmManager.RTC, System.currentTimeMillis() + wait, 5_000L, intent) } catch (t: Throwable) { android.util.Log.w("Visits", "no alarm", t) }
+        try { alarms.setWindow(android.app.AlarmManager.RTC, System.currentTimeMillis() + ask, 4_000L, intent) } catch (t: Throwable) { android.util.Log.w("Visits", "no alarm", t) }
     }
 }
 

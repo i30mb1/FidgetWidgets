@@ -576,11 +576,14 @@ object BruleeDef : InkDef("brulee", 260f, 260f, BruleeWidget::class.java, 6300, 
         else -> listOf(Triple(0.1f, 24L, 120), Triple(0.78f, 34L, 240))
     }
 
+    /** His whole visit; a tap only makes it shorter. */
+    val VISIT_MS = ((G_WAITS + G_OFF + COOKS + 0.8f) * 1000).toLong()
+
     /** He came or went ([Visits]): the visit is played once and ends by itself, with a whole crust. */
     fun send(context: Context) {
         if (here(context)) {
             cameAt = now()
-            Visits.comeHomeLater(context, ((G_WAITS + G_OFF + COOKS + 0.8f) * 1000).toLong(), Visits.BRULEE)
+            Visits.comeHomeLater(context, VISIT_MS, Visits.BRULEE)
         }
         refresh(context)
     }
