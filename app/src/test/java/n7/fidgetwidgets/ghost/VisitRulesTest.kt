@@ -45,19 +45,19 @@ class VisitRulesTest {
     private val now = 100 * 60 * min
 
     @Test fun goesOftenWhenLeftAlone() {
-        assertTrue(Rules.goes(now, 14, ghostTap = now - 4 * min, gameTap = now - 2 * min, since = now - 11 * min))
+        assertTrue(Rules.goes(now, ghostTap = now - 4 * min, gameTap = now - 2 * min, since = now - 11 * min))
     }
 
     @Test fun staysWhileTouchedOrPlayed() {
-        assertFalse("he was just touched", Rules.goes(now, 14, now - 20_000L, now - 5 * min, 0L))
-        assertFalse("the game is being played", Rules.goes(now, 14, now - 5 * min, now - 20_000L, 0L))
+        assertFalse("he was just touched", Rules.goes(now, now - 20_000L, now - 5 * min, 0L))
+        assertFalse("the game is being played", Rules.goes(now, now - 5 * min, now - 20_000L, 0L))
     }
 
     @Test fun everyHalfMinute() {
-        assertFalse(Rules.goes(now, 14, now - 5 * min, now - 5 * min, since = now - 25_000L))
-        assertTrue(Rules.goes(now, 14, now - 5 * min, now - 5 * min, since = now - 35_000L))
+        assertFalse(Rules.goes(now, now - 5 * min, now - 5 * min, since = now - 25_000L))
+        assertTrue(Rules.goes(now, now - 5 * min, now - 5 * min, since = now - 35_000L))
         // not known whether anybody sees him: as rarely as before
-        assertFalse(Rules.goes(now, 14, now - 5 * min, now - 5 * min, since = now - 35_000L, gap = Visits.GAP_BLIND))
+        assertFalse(Rules.goes(now, now - 5 * min, now - 5 * min, since = now - 35_000L, gap = Visits.GAP_BLIND))
     }
 
     @Test fun theCheckIsSetForTheMomentHeMayGo() {
@@ -66,7 +66,7 @@ class VisitRulesTest {
             places = listOf(now + 8_000L, now + 30_000L))
         assertEquals(now + 20_000L, at)                                                                  // his rest at home is the last
         assertEquals(now + 30_000L, Rules.soonest(0L, 0L, 0L, 0L, listOf(now + 30_000L, now + 40_000L)))
-        assertTrue(Rules.goes(at + 500L, 14, now - 9 * min, now - 20_000L, now - 20_000L, now - 5_000L))
+        assertTrue(Rules.goes(at + 500L, now - 9 * min, now - 20_000L, now - 20_000L, now - 5_000L))
     }
 
     @Test fun goesWhereHeHasNotBeenTheLongest() {
@@ -76,9 +76,9 @@ class VisitRulesTest {
         assertEquals(null, Rules.pick(emptyList()))
     }
 
-    @Test fun sleepsAtNight() {
-        for (hour in listOf(23, 0, 3, 7)) assertFalse("hour $hour", Rules.goes(now, hour, 0L, 0L, 0L))
-        for (hour in listOf(8, 12, 22)) assertTrue("hour $hour", Rules.goes(now, hour, 0L, 0L, 0L))
+    @Test fun goesAtNightToo() {
+        // the hour is no longer a rule (the owner, 21.12.2026: asleep all night he never went visiting)
+        assertTrue(Rules.goes(now, 0L, 0L, 0L))
     }
 
     @Test fun goesWhereYouPlay() {
@@ -95,8 +95,8 @@ class VisitRulesTest {
     }
 
     @Test fun restsAtHomeBetweenVisits() {
-        assertFalse(Rules.goes(now, 14, now - 5 * min, now - 5 * min, since = now - 3 * min, homeAt = now - 20_000L))
-        assertTrue(Rules.goes(now, 14, now - 5 * min, now - 5 * min, since = now - 3 * min, homeAt = now - 30_000L))
+        assertFalse(Rules.goes(now, now - 5 * min, now - 5 * min, since = now - 3 * min, homeAt = now - 20_000L))
+        assertTrue(Rules.goes(now, now - 5 * min, now - 5 * min, since = now - 3 * min, homeAt = now - 30_000L))
     }
 
     @Test fun helpTakesHimFromAVisitNobodyTouched() {

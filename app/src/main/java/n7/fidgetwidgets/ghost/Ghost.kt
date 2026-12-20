@@ -602,11 +602,12 @@ open class GhostKind(key: String, wd: Float, provider: Class<*>, requestBase: In
         happy = happy + ce * beat
         mouth = mouth + ce * beat
 
-        // 4. asleep on the clock: he lies down on the digits, flattened, breathing; the clock dims
+        // 4. asleep on the clock: he dozes down on the digits, breathing; the clock dims. In his own shape: flattened,
+        // he looked squashed (the owner, 14.12 and 21.12.2026: «его плющит»); only the breath moves him
         val onClock = if (clockLook != GhostClock.OFF) sleep * smooth((ta - 30f) / 2f) else zero
-        y = y + onClock * (k((if (wide) 120f else 130f) - GHOST_H) - y)
-        sy = sy - onClock * (sin(t * 1.4f) * 0.03f + 0.45f)
-        sx = sx + onClock * 0.22f
+        // a little below his resting place: lowered to the digits whole, his dome went out over the card's top edge
+        y = y + onClock * (k(REST_Y + 8f) - y)
+        sy = sy - onClock * (sin(t * 1.4f) * 0.025f)
         noShadow = noShadow + onClock   // he lies on the digits: no shadow on the floor far below
 
         return Scene(true, x, y, sx, sy, tilt, lookX, lookY, clamp01(happy), clamp01(mouth), fright, clamp01(noShadow), onClock, kick,

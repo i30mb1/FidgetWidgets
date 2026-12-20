@@ -22,7 +22,8 @@ import n7.fidgetwidgets.ink.times
  *
  * When he goes:
  *  - on his own, often (the owner: 20 minutes was far too long, nobody keeps the screen on that long): checked every
- *    minute or two while the screen is on (the alarm does not wake the phone), in the daytime (8-23 h), if nobody has
+ *    minute or two while the screen is on (the alarm does not wake the phone), day and night (the owner, 21.12.2026: asleep
+ *    all night he was of no use, «в гости не ходит»), if nobody has
  *    touched him for half a minute, the game has not been played for half a minute (a fresh document starts a new board, so a
  *    game in progress is never cut), and his last visit began at least half a minute ago; of the widgets that would have
  *    him ([Come.OWN], [Come.BORED]), he picks the one he has not been to the longest;
@@ -195,10 +196,8 @@ object Visits {
         send(context, here, game)
     }
 
-    /** A game's own reason to call him (the sand: its treasure is buried), in the daytime only: he sleeps at night. */
-    fun call(context: Context, game: String) {
-        if (java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) in 8..22) want(context, game)
-    }
+    /** A game's own reason to call him (the sand: its treasure is buried), day and night. */
+    fun call(context: Context, game: String) = want(context, game)
 
 
     /** The rules alone, without the phone (tested in VisitRulesTest). */
@@ -218,9 +217,9 @@ object Visits {
         }
         const val LOSSES = 3
 
-        /** Time to go on his own. All times in ms; [hour] of the day; [homeAt]: when he last came home. */
-        fun goes(now: Long, hour: Int, ghostTap: Long, gameTap: Long, since: Long, homeAt: Long = 0L, gap: Long = GAP) =
-            hour in 8..22 && now - ghostTap > IDLE_GHOST && now - gameTap > IDLE_GAME && now - since > gap && now - homeAt > HOME_REST
+        /** Time to go on his own, at any hour. All times in ms; [homeAt]: when he last came home. */
+        fun goes(now: Long, ghostTap: Long, gameTap: Long, since: Long, homeAt: Long = 0L, gap: Long = GAP) =
+            now - ghostTap > IDLE_GHOST && now - gameTap > IDLE_GAME && now - since > gap && now - homeAt > HOME_REST
 
         /**
          * Where he goes when [game] calls ([here]: where he is, "" at home; [hereTap]: the last tap there; [since]: when he
@@ -434,7 +433,7 @@ object Visits {
             val game = away(context); val since = p.getLong("since", 0L); val tap = p.getLong("gameTap", 0L)
             val ends = Rules.ends(since, seenAt(context), tap, spot(game).stay)
             when {
-                !placed(context, game) || (hour !in 8..22 && now - tap > STAY_IDLE) -> comeHome(context)
+                !placed(context, game) -> comeHome(context)
                 ends == null || now < ends -> {}                 // not seen yet, or not over
                 else -> over(context)
             }
@@ -446,7 +445,7 @@ object Visits {
         } else if (waterPlaced(context) && hour in 9..22 && water.count(context) < water.goal(context) &&
             now - maxOf(water.drankAt(context), p.getLong("since", 0L)) > THIRST) {
             goTo(context, WATER)
-        } else if (Rules.goes(now, hour, p.getLong("ghostTap", 0L), p.getLong("gameTap", 0L), p.getLong("since", 0L), p.getLong("homeAt", 0L), gap(context)) && (waits(context) || seen(context))) {
+        } else if (Rules.goes(now, p.getLong("ghostTap", 0L), p.getLong("gameTap", 0L), p.getLong("since", 0L), p.getLong("homeAt", 0L), gap(context)) && (waits(context) || seen(context))) {
             // on his own: of the widgets that would have him now, the one he has not been to the longest (the owner,
             // 01.12.2026). Help where you lose is not here: the games call him themselves (want), at once.
             val open = SPOTS.filter { it.come != Come.HELP && placed(context, it.key) && (it.come != Come.BORED || now - p.getLong("tap_${it.key}", 0L) > BORED_MS) }
