@@ -11,7 +11,8 @@ class CrackModel(val material: Int) {
 
     enum class Event { NONE, CRACK, BREAK, EGG, FISH }
 
-    val hits = ArrayList<Hit>()
+    /** Never changed in place, a new list takes its place: the picture is drawn on its own thread while taps land. */
+    @Volatile var hits: List<Hit> = emptyList(); private set
     /** Glass: when the eighth hit landed (it falls apart FALL_DELAY later). Ice: when the sixth did. */
     var phaseAt = NEVER; private set
     var px = C; private set
@@ -48,7 +49,7 @@ class CrackModel(val material: Int) {
     /** Clears the cracks once a break or an egg is over, like the document does. */
     fun settle(t: Float) {
         if (busyUntil > NEVER && t >= lockEnd()) {
-            hits.clear()
+            hits = emptyList()
             same = 0
             busyUntil = NEVER
         }
@@ -109,13 +110,12 @@ class CrackModel(val material: Int) {
     fun takeLast(t: Float): Hit? {
         settle(t)
         if (locked(t) || hits.isEmpty()) return null
-        return hits.removeAt(hits.lastIndex)
+        return hits.last().also { hits = hits.dropLast(1) }
     }
 
     /** The cracks kept from before (the app's copy outlives the process); only while nothing is breaking. */
     fun restore(kept: List<Hit>) {
-        hits.clear()
-        kept.take(MAX).forEach { hits += it }
+        hits = kept.take(MAX)
     }
 
     /**
